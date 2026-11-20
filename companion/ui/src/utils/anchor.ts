@@ -108,15 +108,17 @@ function normalizeText(raw: string | null | undefined): string {
     return (raw ?? '').replace(/\s+/g, ' ').trim();
 }
 
-/** Accessible name: `aria-label`, else the text of `aria-labelledby` targets. */
+/** Accessible name: `aria-label`, else the text of `aria-labelledby` targets.
+ *  Ids resolve within the element's own tree, so this works on a detached clone. */
 function ariaLabelOf(el: HTMLElement): string | undefined {
     const direct = el.getAttribute('aria-label');
     if (direct && direct.trim()) return direct.trim();
     const labelledby = el.getAttribute('aria-labelledby');
     if (labelledby) {
+        const tree = el.getRootNode() as ParentNode;
         const text = labelledby
             .split(/\s+/)
-            .map((id) => document.getElementById(id)?.textContent ?? '')
+            .map((id) => tree.querySelector(`#${CSS.escape(id)}`)?.textContent ?? '')
             .join(' ');
         const normalized = normalizeText(text);
         if (normalized) return normalized;
@@ -311,9 +313,9 @@ function bestByScore(candidates: HTMLElement[], signals: AnchorSignal[], minScor
 }
 
 /** Safe `querySelectorAll` — malformed selectors yield an empty list, not a throw. */
-function queryAll(selector: string): HTMLElement[] {
+function queryAll(selector: string, root: ParentNode): HTMLElement[] {
     try {
-        return Array.from(document.querySelectorAll<HTMLElement>(selector));
+        return Array.from(root.querySelectorAll<HTMLElement>(selector));
     } catch {
         return [];
     }
@@ -324,20 +326,20 @@ function queryAll(selector: string): HTMLElement[] {
  * only when the primary selector resolves to nothing. Prefers narrow queries
  * (id, test ids) and falls back to tag/role, capped for performance.
  */
-function gatherCandidates(anchor: AnchorMeta): HTMLElement[] {
+function gatherCandidates(anchor: AnchorMeta, root: ParentNode): HTMLElement[] {
     const found = new Set<HTMLElement>();
     const add = (els: HTMLElement[]) => els.forEach((el) => found.add(el));
 
-    if (anchor.id) add(queryAll(`#${CSS.escape(anchor.id)}`));
+    if (anchor.id) add(queryAll(`#${CSS.escape(anchor.id)}`, root));
     if (anchor.attributes) {
         for (const [name, value] of Object.entries(anchor.attributes)) {
-            add(queryAll(`[${name}="${CSS.escape(value)}"]`));
+            add(queryAll(`[${name}="${CSS.escape(value)}"]`, root));
         }
     }
     // Only widen to tag/role scans when narrow signals found nothing, to stay cheap.
     if (found.size === 0) {
-        if (anchor.role) add(queryAll(`[role="${CSS.escape(anchor.role)}"]`));
-        if (anchor.tag) add(queryAll(anchor.tag));
+        if (anchor.role) add(queryAll(`[role="${CSS.escape(anchor.role)}"]`, root));
+        if (anchor.tag) add(queryAll(anchor.tag, root));
     }
     return Array.from(found).slice(0, MAX_POOL);
 }
@@ -347,6 +349,29 @@ function gatherCandidates(anchor: AnchorMeta): HTMLElement[] {
  *  not start rejecting candidates on a key the user never chose. */
 function stateOf(scope: AnchorScope, signal: AnchorSignal): SignalState {
     return scope[signal.key] ?? 'hint';
+}
+
+/** Keeps only the elements a scope's required signals admit — the AND gate both
+ *  scoped resolution and `scopedMatches` are built on. */
+function requiredGate(anchor: AnchorMeta, scope: AnchorScope) {
+    const required = anchorSignals(anchor).filter(
+        (s) => s.kind !== 'position' && stateOf(scope, s) === 'required',
+    );
+    return (els: HTMLElement[]) => els.filter((el) => required.every((s) => signalMatches(el, s)));
+}
+
+/**
+ * Every element the scope admits, in document order — what a "matches N elements
+ * on this page" readout counts. The winner is `resolveAnchoredElement`; this is
+ * the field it was picked from.
+ */
+export function scopedMatches(
+    target: string,
+    anchor: AnchorMeta,
+    scope: AnchorScope,
+    root: ParentNode = document,
+): HTMLElement[] {
+    return requiredGate(anchor, scope)(queryAll(target, root));
 }
 
 /**
@@ -359,17 +384,17 @@ function resolveWithScope(
     anchor: AnchorMeta,
     scope: AnchorScope,
     candidates: HTMLElement[],
+    root: ParentNode,
 ): HTMLElement | null {
     const signals = anchorSignals(anchor).filter((s) => stateOf(scope, s) !== 'ignored');
-    const required = signals.filter((s) => s.kind !== 'position' && stateOf(scope, s) === 'required');
-    const gate = (els: HTMLElement[]) => els.filter((el) => required.every((s) => signalMatches(el, s)));
+    const gate = requiredGate(anchor, scope);
 
     const direct = gate(candidates);
     if (direct.length) return bestByScore(direct, signals);
 
     const pinned = scope.position === 'required';
     if (pinned) return null;
-    return bestByScore(gate(gatherCandidates(anchor)), signals, MIN_RECOVERY_SCORE);
+    return bestByScore(gate(gatherCandidates(anchor, root)), signals, MIN_RECOVERY_SCORE);
 }
 
 /** Whether the anchor carries a signal worth verifying against — one an app
@@ -410,16 +435,20 @@ function sharesDiscriminatingSignal(el: HTMLElement, signals: AnchorSignal[]): b
  * `scope` replaces all of the above with the user's own per-signal choice. It is
  * opt-in because the two gates differ: the default accepts *any one* strong
  * signal, a scope requires *all* of them (see docs/anchoring.md).
+ *
+ * `root` defaults to the live document. Pass a detached clone to ask what this
+ * anchor *would* resolve to on a different version of the page.
  */
 export function resolveAnchoredElement(
     target: string,
     anchor?: AnchorMeta,
     scope?: AnchorScope,
+    root: ParentNode = document,
 ): HTMLElement | null {
-    const candidates = queryAll(target);
+    const candidates = queryAll(target, root);
 
     if (!anchor) return candidates[0] ?? null;
-    if (scope) return resolveWithScope(anchor, scope, candidates);
+    if (scope) return resolveWithScope(anchor, scope, candidates, root);
 
     const signals = anchorSignals(anchor);
     // Only elements that corroborate an element-specific signal may be adopted —
@@ -433,5 +462,5 @@ export function resolveAnchoredElement(
     // bestByScore only returns null for an empty list, which direct.length excludes.
     if (direct.length) return bestByScore(direct, signals);
 
-    return bestByScore(gate(gatherCandidates(anchor)), signals, MIN_RECOVERY_SCORE);
+    return bestByScore(gate(gatherCandidates(anchor, root)), signals, MIN_RECOVERY_SCORE);
 }

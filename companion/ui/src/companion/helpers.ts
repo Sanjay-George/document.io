@@ -410,6 +410,216 @@ export function anchorVerdict(signals: Signal[], scope: AnchorScope): { text: st
     return { text: 'Survives most page changes.', risky: false };
 }
 
+// ---- Anchor sentence: the phrases of the description, made clickable ----
+
+/**
+ * The parts of the anchor a reader would actually say out loud — what the
+ * element *is*, and what it sits inside. Structure (tag, role, position) is left
+ * out: it identifies nothing on its own, and naming it in a sentence invites the
+ * user to reason about markup instead of about the page.
+ */
+export function sentenceParts(anchor: AnchorMeta): Signal[] {
+    return scopeSignals(anchor).filter(
+        (s) =>
+            s.kind === 'id' ||
+            s.kind === 'aria' ||
+            s.kind === 'text' ||
+            s.kind === 'context' ||
+            (s.kind === 'attr' && s.strong),
+    );
+}
+
+/**
+ * The scope a set of switched-on phrases means: named phrases gate (an AND over
+ * everything the user left on), everything else only ranks. A phrase switched
+ * off is `ignored` rather than absent — the user said no to it, and an absent
+ * key would quietly read back as a hint.
+ */
+export function sentenceScope(anchor: AnchorMeta, on: string[]): AnchorScope {
+    const parts = new Set(sentenceParts(anchor).map((s) => s.key));
+    return Object.fromEntries(
+        scopeSignals(anchor).map((s) => [
+            s.key,
+            parts.has(s.key) ? (on.includes(s.key) ? 'required' : 'ignored') : 'hint',
+        ]),
+    );
+}
+
+/**
+ * Which phrases a stored scope has switched on. With no stored scope this is the
+ * single strongest identity signal, which is what resolution does by default —
+ * so opening the editor never silently changes where a note points.
+ */
+export function sentenceOn(anchor: AnchorMeta, scope?: AnchorScope): string[] {
+    const parts = sentenceParts(anchor);
+    if (!scope) {
+        const strongest = parts.find((s) => s.strong);
+        return strongest ? [strongest.key] : [];
+    }
+    return parts.filter((s) => scope[s.key] === 'required').map((s) => s.key);
+}
+
+// ---- Anchor path: the DOM chain from a stable ancestor down to the target ----
+
+/** One element on the captured chain. Read-only: the chain is what the page was,
+ *  and every editable decision lives in `AnchorPath` beside it. */
+export interface PathStep {
+    tag: string;
+    id?: string;
+    testid?: string;
+    ariaLabel?: string;
+    role?: string;
+    text?: string;
+    /** 1-based index among same-tag siblings — the last-resort identity. */
+    nth?: number;
+}
+
+/** What one level of the chain matches. Deliberately the same three states as
+ *  `SegmentState`: the page editor already teaches them, one axis over. */
+export type StepState =
+    /** this exact element, by its identity */
+    | 'exact'
+    /** one level, whatever is in it */
+    | 'any'
+    /** any number of levels, including zero */
+    | 'deep';
+
+export type AnchorPath = {
+    /** Captured chain, root-first, ending at the deepest element picked. */
+    steps: PathStep[];
+    /** Per-step state, same length and order as `steps`. */
+    states: StepState[];
+    /** Which step the note is anchored to; steps below it are off the path. */
+    targetIndex: number;
+    /** Identity signals of the target step that must match, by `stepSignals` key. */
+    identity: string[];
+};
+
+/** An element an app is unlikely to rename — what "most stable parent" means. */
+function isStable(step: PathStep): boolean {
+    return !!(step.id || step.testid);
+}
+
+/** Worth pinning to, even if weakly: a landmark still beats an anonymous wrapper
+ *  when the chain has no id anywhere above the target. */
+function isNamed(step: PathStep): boolean {
+    return isStable(step) || !!(step.ariaLabel || step.role);
+}
+
+/** The human handle for one element: its strongest identity, else its tag. */
+export function stepName(step: PathStep): string {
+    if (step.id) return `#${step.id}`;
+    if (step.testid) return step.testid;
+    if (step.ariaLabel) return `“${step.ariaLabel}”`;
+    if (step.role) return `role=${step.role}`;
+    if (step.text) return `“${step.text}”`;
+    return `<${step.tag}>`;
+}
+
+const ORDINAL = ['', '1st', '2nd', '3rd'];
+
+/** Same handle as `stepName`, worded to sit inside a sentence. */
+function stepPhrase(step: PathStep): string {
+    if (step.role && !step.id && !step.testid && !step.ariaLabel) return `the ${step.role}`;
+    if (!isNamed(step) && !step.text) return `the ${step.tag}`;
+    return stepName(step);
+}
+
+/** Identity signals the target element offers, strongest first. `label` is the
+ *  chip, `phrase` the same signal inside a sentence. */
+export function stepSignals(step: PathStep): { key: string; label: string; phrase: string }[] {
+    const signals: { key: string; label: string; phrase: string }[] = [];
+    if (step.id) signals.push({ key: 'id', label: `#${step.id}`, phrase: `#${step.id}` });
+    if (step.testid) signals.push({ key: 'testid', label: step.testid, phrase: step.testid });
+    if (step.ariaLabel) {
+        signals.push({ key: 'aria', label: `aria “${step.ariaLabel}”`, phrase: `the label “${step.ariaLabel}”` });
+    }
+    if (step.text) signals.push({ key: 'text', label: `“${step.text}”`, phrase: `“${step.text}”` });
+    if (step.role) signals.push({ key: 'role', label: `role=${step.role}`, phrase: `the ${step.role}` });
+    signals.push({ key: 'tag', label: `<${step.tag}>`, phrase: `a ${step.tag}` });
+    if (step.nth) {
+        const nth = ORDINAL[step.nth] ?? `${step.nth}th`;
+        signals.push({ key: 'nth', label: `#${step.nth} of its kind`, phrase: `the ${nth} ${step.tag}` });
+    }
+    return signals;
+}
+
+/**
+ * Index of the nearest ancestor worth rooting the path at — the reason the chain
+ * has a natural top even though it runs all the way to `<body>`. Prefers an id or
+ * a test id, settles for a landmark, and returns `-1` when the chain offers
+ * neither: `<body>` is not something a note can meaningfully be pinned inside.
+ */
+export function stableRootIndex(steps: PathStep[], targetIndex: number): number {
+    for (const test of [isStable, isNamed]) {
+        for (let i = targetIndex - 1; i >= 0; i--) {
+            if (test(steps[i])) return i;
+        }
+    }
+    return -1;
+}
+
+/**
+ * The path a freshly picked element starts on: pinned to its nearest stable
+ * ancestor, collapsed above it, and loose through the anonymous wrappers in
+ * between — the layers most likely to be rewritten by a redesign.
+ */
+export function defaultAnchorPath(steps: PathStep[]): AnchorPath {
+    const targetIndex = steps.length - 1;
+    const root = stableRootIndex(steps, targetIndex);
+    const states = steps.map((step, i): StepState => {
+        if (i >= targetIndex) return 'exact';
+        // Nothing worth rooting at collapses the whole chain into one `∗∗`.
+        if (root < 0 || i < root) return 'deep';
+        return i === root || isStable(step) ? 'exact' : 'any';
+    });
+    const target = steps[targetIndex];
+    // Everything the element offers except its tag, which alone identifies nothing.
+    const named = stepSignals(target).filter((s) => s.key !== 'tag' && s.key !== 'nth');
+    // An anonymous element has only its position among its siblings to be found by.
+    const identity = named.length ? named.map((s) => s.key) : target.nth ? ['nth'] : [];
+    return { steps, states, targetIndex, identity };
+}
+
+/** Steps the path actually constrains — the collapsed head reads as one `∗∗`. */
+export function visibleFrom({ states, targetIndex }: AnchorPath): number {
+    for (let i = 0; i < targetIndex; i++) {
+        if (states[i] !== 'deep') return i;
+    }
+    return targetIndex;
+}
+
+/** Plain-English restatement of the chain, so nothing here needs CSS knowledge. */
+export function describeAnchorPath(path: AnchorPath): string {
+    const { steps, states, targetIndex, identity } = path;
+    const named = stepSignals(steps[targetIndex]).filter((s) => identity.includes(s.key));
+    const what = named.length ? named[0].phrase : `any ${steps[targetIndex].tag}`;
+
+    const pinned: string[] = [];
+    for (let i = 0; i < targetIndex; i++) {
+        if (states[i] === 'exact') pinned.push(stepPhrase(steps[i]));
+    }
+    if (!pinned.length) return `Finds ${what} anywhere on the page.`;
+
+    const nearest = pinned[pinned.length - 1];
+    const outer = pinned.slice(0, -1).reverse();
+    const inside = outer.length ? `${nearest}, itself inside ${joinPhrases(outer)}` : nearest;
+    return `Finds ${what} inside ${inside}.`;
+}
+
+/** The trade-off the current chain lands on. A path with no stable ancestor
+ *  pinned can drift; one with no slack at all breaks on any re-layout. */
+export function pathVerdict({ steps, states, targetIndex, identity }: AnchorPath): { text: string; risky: boolean } {
+    const above = states.slice(0, targetIndex);
+    const anchored = above.some((state, i) => state === 'exact' && isStable(steps[i]));
+    if (!identity.length) return { text: 'Nothing tells it from its siblings.', risky: true };
+    if (!anchored) return { text: 'May land on a lookalike.', risky: true };
+    if (above.every((state) => state === 'exact')) {
+        return { text: 'Breaks when the page is restructured.', risky: true };
+    }
+    return { text: 'Survives most page changes.', risky: false };
+}
+
 const DEFAULT_SAFE_PROTOCOLS = ['http:', 'https:', 'mailto:'];
 
 /**
