@@ -2,7 +2,7 @@
 
 Chrome and Edge extension companion for [document.io](https://github.com/Sanjay-George/document.io), built for seamless website annotation.
 
-![screely-1736026495039](https://github.com/user-attachments/assets/ce662841-0d6c-4f37-a9a9-1f901253af69)
+![Document.io companion showing notes pinned to a GitHub repo page](./docs/companion.png)
 
 More functionalities are [showcased here...](https://github.com/Sanjay-George/document.io-companion/wiki/Showcase)
 
