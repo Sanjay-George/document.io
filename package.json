@@ -12,7 +12,10 @@
     "clean": "rimraf dist",
     "prestart": "npm run clean && npm run build",
     "start": "NODE_ENV=production node dist/server.js",
-    "dev": "npm run prestart && node dist/swagger/swagger.js && node dist/server.js"
+    "setup": "node scripts/dev.mjs --setup-only",
+    "dev": "node scripts/dev.mjs",
+    "dev:server": "npm run prestart && node dist/swagger/swagger.js && node dist/server.js",
+    "stop": "docker compose stop mongo mongo-express"
   },
   "author": "Sanjay George",
   "license": "ISC",

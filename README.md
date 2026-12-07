@@ -37,63 +37,34 @@ A companion app is required to add and view annotations on websites. It lives in
 ## 📦 Getting Started
 
 ### Prerequisites
-- **Node.js** (v20 or higher preferred): [Download Node.js](https://nodejs.org/)
-- **Docker** : [Download Docker](https://www.docker.com/products/docker-desktop/)
+- **Node.js** v24+: [Download Node.js](https://nodejs.org/)
+- **Docker** (running): [Download Docker](https://www.docker.com/products/docker-desktop/)
 
-### Setup
+### Quick start
 
-1. **Clone the repository**:
+```bash
+git clone https://github.com/Sanjay-George/document.io.git
+cd document.io
+make dev        # Windows: npm run dev
+```
 
-   ```bash
-   git clone https://github.com/Sanjay-George/document.io.git
-   cd document.io
-   ```
+Open `http://localhost:3000`. `Ctrl+C` stops the dev servers.
 
-2. **Install dependencies for both backend and frontend:**
+`make dev` creates missing `.env` files from `.env.example`, installs missing dependencies, starts MongoDB + Mongo Express via Docker Compose, then runs the backend and the Next.js ui together.
 
-   ```bash
-   # Install dependencies for the backend
-   npm install
-   
-   # Install dependencies for the frontend
-   cd ui
-   npm install
-   ```
+| make         | npm (Windows)   | What it does                                  |
+| ------------ | --------------- | --------------------------------------------- |
+| `make dev`   | `npm run dev`   | Set up and start everything                   |
+| `make setup` | `npm run setup` | Only create `.env` files and install deps     |
+| `make stop`  | `npm run stop`  | Stop the MongoDB containers                   |
 
-3. **Environment Variables:**
+Run a single service with `npm run dev:server` (root) or `npm run dev` (in `ui/`).
 
-   Copy `.env.example` and create `.env` file,  in root and `ui` folders. Update the values appropriately.
+### Configuration
 
+- **Ports:** backend on `PORT` in `.env` (default `5001`), ui on `3000`. If you change `PORT`, update `NEXT_PUBLIC_API_URL` in `ui/.env`.
+- **MongoDB:** user `root`, password `example`. To change it, edit `MONGO_INITDB_ROOT_PASSWORD` in `docker-compose.yml` and `MONGO_PASSWORD` in `.env`. Mongo Express runs at `http://localhost:8081`.
 
-4. **Setup Database with Docker Compose**
-
-   The project includes a `docker-compose.yml` file to set up MongoDB and Mongo Express for database management. You can run this with Docker Compose:
-
-   ```bash
-   docker compose up -d mongo mongo-express
-   ```
-
-   By default, MongoDB is set up with the username `root` and password `example`. If you want to change the MongoDB password, modify the MONGO_INITDB_ROOT_PASSWORD field in the docker-compose.yml file and update the `.env` file with the new credentials.
-
-5. **Start the development servers:**
-
-   ```bash
-   # start node server in root folder
-   npm run dev
-
-   # start next server in ./ui
-   cd ui
-   npm run dev
-   ```
-
-   By default, the node server will run on port 5000, and next server on port 3000. If you modify the port of the node server, update `NEXT_PUBLIC_API_URL` variable in `ui/.env` file.
-
-   
-
-7. **Access the application:**
-   
-   - Visit `http://localhost:3000` to use the application
-  
 
 
  Enjoy documenting 🎉
