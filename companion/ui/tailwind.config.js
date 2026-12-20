@@ -65,7 +65,7 @@ export default {
         'accent': '#ff8749',
         'danger': "#B74606",
 
-        // --- document.io companion design tokens (design/design-tokens.json) ---
+        // --- document.io companion design tokens ---
         dio: {
           'accent': '#DD6234',
           'accent-hover': '#C9542A',

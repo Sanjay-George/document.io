@@ -1,5 +1,4 @@
 // document.io in-context annotation companion — component library.
-// Built from design/ (design-tokens.json + Companion v2.dc.html prototype).
 
 export { default as Companion } from '@/companion/Companion';
 export type { CompanionHandle, PickedTarget } from '@/companion/Companion';
