@@ -1,26 +1,37 @@
-# Document.io
+# document.io
 
-Annotate and document any website, right on the page. Right-click an element, write a Markdown note, and share it with your team.
+Leave notes on any website, pinned to the element they're about. Your team opens the page and finds them right there.
 
-<img width="1440" height="775" alt="Document.io Hub" src="https://github.com/user-attachments/assets/7c57177f-fc9f-48ad-8c85-777512b4b5d9" />
+![The companion: reading notes pinned to a GitHub page, then adding a new one](docs/assets/companion-demo.gif)
 
-Annotations are added and viewed through the [companion](./companion) ([setup](./companion/README.md#-quick-start)).
+## How it works
+
+- **Read**: numbered badges mark the notes on a page. Pick one in the side panel to jump to its element.
+- **Annotate**: switch to Annotate, click any element and write a Markdown note.
+- **Organize**: the Hub groups notes into projects and docs. Open a doc from the Hub to bring up the companion on its page.
 
 ## Quick start
 
 Requires **Node.js 24+** and **Docker** (running).
 
-```bash
-git clone https://github.com/Sanjay-George/document.io.git
-cd document.io
-make dev        # Windows: npm run dev
-```
+1. **Start the Hub and API**
 
-Open http://localhost:3000. `Ctrl+C` stops the dev servers; `make stop` stops MongoDB.
+   ```bash
+   git clone https://github.com/Sanjay-George/document.io.git
+   cd document.io
+   make dev        # Windows: npm run dev
+   ```
 
-`make dev` creates missing `.env` files, installs dependencies, starts MongoDB via Docker Compose, then runs the backend and UI.
+2. **Install the companion** (Chrome or Edge), in a second terminal:
 
-## Configuration
+   ```bash
+   cd companion
+   npm install && npm --prefix ui install
+   npm run build
+   ```
 
-- **Ports:** backend uses `PORT` in `.env` (default `5001`), UI uses `3000`. If you change `PORT`, update `NEXT_PUBLIC_API_URL` in `ui/.env`.
-- **MongoDB:** `root` / `example`. To change it, edit `MONGO_INITDB_ROOT_PASSWORD` in `docker-compose.yml` and `MONGO_PASSWORD` in `.env`. Mongo Express runs at http://localhost:8081.
+   Open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and select `companion/extensions`.
+
+3. **Annotate a page**: open http://localhost:3000, create a project, add a documentation with the page URL, then click **Open**.
+
+`Ctrl+C` stops the dev servers and `make stop` stops MongoDB. To change ports or credentials, see [Configuration](docs/configuration.md).
