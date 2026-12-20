@@ -1,0 +1,109 @@
+{
+  "$comment": "Design tokens for the document.io in-context annotation companion. Values are extracted verbatim from the HTML prototype. The 'Halyard' host page is demo chrome only — do NOT ship its tokens; they exist to show the companion overlaid on a realistic app.",
+
+  "color": {
+    "brand": {
+      "accent":        "#DD6234",
+      "accentHover":   "#C9542A",
+      "accentDeep":    "#C4571F",
+      "accentInk":     "#7A3E1E",
+      "accentInkSoft": "#8A4B26",
+      "accentInkMono": "#9A5A34"
+    },
+    "surface": {
+      "panel":       "#FFFFFF",
+      "raised":      "#FFFFFF",
+      "subtle":      "#F4F5F6",
+      "subtle2":     "#F7F8FA",
+      "tintOrange":  "#FBF1EC",
+      "tintOrange2": "#FBEEE7",
+      "tintReanchor":"#FBE9E7",
+      "pillInk":     "#14171F"
+    },
+    "border": {
+      "panel":   "#ECEDF0",
+      "hairline":"#F0F1F4",
+      "field":   "#EDEEF1",
+      "divider": "#F2F3F5"
+    },
+    "text": {
+      "primary":   "#14171F",
+      "body":      "#3A414D",
+      "secondary": "#5A6270",
+      "tertiary":  "#7A8290",
+      "muted":     "#9AA0AE",
+      "faint":     "#AEB3BD",
+      "chevron":   "#C6CAD2"
+    },
+    "status": {
+      "successDot": "#3FCF8E",
+      "dangerText": "#B03024",
+      "dangerText2":"#C0392B",
+      "dangerBg":   "#FCEBEA",
+      "dangerBorder":"#F1CFCB",
+      "brokenBorder":"#EAC7C3",
+      "brokenBg":   "#FEF9F8"
+    }
+  },
+
+  "typography": {
+    "fontFamilyUI":   "'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif",
+    "fontFamilyMono": "'JetBrains Mono', monospace",
+    "size": {
+      "panelTitle":  "16.5px",
+      "emptyTitle":  "15.5px",
+      "cardTitle":   "14px",
+      "body":        "13.5px",
+      "secondary":   "13px",
+      "meta":        "12.5px",
+      "small":       "12px",
+      "context":     "11.5px",
+      "monoLabel":   "11px"
+    },
+    "weight": { "regular": 400, "medium": 500, "semibold": 600, "bold": 700 },
+    "lineHeight": { "tight": 1.25, "snug": 1.4, "body": 1.65 }
+  },
+
+  "radius": {
+    "pill":     "26px",
+    "modal":    "18px",
+    "container":"15px",
+    "card":     "13px",
+    "banner":   "12px",
+    "button":   "11px",
+    "control":  "9px",
+    "chip":     "8px",
+    "tab":      "7px",
+    "badge":    "11px",
+    "checkbox": "5px"
+  },
+
+  "space": { "1":"4px","2":"6px","3":"7px","4":"8px","5":"9px","6":"11px","7":"12px","8":"13px","9":"14px","10":"16px","11":"18px" },
+
+  "shadow": {
+    "panel":     "-8px 0 30px rgba(20,23,31,.05)",
+    "pill":      "0 10px 28px rgba(20,23,31,.3)",
+    "popover":   "0 18px 46px rgba(20,23,31,.2)",
+    "composer":  "0 24px 60px rgba(20,23,31,.3)",
+    "toast":     "0 10px 30px rgba(20,23,31,.22)",
+    "badgeIdle": "0 1px 3px rgba(20,23,31,.16)",
+    "badgeSelected": "0 3px 10px rgba(221,98,52,.5)"
+  },
+
+  "size": {
+    "panelWidth":   "376px",
+    "popoverWidth": "308px",
+    "composerWidth":"436px",
+    "badgeMin":     "22px",
+    "badgeHeight":  "22px"
+  },
+
+  "motion": {
+    "badgePulse": { "name": "dio-pulse", "duration": "1.3s", "easing": "ease" },
+    "pop":        { "name": "dio-pop",   "duration": "0.18s–0.25s", "easing": "ease" },
+    "fade":       { "name": "dio-fade",  "duration": "0.4s", "easing": "ease" },
+    "toast":      { "name": "dio-toast", "duration": "0.3s", "easing": "ease" },
+    "cardHover":  "background .15s, border-color .15s",
+    "stepDot":    "all .2s"
+  }
+}

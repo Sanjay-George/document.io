@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{overflow:hidden}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:rgba(20,23,31,.14);border-radius:8px;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(20,23,31,.24);background-clip:content-box}
+@keyframes dio-pulse{0%{box-shadow:0 0 0 0 rgba(221,98,52,.5)}70%{box-shadow:0 0 0 12px rgba(221,98,52,0)}100%{box-shadow:0 0 0 0 rgba(221,98,52,0)}}
+@keyframes dio-pop{0%{opacity:0;transform:translateY(6px) scale(.985)}100%{opacity:1;transform:none}}
+@keyframes dio-fade{from{opacity:0}to{opacity:1}}
+@keyframes dio-toast{0%{opacity:0;transform:translate(-50%,8px)}100%{opacity:1;transform:translate(-50%,0)}}
+</style>
+</helmet>
+
+<div style="position:relative;height:100vh;width:100%;display:flex;overflow:hidden;background:#EEF0F6;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#1E2233">
+
+  <!-- ============ HOST PAGE : "Halyard" ============ -->
+  <div style="flex:1;min-width:0;height:100%;overflow:auto;background:#F5F6FB">
+    <header style="height:60px;background:#fff;border-bottom:1px solid #E7E9F2;display:flex;align-items:center;gap:28px;padding:0 26px;position:sticky;top:0;z-index:5">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:26px;height:26px;background:linear-gradient(135deg,#6366F1,#4F46E5);border-radius:7px;transform:rotate(45deg)"></div>
+        <span style="font-weight:700;font-size:16px;letter-spacing:-.01em;color:#1E2233">Halyard</span>
+      </div>
+      <nav style="display:flex;align-items:center;gap:4px;margin-left:6px">
+        <span style="font-size:13.5px;color:#6B7291;padding:7px 11px;border-radius:7px">Overview</span>
+        <span style="font-size:13.5px;color:#1E2233;font-weight:600;padding:7px 11px;border-radius:7px;background:#EEF0FE">Deployments</span>
+        <span style="font-size:13.5px;color:#6B7291;padding:7px 11px;border-radius:7px">Environments</span>
+        <span style="font-size:13.5px;color:#6B7291;padding:7px 11px;border-radius:7px">Activity</span>
+      </nav>
+      <div style="flex:1"></div>
+      <div style="position:relative">
+        <input name="q" data-dio="search" placeholder="Search builds…" style="width:210px;height:36px;border:1px solid #E0E3EF;border-radius:9px;background:#F7F8FC;padding:0 12px 0 32px;font-size:13px;color:#1E2233;outline:none;font-family:inherit">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9AA0BC" stroke-width="2" style="position:absolute;left:10px;top:11px"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4-4"></path></svg>
+        <sc-if value="{{ editMode }}" hint-placeholder-val="{{ false }}"><div onClick="{{ pick.search }}" style="position:absolute;inset:0;border-radius:9px;cursor:crosshair;z-index:6" style-hover="box-shadow:inset 0 0 0 2px #DD6234;background:rgba(221,98,52,.09)"></div></sc-if>
+        <sc-if value="{{ badges.search.ring }}" hint-placeholder-val="{{ false }}"><div style="{{ badges.search.ringStyle }}"></div></sc-if>
+        <sc-if value="{{ badges.search.show }}" hint-placeholder-val="{{ false }}"><div onClick="{{ badges.search.onClick }}" style="{{ badges.search.style }}">{{ badges.search.num }}</div></sc-if>
+      </div>
+      <div style="width:32px;height:32px;border-radius:50%;background:#4F46E5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600">AK</div>
+    </header>
+
+    <main style="max-width:1080px;margin:0 auto;padding:34px 40px 80px">
+      <div style="position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:26px">
+        <div style="position:relative">
+          <h1 data-dio="header" style="margin:0;font-size:26px;font-weight:700;letter-spacing:-.02em;color:#1E2233">Deployments</h1>
+          <p style="margin:6px 0 0;font-size:13.5px;color:#7A80A0">web-app · production pipeline</p>
+          <sc-if value="{{ editMode }}" hint-placeholder-val="{{ false }}"><div onClick="{{ pick.header }}" style="position:absolute;inset:-6px -10px;border-radius:10px;cursor:crosshair;z-index:6" style-hover="box-shadow:inset 0 0 0 2px #DD6234;background:rgba(221,98,52,.09)"></div></sc-if>
+          <sc-if value="{{ badges.header.ring }}" hint-placeholder-val="{{ false }}"><div style="{{ badges.header.ringStyle }}"></div></sc-if>
+          <sc-if value="{{ badges.header.show }}" hint-placeholder-val="{{ false }}"><div onClick="{{ badges.header.onClick }}" style="{{ badges.header.style }}">{{ badges.header.num }}</div></sc-if>
+        </div>
+        <div style="position:relative">
+          <button class="btn--deploy" data-dio="deploy" style="height:40px;padding:0 18px;background:#4F46E5;color:#fff;border:none;border-radius:10px;font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:8px;cursor:pointer;font-family:inherit;box-shadow:0 1px 2px rgba(79,70,229,.35)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 19V5M5 12l7-7 7 7"></path></svg>Deploy
+          </button>
+          <sc-if value="{{ editMode }}" hint-placeholder-val="{{ false }}"><div onClick="{{ pick.deploy }}" style="position:absolute;inset:0;border-radius:10px;cursor:crosshair;z-index:6" style-hover="box-shadow:inset 0 0 0 2px #DD6234;background:rgba(221,98,52,.12)"></div></sc-if>
+          <sc-if value="{{ badges.deploy.ring }}" hint-placeholder-val="{{ false }}"><div style="{{ badges.deploy.ringStyle }}"></div></sc-if>
+          <sc-if value="{{ badges.deploy.show }}" hint-placeholder-val="{{ false }}"><div onClick="{{ badges.deploy.onClick }}" style="{{ badges.deploy.style }}">{{ badges.deploy.num }}</div></sc-if>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:26px">
+        <div data-env="production" data-dio="prod" style="position:relative;background:#fff;border:1px solid #E7E9F2;border-radius:13px;padding:17px 18px">
+          <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:12px;font-weight:600;color:#8890AB;text-transform:uppercase;letter-spacing:.06em">Production</span><span style="width:8px;height:8px;border-radius:50%;background:#16A34A;box-shadow:0 0 0 3px #E9F7EF"></span></div>
+          <div style="margin-top:12px;font-size:17px;font-weight:600;color:#1E2233">v2.48.0</div>
+          <div style="margin-top:3px;font-size:12.5px;color:#16A34A;font-weight:500">Healthy · 12d uptime</div>
+          <sc-if value="{{ editMode }}" hint-placeholder-val="{{ false }}"><div onClick="{{ pick.prod }}" style="position:absolute;inset:0;border-radius:13px;cursor:crosshair;z-index:6" style-hover="box-shadow:inset 0 0 0 2px #DD6234;background:rgba(221,98,52,.09)"></div></sc-if>
+          <sc-if value="{{ badges.prod.ring }}" hint-placeholder-val="{{ false }}"><div style="{{ badges.prod.ringStyle }}"></div></sc-if>
+          <sc-if value="{{ badges.prod.show }}" hint-placeholder-val="{{ false }}"><div onClick="{{ badges.prod.onClick }}" style="{{ badges.prod.style }}">{{ badges.prod.num }}</div></sc-if>
+        </div>
+        <div style="background:#fff;border:1px solid #E7E9F2;border-radius:13px;padding:17px 18px">
+          <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:12px;font-weight:600;color:#8890AB;text-transform:uppercase;letter-spacing:.06em">Staging</span><span style="width:8px;height:8px;border-radius:50%;background:#D97706;box-shadow:0 0 0 3px #FEF3E2"></span></div>
+          <div style="margin-top:12px;font-size:17px;font-weight:600;color:#1E2233">v2.49.0-rc1</div>
+          <div style="margin-top:3px;font-size:12.5px;color:#7A80A0;font-weight:500">Deploying · 40%</div>
+        </div>
+        <div style="background:#fff;border:1px solid #E7E9F2;border-radius:13px;padding:17px 18px">
+          <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:12px;font-weight:600;color:#8890AB;text-transform:uppercase;letter-spacing:.06em">Preview</span><span style="width:8px;height:8px;border-radius:50%;background:#6B7291;box-shadow:0 0 0 3px #EEF0F6"></span></div>
+          <div style="margin-top:12px;font-size:17px;font-weight:600;color:#1E2233">3 open</div>
+          <div style="margin-top:3px;font-size:12.5px;color:#7A80A0;font-weight:500">PR previews</div>
+        </div>
+      </div>
+
+      <div style="background:#fff;border:1px solid #E7E9F2;border-radius:15px;overflow:hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #EEF0F6">
+          <span style="font-size:15px;font-weight:600;color:#1E2233">Recent builds</span>
+          <span style="font-size:12.5px;color:#8890AB">Last 24 hours</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1.4fr 1fr .9fr .7fr auto;gap:12px;padding:10px 20px;font-size:11.5px;font-weight:600;color:#9AA0BC;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid #F1F2F8">
+          <span>Build</span><span>Branch</span><span>Status</span><span>Duration</span><span></span>
+        </div>
+        <div id="build-4210" data-dio="row" style="position:relative;display:grid;grid-template-columns:1.4fr 1fr .9fr .7fr auto;gap:12px;align-items:center;padding:15px 20px;border-bottom:1px solid #F1F2F8;background:#FCFCFE">
+          <span style="font-size:13.5px;font-weight:600;color:#1E2233;font-variant-numeric:tabular-nums">#build-4210</span>
+          <span style="font-size:13px;color:#4A5170;font-family:'JetBrains Mono',monospace">feat/onboarding</span>
+          <span style="position:relative;justify-self:start"><span class="status" data-dio="status" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#B45309;background:#FEF3E2;padding:4px 9px;border-radius:20px"><span style="width:6px;height:6px;border-radius:50%;background:#D97706"></span>Building</span>
+            <sc-if value="{{ editMode }}" hint-placeholder-val="{{ false }}"><div onClick="{{ pick.status }}" style="position:absolute;inset:-2px;border-radius:20px;cursor:crosshair;z-index:7" style-hover="box-shadow:inset 0 0 0 2px #DD6234;background:rgba(221,98,52,.12)"></div></sc-if>
+            <sc-if value="{{ badges.status.ring }}" hint-placeholder-val="{{ false }}"><div style="{{ badges.status.ringStyle }}"></div></sc-if>
+            <sc-if value="{{ badges.status.show }}" hint-placeholder-val="{{ false }}"><div onClick="{{ badges.status.onClick }}" style="{{ badges.status.style }}">{{ badges.status.num }}</div></sc-if>
+          </span>
+          <span style="font-size:13px;color:#7A80A0;font-variant-numeric:tabular-nums">3m 12s</span>
+          <span style="position:relative;justify-self:end"><button class="promote" data-dio="promote" style="height:32px;padding:0 14px;background:#fff;color:#4F46E5;border:1px solid #C7CBF5;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit">Promote</button>
+            <sc-if value="{{ editMode }}" hint-placeholder-val="{{ false }}"><div onClick="{{ pick.promote }}" style="position:absolute;inset:0;border-radius:8px;cursor:crosshair;z-index:7" style-hover="box-shadow:inset 0 0 0 2px #DD6234;background:rgba(221,98,52,.12)"></div></sc-if>
+            <sc-if value="{{ badges.promote.ring }}" hint-placeholder-val="{{ false }}"><div style="{{ badges.promote.ringStyle }}"></div></sc-if>
+            <sc-if value="{{ badges.promote.show }}" hint-placeholder-val="{{ false }}"><div onClick="{{ badges.promote.onClick }}" style="{{ badges.promote.style }}">{{ badges.promote.num }}</div></sc-if>
+          </span>
+          <sc-if value="{{ editMode }}" hint-placeholder-val="{{ false }}"><div onClick="{{ pick.row }}" style="position:absolute;inset:0;border-radius:0;cursor:crosshair;z-index:6" style-hover="box-shadow:inset 0 0 0 2px #DD6234;background:rgba(221,98,52,.06)"></div></sc-if>
+          <sc-if value="{{ badges.row.ring }}" hint-placeholder-val="{{ false }}"><div style="{{ badges.row.ringStyle }}"></div></sc-if>
+          <sc-if value="{{ badges.row.show }}" hint-placeholder-val="{{ false }}"><div onClick="{{ badges.row.onClick }}" style="{{ badges.row.style }}">{{ badges.row.num }}</div></sc-if>
+        </div>
+        <div style="display:grid;grid-template-columns:1.4fr 1fr .9fr .7fr auto;gap:12px;align-items:center;padding:15px 20px;border-bottom:1px solid #F1F2F8">
+          <span style="font-size:13.5px;font-weight:600;color:#1E2233;font-variant-numeric:tabular-nums">#build-4208</span>
+          <span style="font-size:13px;color:#4A5170;font-family:'JetBrains Mono',monospace">main</span>
+          <span style="justify-self:start;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#15803D;background:#E9F7EF;padding:4px 9px;border-radius:20px"><span style="width:6px;height:6px;border-radius:50%;background:#16A34A"></span>Passed</span>
+          <span style="font-size:13px;color:#7A80A0;font-variant-numeric:tabular-nums">4m 01s</span>
+          <span style="justify-self:end;font-size:12.5px;color:#8890AB;font-weight:500">Promoted</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1.4fr 1fr .9fr .7fr auto;gap:12px;align-items:center;padding:15px 20px;border-bottom:1px solid #F1F2F8">
+          <span style="font-size:13.5px;font-weight:600;color:#1E2233;font-variant-numeric:tabular-nums">#build-4205</span>
+          <span style="font-size:13px;color:#4A5170;font-family:'JetBrains Mono',monospace">fix/csp-headers</span>
+          <span style="justify-self:start;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#15803D;background:#E9F7EF;padding:4px 9px;border-radius:20px"><span style="width:6px;height:6px;border-radius:50%;background:#16A34A"></span>Passed</span>
+          <span style="font-size:13px;color:#7A80A0;font-variant-numeric:tabular-nums">3m 48s</span>
+          <span style="justify-self:end"><button style="height:32px;padding:0 14px;background:#fff;color:#4F46E5;border:1px solid #C7CBF5;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit">Promote</button></span>
+        </div>
+        <div style="display:grid;grid-template-columns:1.4fr 1fr .9fr .7fr auto;gap:12px;align-items:center;padding:15px 20px">
+          <span style="font-size:13.5px;font-weight:600;color:#1E2233;font-variant-numeric:tabular-nums">#build-4201</span>
+          <span style="font-size:13px;color:#4A5170;font-family:'JetBrains Mono',monospace">main</span>
+          <span style="justify-self:start;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#B91C1C;background:#FCEBEA;padding:4px 9px;border-radius:20px"><span style="width:6px;height:6px;border-radius:50%;background:#DC2626"></span>Failed</span>
+          <span style="font-size:13px;color:#7A80A0;font-variant-numeric:tabular-nums">2m 10s</span>
+          <span style="justify-self:end"><button style="height:32px;padding:0 14px;background:#fff;color:#6B7291;border:1px solid #E0E3EF;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit">Retry</button></span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============ COMPANION PANEL — minimalist ============ -->
+  <sc-if value="{{ panelOpen }}" hint-placeholder-val="{{ true }}">
+  <aside style="width:376px;flex:none;height:100%;background:#fff;border-left:1px solid #ECEDF0;display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(20,23,31,.05);font-family:'Instrument Sans',system-ui,sans-serif;z-index:40">
+
+    <!-- header -->
+    <div style="padding:16px 18px 13px">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+        <div>
+          <div style="display:flex;align-items:center;gap:7px;margin-bottom:7px">
+            <span style="width:8px;height:8px;border-radius:2px;background:#DD6234;transform:rotate(45deg)"></span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;color:#AEB3BD;letter-spacing:.02em">document.io</span>
+          </div>
+          <div style="font-size:16.5px;font-weight:600;letter-spacing:-.01em;color:#14171F;line-height:1.25">Promoting a build to Production</div>
+        </div>
+        <button onClick="{{ minimize }}" title="Minimize" style="flex:none;width:30px;height:30px;border:none;background:none;border-radius:8px;cursor:pointer;color:#9AA0AE;display:flex;align-items:center;justify-content:center" style-hover="background:#F4F5F6">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"></path></svg>
+        </button>
+      </div>
+      <!-- mode + scope, minimal -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px">
+        <div style="display:flex;gap:2px;padding:3px;background:#F4F5F6;border-radius:9px">
+          <button onClick="{{ setView }}" style="{{ viewBtnStyle }}">Read</button>
+          <button onClick="{{ setEdit }}" style="{{ editBtnStyle }}">Annotate</button>
+        </div>
+        <sc-if value="{{ viewMode }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button onClick="{{ setTabPage }}" style="{{ tabPageStyle }}">This page</button>
+          <button onClick="{{ setTabAll }}" style="{{ tabAllStyle }}">All {{ countAll }}</button>
+        </div>
+        </sc-if>
+      </div>
+    </div>
+
+    <!-- body -->
+    <div style="flex:1;overflow-y:auto;padding:4px 14px 18px">
+
+      <sc-if value="{{ editMode }}" hint-placeholder-val="{{ false }}">
+      <div style="{{ editBannerStyle }}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{ editBannerIcon }}" stroke-width="2" style="flex:none"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v8M8 12h8"></path></svg>
+        <div dangerouslySetInnerHTML="{{ editBannerText }}" style="font-size:12.5px;line-height:1.4;color:#8A4B26"></div>
+        <sc-if value="{{ reanchoring }}" hint-placeholder-val="{{ false }}"><button onClick="{{ cancelReanchor }}" style="margin-left:auto;flex:none;background:none;border:none;padding:0;cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;color:#C79079">Cancel</button></sc-if>
+      </div>
+      </sc-if>
+
+      <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+      <div style="text-align:center;padding:44px 22px 20px;animation:dio-fade .4s ease">
+        <div style="width:52px;height:52px;margin:0 auto;border-radius:14px;background:#F7F8FA;display:flex;align-items:center;justify-content:center">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C4A99B" stroke-width="1.8"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v8M8 12h8"></path></svg>
+        </div>
+        <div style="margin-top:16px;font-size:15.5px;font-weight:600;color:#14171F">Nothing here yet</div>
+        <div style="margin:7px auto 0;max-width:250px;font-size:13px;line-height:1.5;color:#9AA0AE">Leave your first note and it stays pinned to the page — even after the design changes.</div>
+        <button onClick="{{ setEdit }}" style="margin-top:18px;height:40px;padding:0 20px;background:#14171F;color:#fff;border:none;border-radius:11px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:8px" style-hover="background:#000">Add a note</button>
+      </div>
+      </sc-if>
+
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <sc-for list="{{ listAnns }}" as="item" hint-placeholder-count="4">
+          <div onClick="{{ item.onClick }}" style="{{ item.cardStyle }}">
+            <div style="display:flex;align-items:center;gap:12px">
+              <span style="{{ item.numStyle }}">{{ item.numText }}</span>
+              <span style="flex:1;font-size:14px;font-weight:600;color:#14171F;line-height:1.3">{{ item.title }}</span>
+              <sc-if value="{{ item.otherPage }}" hint-placeholder-val="{{ false }}"><span style="flex:none;font-size:11px;color:#AEB3BD;display:flex;align-items:center;gap:4px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"></path><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"></path></svg></span></sc-if>
+              <sc-if value="{{ item.chevron }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C6CAD2" stroke-width="2" style="flex:none"><path d="M9 18l6-6-6-6"></path></svg></sc-if>
+            </div>
+
+            <sc-if value="{{ item.collapsed }}" hint-placeholder-val="{{ false }}">
+              <div style="margin-top:6px;margin-left:36px;font-size:12.5px;line-height:1.45;color:#9AA0AE;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden">{{ item.snippet }}</div>
+            </sc-if>
+
+            <sc-if value="{{ item.expanded }}" hint-placeholder-val="{{ false }}">
+              <div style="margin-top:11px;margin-left:36px">
+                <div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#AEB3BD;margin-bottom:10px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg>{{ item.contextLabel }}</div>
+                <div dangerouslySetInnerHTML="{{ item.bodyHtml }}" style="font-size:13.5px;line-height:1.65;color:#3A414D"></div>
+                <div style="display:flex;gap:14px;margin-top:14px">
+                  <button onClick="{{ item.onEdit }}" style="background:none;border:none;padding:0;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:600;color:#7A8290;display:inline-flex;align-items:center;gap:5px" style-hover="color:#14171F"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg>Edit</button>
+                  <button onClick="{{ item.onDelete }}" style="background:none;border:none;padding:0;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:600;color:#B79A93;display:inline-flex;align-items:center;gap:5px" style-hover="color:#B03024">Delete</button>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ item.isBroken }}" hint-placeholder-val="{{ false }}">
+              <div style="margin-top:9px;margin-left:36px;display:flex;gap:8px;align-items:flex-start">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C0392B" stroke-width="2" style="flex:none;margin-top:1px"><path d="M12 3l9.5 17H2.5z"></path><path d="M12 9v5M12 17.5v.5"></path></svg>
+                <div style="flex:1"><div style="font-size:12.5px;color:#B03024;line-height:1.4">This element isn't on the page anymore.</div>
+                  <div style="display:flex;gap:14px;margin-top:8px"><button onClick="{{ item.onReanchor }}" style="background:none;border:none;padding:0;cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;color:#C0392B">Re-anchor</button><button onClick="{{ item.onDelete }}" style="background:none;border:none;padding:0;cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;color:#B79A93">Dismiss</button></div>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+  </aside>
+  </sc-if>
+
+  <!-- minimized pill -->
+  <sc-if value="{{ min }}" hint-placeholder-val="{{ false }}">
+  <div style="position:fixed;right:22px;bottom:22px;z-index:50;display:flex;align-items:center;gap:4px;background:#14171F;border-radius:26px;padding:6px;box-shadow:0 10px 28px rgba(20,23,31,.3);font-family:'Instrument Sans',system-ui,sans-serif;animation:dio-pop .25s ease">
+    <div style="display:flex;align-items:center;gap:7px;padding:0 3px 0 4px">
+      <span title="document.io" style="width:26px;height:26px;border-radius:8px;background:#DD6234;display:flex;align-items:center;justify-content:center;flex:none">
+        <span style="width:9px;height:9px;border-radius:2px;background:#fff;transform:rotate(45deg)"></span>
+      </span>
+      <span style="min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600">{{ countPage }}</span>
+    </div>
+    <div style="width:1px;height:22px;background:rgba(255,255,255,.14)"></div>
+    <div style="display:flex;gap:2px;background:rgba(255,255,255,.06);border-radius:18px;padding:2px">
+      <button onClick="{{ setView }}" style="{{ pillReadStyle }}">Read</button>
+      <button onClick="{{ setEdit }}" style="{{ pillEditStyle }}">Annotate</button>
+    </div>
+    <button onClick="{{ restore }}" title="Expand" style="flex:none;width:34px;height:34px;border:none;background:rgba(255,255,255,.06);border-radius:50%;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center" style-hover="background:rgba(255,255,255,.14)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg></button>
+  </div>
+  </sc-if>
+
+  <!-- in-context popover -->
+  <sc-if value="{{ popShow }}" hint-placeholder-val="{{ false }}">
+  <div style="{{ popStyle }}">
+    <div style="background:#fff;border:1px solid #ECEDF0;border-radius:15px;box-shadow:0 18px 46px rgba(20,23,31,.2);font-family:'Instrument Sans',system-ui,sans-serif;overflow:hidden;animation:dio-pop .18s ease">
+      <div style="display:flex;align-items:center;gap:11px;padding:14px 15px 11px">
+        <span style="flex:none;width:24px;height:24px;border-radius:50%;background:#DD6234;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600">{{ activeNote.num }}</span>
+        <span style="flex:1;font-size:14px;font-weight:600;color:#14171F;line-height:1.3">{{ activeNote.title }}</span>
+        <button onClick="{{ closePop }}" style="flex:none;width:26px;height:26px;border:none;background:none;border-radius:7px;cursor:pointer;color:#AEB3BD;display:flex;align-items:center;justify-content:center" style-hover="background:#F4F5F6"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>
+      </div>
+      <div style="padding:0 15px 14px;max-height:320px;overflow-y:auto">
+        <div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#AEB3BD;margin-bottom:11px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:none"><circle cx="12" cy="12" r="7"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg>{{ activeNote.contextLabel }}</div>
+        <div dangerouslySetInnerHTML="{{ activeNote.bodyHtml }}" style="font-size:13.5px;line-height:1.65;color:#3A414D"></div>
+        <div style="display:flex;gap:14px;margin-top:14px;padding-top:12px;border-top:1px solid #F2F3F5">
+          <button onClick="{{ activeNote.onEdit }}" style="background:none;border:none;padding:0;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:600;color:#7A8290;display:inline-flex;align-items:center;gap:5px" style-hover="color:#14171F"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg>Edit</button>
+          <button onClick="{{ activeNote.onDelete }}" style="background:none;border:none;padding:0;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:600;color:#B79A93;display:inline-flex;align-items:center;gap:5px" style-hover="color:#B03024">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- ============ COMPOSER — lightweight capture ============ -->
+  <sc-if value="{{ popupOpen }}" hint-placeholder-val="{{ false }}">
+  <div style="position:fixed;inset:0;background:rgba(20,23,31,.25);backdrop-filter:blur(1.5px);z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;padding-right:400px" onClick="{{ closePopup }}">
+    <div onClick="{{ stop }}" style="width:436px;max-width:100%;background:#fff;border-radius:18px;box-shadow:0 24px 60px rgba(20,23,31,.3);font-family:'Instrument Sans',system-ui,sans-serif;animation:dio-pop .22s ease;overflow:hidden">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 18px 14px">
+        <span style="font-size:15px;font-weight:600;color:#14171F">{{ popupTitle }}</span>
+        <button onClick="{{ closePopup }}" style="width:28px;height:28px;border:none;background:none;border-radius:7px;cursor:pointer;color:#9AA0AE;display:flex;align-items:center;justify-content:center" style-hover="background:#F4F5F6"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"></path></svg></button>
+      </div>
+      <div style="padding:0 18px 18px">
+        <!-- real anchor target -->
+        <div style="display:flex;align-items:center;gap:9px;padding:11px 13px;background:#FBF1EC;border-radius:12px">
+          <sc-if value="{{ isPageType }}" hint-placeholder-val="{{ false }}">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DD6234" stroke-width="2" style="flex:none"><path d="M3 9h18M9 21V9"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect></svg>
+          </sc-if>
+          <sc-if value="{{ isComponentType }}" hint-placeholder-val="{{ true }}">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#DD6234" stroke-width="2" style="flex:none"><path d="M4 4h6v6H4zM14 14h6v6h-6zM14 4h6v6h-6zM4 14h6v6H4z"></path></svg>
+          </sc-if>
+          <code style="flex:1;font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#9A5A34;line-height:1.5;word-break:break-all">{{ draftLoc }}</code>
+        </div>
+
+        <!-- title -->
+        <input value="{{ draft.title }}" onChange="{{ onTitle }}" placeholder="Title" style="width:100%;height:42px;border:none;border-bottom:1.5px solid #EDEEF1;padding:0 2px;font-size:16px;font-weight:600;color:#14171F;outline:none;font-family:inherit;margin-top:16px" style-focus="border-color:#DD6234">
+        <!-- note -->
+        <textarea value="{{ draft.body }}" onChange="{{ onBody }}" placeholder="Write the note…" style="width:100%;height:110px;border:none;padding:12px 2px 0;font-size:14px;line-height:1.6;color:#3A414D;outline:none;font-family:inherit;resize:none"></textarea>
+
+        <!-- optional format toolbar -->
+        <sc-if value="{{ showFmt }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;align-items:center;gap:2px;padding:5px;background:#F7F8FA;border-radius:10px;margin-top:4px">
+          <button onClick="{{ mdBtns.h }}" style="height:28px;min-width:28px;padding:0 7px;border:none;background:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:700;color:#5A6270;font-family:inherit" style-hover="background:#EDEEF1">H</button>
+          <button onClick="{{ mdBtns.b }}" style="height:28px;min-width:28px;border:none;background:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:700;color:#5A6270;font-family:inherit" style-hover="background:#EDEEF1">B</button>
+          <button onClick="{{ mdBtns.i }}" style="height:28px;min-width:28px;border:none;background:none;border-radius:6px;cursor:pointer;font-size:13px;font-style:italic;color:#5A6270;font-family:serif" style-hover="background:#EDEEF1">i</button>
+          <span style="width:1px;height:15px;background:#E4E6EA;margin:0 3px"></span>
+          <button onClick="{{ mdBtns.list }}" style="height:28px;min-width:28px;border:none;background:none;border-radius:6px;cursor:pointer;color:#5A6270;display:inline-flex;align-items:center;justify-content:center" style-hover="background:#EDEEF1"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg></button>
+          <button onClick="{{ mdBtns.quote }}" style="height:28px;min-width:28px;border:none;background:none;border-radius:6px;cursor:pointer;font-size:15px;font-weight:700;color:#5A6270;font-family:Georgia,serif" style-hover="background:#EDEEF1">”</button>
+          <button onClick="{{ mdBtns.code }}" style="height:28px;min-width:28px;border:none;background:none;border-radius:6px;cursor:pointer;color:#5A6270;display:inline-flex;align-items:center;justify-content:center" style-hover="background:#EDEEF1"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"></path></svg></button>
+        </div>
+        </sc-if>
+
+        <!-- footer -->
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px">
+          <div style="display:flex;align-items:center;gap:14px">
+            <button onClick="{{ toggleFmt }}" style="background:none;border:none;padding:0;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:600;color:#9AA0AE;display:inline-flex;align-items:center;gap:5px" style-hover="color:#5A6270"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V5h16v2M9 19h6M12 5v14"></path></svg>Format</button>
+            <label style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:12.5px;color:#7A8290;user-select:none"><span onClick="{{ togglePage }}" style="{{ pageCheckStyle }}"><sc-if value="{{ isPageType }}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M5 12l5 5L20 7"></path></svg></sc-if></span><span onClick="{{ togglePage }}">Whole page</span></label>
+          </div>
+          <button onClick="{{ savePopup }}" style="height:38px;padding:0 18px;background:#DD6234;color:#fff;border:none;border-radius:11px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit" style-hover="background:#C9542A">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <!-- toast -->
+  <sc-if value="{{ toastShow }}" hint-placeholder-val="{{ false }}">
+  <div style="{{ toastStyle }}"><span style="{{ toastDotStyle }}"></span>{{ toastText }}</div>
+  </sc-if>
+
+  <!-- ============ PROTOTYPE STATE SWITCHER ============ -->
+  <div style="position:fixed;left:16px;bottom:16px;z-index:80;display:flex;align-items:center;gap:6px;padding:6px 10px;background:rgba(20,23,31,.92);border:1px dashed rgba(255,255,255,.26);border-radius:12px;backdrop-filter:blur(6px);font-family:'Instrument Sans',system-ui,sans-serif">
+    <span style="font-size:9.5px;font-weight:700;letter-spacing:.1em;color:#DD6234;text-transform:uppercase">Prototype</span>
+    <span style="width:1px;height:16px;background:rgba(255,255,255,.16)"></span>
+    <button onClick="{{ protoReading }}" style="{{ protoReadingStyle }}">Reading</button>
+    <button onClick="{{ protoAuthoring }}" style="{{ protoAuthoringStyle }}">Authoring</button>
+    <button onClick="{{ protoEmpty }}" style="{{ protoEmptyStyle }}">Empty</button>
+    <button onClick="{{ protoStale }}" style="{{ protoStaleStyle }}">Stale</button>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  LABELS = { deploy:'the Deploy button', search:'the search box', header:'the page heading', row:'the build row', status:'the status badge', promote:'the Promote button', prod:'the Production card' };
+  seed = [
+    { id:'a1', n:1, type:'Page', elKey:'header', selector:'main > header', url:'/deployments', title:'Before you start', body:'Promoting to Production is the one deploy that reaches real customers, so Halyard adds a couple of guardrails before it will let the change through. This note explains what they are and why they exist — read it once and the rest of the guide will make sense.\n\nFirst, you need the **Deploy** role. Roles are managed by your workspace admin under Settings → Access. If the Promote button looks greyed out, this is almost always why — ask an admin to grant it rather than trying to work around it.\n\nSecond, every production promotion has to reference an **approved change ticket**. Halyard checks that the ticket is in the *Approved* state at the moment you promote, not when it was written — so a ticket that was approved last week but has since been reopened will be rejected.\n\nFinally, the promotion is **logged in Activity** with your name, the build ID and the ticket. This is what keeps an in-place guide like this trustworthy months later: if the screen changes, the note stays attached to the button, and the audit trail explains every step that was taken.' },
+    { id:'a2', n:2, type:'Component', elKey:'row', selector:'#build-4210', url:'/deployments', title:'Find your build', body:'Promote the build that passed CI on your feature branch — here `feat/onboarding`. Check the build ID matches before you go on.' },
+    { id:'a3', n:3, type:'Component', elKey:'status', selector:'#build-4210 .status', url:'/deployments', title:'Check it is healthy', body:'Wait until the status reads **Passed**. A build still *Building* cannot be promoted.\n\n- Green — healthy\n- Amber — in progress\n- Red — failed' },
+    { id:'a4', n:4, type:'Component', elKey:'promote', selector:'#build-4210 button.promote', url:'/deployments', title:'Promote the build', body:'Click **Promote** to open the target picker. This stages the promotion — it does not deploy yet.' },
+    { id:'a5', n:5, type:'Component', elKey:'prod', selector:'.env-card[data-env="production"]', url:'/deployments', title:'Confirm Production', body:'Choose **Production** and confirm. The card turns green once the rollout is live.' },
+    { id:'a6', n:6, type:'Component', elKey:null, selector:'.env-actions button.rollback', url:'/environments', title:'Rolling back safely', body:'If a release misbehaves, open the environment menu and choose **Roll back** to the last healthy build.', onPage:false },
+    { id:'a7', n:7, type:'Component', elKey:'legacy', selector:'#legacy-deploy-toggle', url:'/deployments', title:'Legacy deploy toggle', body:'Enable the legacy pipeline before promoting.', broken:true }
+  ];
+  META = {
+    deploy:{sel:'header button.btn--deploy', url:'/deployments', type:'Component'},
+    search:{sel:'input[name="q"]', url:'/deployments', type:'Component'},
+    header:{sel:'main > header', url:'/deployments', type:'Page'},
+    row:{sel:'#build-4210', url:'/deployments', type:'Component'},
+    status:{sel:'#build-4210 .status', url:'/deployments', type:'Component'},
+    promote:{sel:'#build-4210 button.promote', url:'/deployments', type:'Component'},
+    prod:{sel:'.env-card[data-env="production"]', url:'/deployments', type:'Component'}
+  };
+  state = {
+    mode:'view', tab:'page', min:false, popupOpen:false, reanchorId:null,
+    selectedId:'a4', flashKey:null, toast:null, proto:'reading', pop:null, editingId:null,
+    showDetails:false, showFmt:false,
+    annotations:this.seed.slice(),
+    draft:{ key:'deploy', type:'Component', selector:'', url:'', title:'', body:'' }
+  };
+
+  componentDidMount(){ this._onScroll=()=>{ const s=this.state; if(!s.selectedId||s.mode!=='view') return; const a=s.annotations.find(x=>x.id===s.selectedId); if(a&&a.elKey&&!a.broken&&a.onPage!==false){ const p=this._posPop(a.elKey); if(p) this.setState({pop:p}); } }; window.addEventListener('scroll', this._onScroll, true); window.addEventListener('resize', this._onScroll); requestAnimationFrame(()=>{ const p=this._posPop('promote'); if(p) this.setState({pop:p}); }); }
+  componentWillUnmount(){ window.removeEventListener('scroll', this._onScroll, true); window.removeEventListener('resize', this._onScroll); }
+  _posPop(key){ const el=document.querySelector('[data-dio="'+key+'"]'); if(!el) return null; const r=el.getBoundingClientRect(); const w=308; const panelW=this.state.min?0:376; const spaceBelow=window.innerHeight-r.bottom; const place=spaceBelow>260?'below':'above'; let left=r.left; const rightLimit=window.innerWidth-panelW-w-16; left=Math.max(14, Math.min(left, rightLimit)); const top=place==='below'?r.bottom+10:r.top-10; return {key, x:left, y:top, place}; }
+
+  flash(key){ if(!key) return; clearTimeout(this._ft); this.setState({flashKey:key}); this._ft=setTimeout(()=>this.setState({flashKey:null}),1300); }
+  selectAnn(id){ const a=this.state.annotations.find(x=>x.id===id); if(this.state.selectedId===id){ this.setState({selectedId:null, pop:null}); return; } let pop=null; if(a&&a.elKey&&!a.broken&&a.onPage!==false) pop=this._posPop(a.elKey); this.setState({selectedId:id, pop}); if(a&&a.elKey&&!a.broken&&a.onPage!==false) this.flash(a.elKey); }
+  closePop(){ this.setState({selectedId:null, pop:null}); }
+  setMode(m){ this.setState({mode:m, popupOpen:false}); }
+  setTab(t){ this.setState({tab:t}); }
+  minimize(){ this.setState({min:true}); }
+  restore(){ this.setState({min:false}); }
+  openPicker(key){ if(this.state.reanchorId){ this.reanchor(key); return; } const m=this.META[key]; this.setState({popupOpen:true, mode:'edit', editingId:null, pop:null, showDetails:false, showFmt:false, draft:{key, type:m.type, selector:m.sel, url:m.url, title:'', body:''}}); }
+  startReanchor(id){ this.setState({reanchorId:id, mode:'edit', selectedId:null, pop:null, popupOpen:false}); this.showToast('Pick the element this note should point to','warn'); }
+  cancelReanchor(){ clearTimeout(this._tt); this.setState({reanchorId:null, mode:'view', toast:null}); }
+  reanchor(key){ const id=this.state.reanchorId; const m=this.META[key]; clearTimeout(this._tt); this.setState(s=>({ reanchorId:null, mode:'view', toast:null, annotations:s.annotations.map(a=> a.id===id ? {...a, elKey:key, selector:m.sel, url:m.url, type:m.type, broken:false, onPage:true} : a), selectedId:id })); requestAnimationFrame(()=>{ const p=this._posPop(key); if(p) this.setState({pop:p}); this.flash(key); }); this.showToast('Note re-anchored','ok'); }
+  openEdit(id){ const a=this.state.annotations.find(x=>x.id===id); if(!a) return; this.setState({popupOpen:true, mode:'edit', editingId:id, pop:null, showDetails:false, showFmt:false, draft:{key:a.elKey||'', type:a.type, selector:a.selector, url:a.url, title:a.title, body:a.body}}); }
+  deleteAnn(id){ this.setState(s=>({annotations:s.annotations.filter(a=>a.id!==id), selectedId:null, pop:null, popupOpen:false, editingId:null})); this.showToast('Note deleted','ok'); }
+  closePopup(){ this.setState({popupOpen:false, editingId:null}); }
+  toggleDetails(){ this.setState(s=>({showDetails:!s.showDetails})); }
+  toggleFmt(){ this.setState(s=>({showFmt:!s.showFmt})); }
+  togglePage(){ this.setState(s=>({draft:{...s.draft, type: s.draft.type==='Page'?'Component':'Page'}})); }
+  setDraft(patch){ this.setState(s=>({draft:{...s.draft, ...patch}})); }
+  insertMd(tok){ const map={ h:'\n## Heading\n', b:'**bold**', i:'*italic*', list:'\n- item\n', quote:'\n> quote\n', code:'`code`' }; this.setState(s=>({draft:{...s.draft, body:(s.draft.body?s.draft.body+(s.draft.body.endsWith('\n')||s.draft.body.endsWith(' ')?'':' '):'')+map[tok]}})); }
+  savePopup(){
+    const s=this.state; const d=s.draft;
+    if(s.editingId){
+      const anns=s.annotations.map(a=> a.id===s.editingId ? {...a, type:d.type, title:(d.title||'Untitled note'), body:d.body} : a);
+      const ed=anns.find(a=>a.id===s.editingId);
+      const pop=(ed&&ed.elKey&&!ed.broken&&ed.onPage!==false)?this._posPop(ed.elKey):null;
+      this.setState({ annotations:anns, popupOpen:false, editingId:null, mode:'view', selectedId:s.editingId, pop });
+      if(ed&&ed.elKey) this.flash(ed.elKey); this.showToast('Note updated','ok'); return;
+    }
+    const maxN=s.annotations.reduce((m,a)=>Math.max(m,a.n),0);
+    const ann={ id:'n'+Date.now(), n:maxN+1, type:d.type, elKey:d.key, selector:d.selector, url:d.url, title:(d.title||'Untitled note'), body:d.body, onPage:true };
+    const pop=this._posPop(d.key);
+    this.setState({ annotations:[...s.annotations, ann], popupOpen:false, mode:'view', selectedId:ann.id, pop });
+    this.flash(d.key); this.showToast('Note saved','ok');
+  }
+  showToast(text, tone){ clearTimeout(this._tt); this.setState({toast:{text,tone}}); if(tone!=='warn') this._tt=setTimeout(()=>this.setState({toast:null}),2600); }
+  onPageHealthy(){ return this.state.annotations.filter(a=>a.onPage!==false && !a.broken); }
+  stepNext(){ const list=this.onPageHealthy(); if(!list.length) return; const i=list.findIndex(a=>a.id===this.state.selectedId); const nx=list[(i+1)%list.length]; this.selectStep(nx); }
+  stepPrev(){ const list=this.onPageHealthy(); if(!list.length) return; const i=list.findIndex(a=>a.id===this.state.selectedId); const pv=list[(i-1+list.length)%list.length]; this.selectStep(pv); }
+  selectStep(a){ const pop=(a.elKey&&!a.broken&&a.onPage!==false)?this._posPop(a.elKey):null; this.setState({selectedId:a.id, pop}); this.flash(a.elKey); }
+  setProto(name){
+    clearTimeout(this._tt);
+    if(name==='reading'){ this.setState({proto:name, mode:'view', tab:'page', min:false, popupOpen:false, editingId:null, annotations:this.seed.slice(), selectedId:'a4', pop:null, toast:null}); requestAnimationFrame(()=>{ const p=this._posPop('promote'); if(p) this.setState({pop:p, flashKey:'promote'}); clearTimeout(this._ft); this._ft=setTimeout(()=>this.setState({flashKey:null}),1300); }); }
+    else if(name==='authoring'){ this.setState({proto:name, min:false, editingId:null, annotations:this.seed.slice(), selectedId:null, pop:null, toast:null}); this.openPicker('deploy'); this.setState({proto:name}); }
+    else if(name==='empty'){ this.setState({proto:name, mode:'view', tab:'page', min:false, popupOpen:false, editingId:null, annotations:[], selectedId:null, pop:null, toast:null}); }
+    else if(name==='stale'){ this.setState({proto:name, mode:'view', tab:'page', min:false, popupOpen:false, editingId:null, annotations:this.seed.slice(), selectedId:'a7', pop:null, toast:{text:'1 note couldn’t be placed on this page', tone:'warn'}}); }
+  }
+
+  locLabel(type, selector, url){ if(type==='Page') return 'halyard.app'+(url||''); return selector||'element'; }
+  labelFor(elKey, type){ if(type==='Page') return 'this page'; return this.LABELS[elKey] || 'this element'; }
+  md(t){
+    if(!t) return '';
+    const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const inline=x=>esc(x)
+      .replace(/\*\*(.+?)\*\*/g,'<strong style="color:#14171F;font-weight:600">$1</strong>')
+      .replace(/`(.+?)`/g,'<code style="font-family:\'JetBrains Mono\',monospace;font-size:.86em;background:#F4F5F6;padding:1px 5px;border-radius:5px;color:#C4571F">$1</code>')
+      .replace(/\*(.+?)\*/g,'<em>$1</em>')
+      .replace(/\[(.+?)\]\((.+?)\)/g,'<a href="$2" style="color:#DD6234;text-decoration:none;border-bottom:1px solid rgba(221,98,52,.35)">$1</a>');
+    const lines=t.split('\n'); let out=''; let list=false;
+    const closeList=()=>{ if(list){ out+='</ul>'; list=false; } };
+    for(let ln of lines){
+      if(/^\s*$/.test(ln)){ closeList(); continue; }
+      if(/^##\s+/.test(ln)){ closeList(); out+='<div style="font-size:12.5px;font-weight:600;color:#14171F;margin:10px 0 4px">'+inline(ln.replace(/^##\s+/,''))+'</div>'; }
+      else if(/^>\s+/.test(ln)){ closeList(); out+='<blockquote style="margin:9px 0;padding:6px 0 6px 12px;border-left:3px solid #E4C4B4;color:#7A7266;font-style:italic">'+inline(ln.replace(/^>\s+/,''))+'</blockquote>'; }
+      else if(/^[-*]\s+/.test(ln)){ if(!list){ out+='<ul style="margin:7px 0;padding-left:18px">'; list=true; } out+='<li style="margin:3px 0">'+inline(ln.replace(/^[-*]\s+/,''))+'</li>'; }
+      else { closeList(); out+='<p style="margin:0 0 10px">'+inline(ln)+'</p>'; }
+    }
+    closeList();
+    return out;
+  }
+  snippet(t){ return (t||'').replace(/[#>*`\-]/g,'').replace(/\[(.+?)\]\(.+?\)/g,'$1').replace(/\n+/g,' ').trim(); }
+
+  renderVals(){
+    const s=this.state;
+    const editMode=s.mode==='edit', viewMode=s.mode==='view';
+    const A='#DD6234';
+
+    const byEl={};
+    s.annotations.forEach(a=>{ if(a.elKey && a.onPage!==false && !a.broken) byEl[a.elKey]=a; });
+    const pos={ header:'top:-3px;left:-34px;', deploy:'top:-10px;left:-10px;', search:'top:-9px;left:-9px;', row:'top:-11px;left:9px;', status:'top:-11px;right:-9px;', promote:'top:-11px;right:-9px;', prod:'top:-10px;left:-10px;' };
+    const rad={ header:'10px', deploy:'10px', search:'9px', row:'0px', status:'20px', promote:'8px', prod:'13px' };
+    const mkBadge=(key)=>{
+      const a=byEl[key]; if(!a) return {show:false, ring:false};
+      const selected=s.selectedId===a.id, flash=s.flashKey===key;
+      let st='position:absolute;z-index:9;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:\'Instrument Sans\',sans-serif;font-weight:600;min-width:22px;height:22px;padding:0 5px;border-radius:11px;font-size:12px;'+pos[key];
+      if(selected||flash){ st+='background:'+A+';color:#fff;border:2px solid #fff;box-shadow:0 3px 10px rgba(221,98,52,.5);'; } else { st+='background:#fff;color:'+A+';border:1.5px solid '+A+';box-shadow:0 1px 3px rgba(20,23,31,.16);'; }
+      if(flash) st+='animation:dio-pulse 1.3s ease;transform:scale(1.12);'; else if(selected) st+='transform:scale(1.1);';
+      const ringStyle='position:absolute;inset:0;border-radius:'+rad[key]+';pointer-events:none;z-index:4;box-shadow:inset 0 0 0 '+(selected?'2.5px':'1.5px')+' '+(selected?'rgba(221,98,52,.9)':'rgba(221,98,52,.3)')+';background:'+(selected?'rgba(221,98,52,.05)':'transparent')+';';
+      return {show:true, ring:true, ringStyle, num:String(a.n), style:st, onClick:()=>this.selectAnn(a.id)};
+    };
+    const badges={}; ['header','deploy','search','row','status','promote','prod'].forEach(k=>badges[k]=mkBadge(k));
+    const pick={}; ['header','deploy','search','row','status','promote','prod'].forEach(k=>pick[k]=()=>this.openPicker(k));
+
+    const decorate=(a)=>{
+      const selected=s.selectedId===a.id;
+      const otherPage=a.onPage===false;
+      const numStyle = a.broken
+        ? 'flex:none;width:24px;height:24px;border-radius:50%;background:#FCEBEA;color:#C0392B;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600'
+        : (selected
+          ? 'flex:none;width:24px;height:24px;border-radius:50%;background:'+A+';color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600'
+          : 'flex:none;width:24px;height:24px;border-radius:50%;background:#fff;color:'+(otherPage?'#AEB3BD':A)+';border:1.5px solid '+(otherPage?'#DDE0E6':'rgba(221,98,52,.5)')+';display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600');
+      const cardStyle='background:'+(selected?'#fff':'transparent')+';border:1px solid '+(selected?'#EDEEF1':'transparent')+';border-radius:13px;padding:'+(selected?'13px 14px':'11px 12px')+';cursor:pointer;transition:background .15s, border-color .15s;'+(selected?'box-shadow:0 3px 14px rgba(20,23,31,.06);':'')+(a.broken?'border:1px dashed #EAC7C3;background:#FEF9F8;':'');
+      return {
+        id:a.id, title:a.title,
+        numText: a.broken?'!':String(a.n), numStyle,
+        cardStyle,
+        otherPage, chevron: !selected && !a.broken,
+        collapsed: !selected && !a.broken,
+        expanded: selected && !a.broken,
+        isBroken: !!a.broken,
+        snippet: this.snippet(a.body),
+        bodyHtml: {__html:this.md(a.body)},
+        contextLabel: this.locLabel(a.type, a.selector, a.url),
+        onClick:()=>this.selectAnn(a.id),
+        onEdit:(e)=>{ e.stopPropagation(); this.openEdit(a.id); },
+        onReanchor:(e)=>{ e.stopPropagation(); this.startReanchor(a.id); },
+        onDelete:(e)=>{ e.stopPropagation(); this.deleteAnn(a.id); }
+      };
+    };
+    const pageHealthy=this.onPageHealthy();
+    const pageBroken=s.annotations.filter(a=>a.onPage!==false && a.broken);
+    const pageList=[...pageHealthy, ...pageBroken].map(decorate);
+    const allList=s.annotations.map(decorate);
+    const listAnns = s.tab==='page' ? pageList : allList;
+
+    const segActive='height:30px;padding:0 14px;border:none;border-radius:7px;background:#fff;color:#14171F;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;box-shadow:0 1px 2px rgba(20,23,31,.12)';
+    const segIdle='height:30px;padding:0 14px;border:none;border-radius:7px;background:none;color:#8A93A0;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit';
+    const tabActive='background:none;border:none;padding:0;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:600;color:#14171F';
+    const tabIdle='background:none;border:none;padding:0;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:500;color:#AEB3BD';
+
+    // step dots
+    const idx=pageHealthy.findIndex(a=>a.id===s.selectedId);
+    const dots=pageHealthy.map((a,i)=>({ style:'width:'+(i===idx?'16px':'6px')+';height:6px;border-radius:3px;background:'+(i===idx?A:(i<idx?'rgba(221,98,52,.4)':'#E4E6EA'))+';transition:all .2s' }));
+    const stepLabel = idx>=0 ? (idx+1)+' / '+pageHealthy.length : pageHealthy.length+' steps';
+
+    // popover
+    const active=s.annotations.find(a=>a.id===s.selectedId);
+    const popShow = viewMode && !!s.pop && !!active && !!active.elKey && !active.broken && active.onPage!==false;
+    let popStyle='', activeNote=null;
+    if(popShow){
+      popStyle='position:fixed;z-index:55;width:308px;left:'+s.pop.x+'px;top:'+s.pop.y+'px;'+(s.pop.place==='above'?'transform:translateY(-100%);':'');
+      activeNote={ num:String(active.n), title:active.title, contextLabel:this.locLabel(active.type, active.selector, active.url), bodyHtml:{__html:this.md(active.body)}, onEdit:()=>this.openEdit(active.id), onDelete:()=>this.deleteAnn(active.id) };
+    }
+
+    const pillSeg=(on)=>'height:30px;padding:0 12px;border:none;border-radius:16px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;'+(on?'background:'+A+';color:#fff;':'background:transparent;color:#9AA0AE;');
+
+    const isPageType=s.draft.type==='Page';
+    const draftLoc=this.locLabel(s.draft.type, s.draft.selector, s.draft.url);
+    const reanchoring=!!s.reanchorId;
+    const reAnn=reanchoring?s.annotations.find(a=>a.id===s.reanchorId):null;
+    const editBannerStyle='display:flex;gap:9px;align-items:center;padding:12px 13px;background:'+(reanchoring?'#FBE9E7':'#FBEEE7')+';border-radius:12px;margin:8px 0 14px';
+    const editBannerIcon=reanchoring?'#C0392B':'#C4571F';
+    const editBannerText={__html: reanchoring
+      ? 'Re-anchoring &ldquo;<b style="color:#7A3E1E">'+(reAnn?reAnn.title:'note')+'</b>&rdquo; &mdash; tap its new element on the page.'
+      : '<b style="color:#7A3E1E">Tap anything on the page</b> to leave a note there.'};
+    const pageCheckStyle='width:18px;height:18px;border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;'+(isPageType?'background:'+A+';border:1.5px solid '+A+';':'background:#fff;border:1.5px solid #D4D7DE;');
+
+    const toast=s.toast; const toastWarn=toast&&toast.tone==='warn';
+    const toastStyle='position:fixed;left:50%;top:20px;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:9px;padding:10px 16px;border-radius:11px;font-family:\'Instrument Sans\',sans-serif;font-size:13px;font-weight:500;box-shadow:0 10px 30px rgba(20,23,31,.22);animation:dio-toast .3s ease;'+(toastWarn?'background:#FCEBEA;color:#B03024;border:1px solid #F1CFCB;':'background:#14171F;color:#fff;');
+    const toastDotStyle='width:8px;height:8px;border-radius:50%;flex:none;background:'+(toastWarn?'#C0392B':'#3FCF8E');
+
+    const protoBtn=(name)=>{ const on=s.proto===name; return 'height:26px;padding:0 10px;border:none;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;'+(on?'background:'+A+';color:#fff;':'background:rgba(255,255,255,.08);color:#B9BEC9;'); };
+
+    return {
+      editMode, viewMode, reanchoring,
+      editBannerStyle, editBannerIcon, editBannerText, cancelReanchor:()=>this.cancelReanchor(),
+      panelOpen:!s.min, min:s.min,
+      badges, pick,
+      minimize:()=>this.minimize(), restore:()=>this.restore(),
+      setView:()=>this.setMode('view'), setEdit:()=>this.setMode('edit'),
+      viewBtnStyle: viewMode?segActive:segIdle, editBtnStyle: editMode?segActive:segIdle,
+      setTabPage:()=>this.setTab('page'), setTabAll:()=>this.setTab('all'),
+      tabPageStyle: s.tab==='page'?tabActive:tabIdle, tabAllStyle: s.tab==='all'?tabActive:tabIdle,
+      countAll: s.annotations.length, countPage: pageHealthy.length,
+      isEmpty: s.annotations.length===0,
+      listAnns,
+      stepShow: viewMode && pageHealthy.length>0, stepLabel, dots,
+      stepPrev:()=>this.stepPrev(), stepNext:()=>this.stepNext(),
+      // popover
+      popShow, popStyle, activeNote, closePop:()=>this.closePop(),
+      // pill
+      pillReadStyle:pillSeg(viewMode), pillEditStyle:pillSeg(editMode),
+      // composer
+      popupOpen:s.popupOpen, popupTitle: s.editingId?'Edit note':'New note', draft:s.draft,
+      draftLabel: this.labelFor(s.draft.key, s.draft.type),
+      draftLoc, isComponentType: !isPageType,
+      showDetails:s.showDetails, detailsToggleText: s.showDetails?'hide':'details',
+      toggleDetails:()=>this.toggleDetails(),
+      showFmt:s.showFmt, toggleFmt:()=>this.toggleFmt(),
+      isPageType, pageCheckStyle, togglePage:()=>this.togglePage(),
+      closePopup:()=>this.closePopup(), stop:(e)=>e.stopPropagation(),
+      onTitle:(e)=>this.setDraft({title:e.target.value}), onBody:(e)=>this.setDraft({body:e.target.value}),
+      mdBtns:{ h:()=>this.insertMd('h'), b:()=>this.insertMd('b'), i:()=>this.insertMd('i'), list:()=>this.insertMd('list'), quote:()=>this.insertMd('quote'), code:()=>this.insertMd('code') },
+      savePopup:()=>this.savePopup(),
+      // toast
+      toastShow:!!toast, toastText: toast?toast.text:'', toastStyle, toastDotStyle,
+      // proto
+      protoReading:()=>this.setProto('reading'), protoAuthoring:()=>this.setProto('authoring'), protoEmpty:()=>this.setProto('empty'), protoStale:()=>this.setProto('stale'),
+      protoReadingStyle:protoBtn('reading'), protoAuthoringStyle:protoBtn('authoring'), protoEmptyStyle:protoBtn('empty'), protoStaleStyle:protoBtn('stale')
+    };
+  }
+}
+</script>
+</body>
+</html>
