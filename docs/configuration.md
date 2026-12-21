@@ -1,0 +1,46 @@
+# Configuration
+
+`make dev` creates `.env` and `ui/.env` from their `.env.example` files on first run. Edit those files to change the defaults.
+
+## Ports
+
+| Service | Default | Change it in |
+|---|---|---|
+| Hub (UI) | `3000` | Next.js default |
+| API | `5001` | `PORT` in `.env` |
+| MongoDB | `27017` | `docker-compose.yml` and `MONGO_PORT` in `.env` |
+| Mongo Express | `8081` | `docker-compose.yml` |
+
+**If you change the API port**, point both clients at the new one:
+
+- **Hub**: set `NEXT_PUBLIC_API_URL` in `ui/.env`.
+- **Companion**: click the extension icon and update **Connect to**.
+
+## MongoDB credentials
+
+The defaults are `root` / `example`. To change the password, update both:
+
+| File | Key |
+|---|---|
+| `docker-compose.yml` | `MONGO_INITDB_ROOT_PASSWORD` (and `ME_CONFIG_MONGODB_ADMINPASSWORD`) |
+| `.env` | `MONGO_PASSWORD` |
+
+Mongo Express (a database browser) runs at http://localhost:8081.
+
+## Environment variables
+
+### `.env` (API)
+
+| Key | Default | Purpose |
+|---|---|---|
+| `PORT` | `5001` | API port |
+| `MONGO_HOST` / `MONGO_PORT` | `localhost` / `27017` | MongoDB address |
+| `MONGO_DB` | `documenter` | Database name |
+| `MONGO_USER` / `MONGO_PASSWORD` | `root` / `example` | MongoDB credentials |
+| `ALLOWED_ORIGINS` | `http://localhost:3000,*` | CORS allow-list, comma-separated |
+
+### `ui/.env` (Hub)
+
+| Key | Default | Purpose |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | `http://localhost:5001` | API the Hub talks to |

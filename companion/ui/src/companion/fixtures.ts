@@ -3,7 +3,7 @@ import { Note } from '@/companion/types';
 
 /**
  * Sample notes used by Storybook stories. Adapted from the design prototype's
- * seed data (design/Companion v2.dc.html) — the Halyard host is demo-only, but
+ * seed data — the Halyard host is demo-only, but
  * these note bodies exercise every card state and Markdown feature.
  */
 export const sampleNotes: Note[] = [

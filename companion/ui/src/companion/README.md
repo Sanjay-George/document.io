@@ -1,8 +1,7 @@
 # Companion component library
 
 React implementation of the **document.io in-context annotation companion**,
-built from the hi-fi design in [`design/`](../../../design) (`design-tokens.json`
-+ the `Companion v2.dc.html` prototype). These are new, self-contained
+built from the hi-fi companion design. These are new, self-contained
 components intended to replace the current `src/components` companion pieces.
 
 > The demo "Halyard" host page in the prototype is **not** reproduced here — only
