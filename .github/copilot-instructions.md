@@ -130,7 +130,7 @@ export default function MyButton({ label, onClick }: Props) {
 ### Styling
 - Tailwind utility classes only. No inline `style=` objects unless computing a dynamic value Tailwind cannot express.
 - UI components: **HeroUI** (`@heroui/...`). Icons: **Lucide React** (`lucide-react`).
-- Notifications: **Sonner** (`toast` from `"sonner"`).
+- Notifications: `useHubToast` from `"@/components/hub"`.
 - Conditional classes use template literals: `` className={`base ${active ? 'bg-white' : 'hover:bg-gray-100'}`} ``
 
 ### Imports

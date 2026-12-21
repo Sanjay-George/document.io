@@ -73,8 +73,6 @@ const config: Config = {
 			padding: '2rem'
 		}
 	},
-	plugins: [heroui({}),
-	require("tailwindcss-animate")
-	],
+	plugins: [heroui({})],
 };
 export default config;

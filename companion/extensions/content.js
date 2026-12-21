@@ -33,9 +33,6 @@ const { PAGE_REQUEST, PAGE_RESPONSE, RUNTIME_REQUEST } = globalThis.DOCIO_MESSAG
             root.dataset.documentationId = docId;
             document.body.appendChild(root);
         }
-        // Expose the companion bundle URLs so the export serializer can inline them.
-        root.dataset.assetJs = chrome.runtime.getURL("dist/assets/index.js");
-        root.dataset.assetCss = chrome.runtime.getURL("dist/assets/index.css");
     }
 
     function injectAssets() {
@@ -72,29 +69,7 @@ const { PAGE_REQUEST, PAGE_RESPONSE, RUNTIME_REQUEST } = globalThis.DOCIO_MESSAG
                 } catch (err) {
                     window.postMessage({ type: PAGE_RESPONSE.fetchData, reqId: msg.reqId, ok: false, error: err.message });
                 }
-                return;
             }
-
-            if (msg.type === PAGE_REQUEST.fetchAsset) {
-                try {
-                    const result = await assetFetch(msg.url);
-                    window.postMessage({ type: PAGE_RESPONSE.fetchAsset, reqId: msg.reqId, ok: true, data: result });
-                } catch (err) {
-                    window.postMessage({ type: PAGE_RESPONSE.fetchAsset, reqId: msg.reqId, ok: false, error: err.message });
-                }
-                return;
-            }
-        });
-    }
-
-    // ---- Asset Fetch Bridge (CORS-bypassed, base64) — used by the export serializer ----
-    function assetFetch(url) {
-        return new Promise((resolve, reject) => {
-            chrome.runtime.sendMessage({ type: RUNTIME_REQUEST.fetchAsset, url }, (resp) => {
-                if (chrome.runtime.lastError) return reject(chrome.runtime.lastError);
-                if (!resp?.ok) return reject(new Error(resp?.error || "Unknown error"));
-                resolve(resp.data);
-            });
         });
     }
 

@@ -6,18 +6,11 @@
 
 ## 🧭 Orientation
 
-### Two doors reach the network
+### One door reaches the network
 
-Both run inside the privileged service worker, which is **not** subject to page CORS. They are not the same door and must not share a policy:
+`API_FETCH` → `doFetch` talks to our own backend from the privileged service worker, which is **not** subject to page CORS. Its only legitimate target is one origin, from config. Today it is 🚫 completely unguarded.
 
-| | `API_FETCH` → `doFetch` | `ASSET_FETCH` → `fetchAssetForExport` |
-|---|---|---|
-| **Purpose** | talk to our own backend | inline images/fonts for export beta |
-| **Legit targets** | exactly one origin, from config | any *public* host on the web |
-| **Today** | 🚫 completely unguarded | ⚠️ partially guarded |
-| **Right policy** | allowlist one origin | deny private/internal hosts |
-
-Collapsing them into one predicate breaks the product: `isPrivateHost("localhost")` returns `true`, and the default API host is `http://localhost:5001`. **Share the primitives, parameterize the policy.**
+A second door, `ASSET_FETCH`, fetched arbitrary public assets for the HTML export beta. Both were removed ([Decision 3](#-decision-3--what-to-do-with-asset_fetch)).
 
 ### Problem map
 
@@ -32,8 +25,6 @@ Collapsing them into one predicate breaks the product: `isPrivateHost("localhost
 | Registering a doc silently grants its origin CORS access | `libs/controllers/documentations.ts` | **Phase 1** |
 | Bridge injected on any domain carrying `?documentation-id` | `background.js`, `manifest.json` | **Phase 2** |
 | Trust keyed by hostname, so scheme and port are ignored | `background.js` | **Phase 2** |
-| Export gate reads an attacker-supplied docId | `background.js` | **Phase 3** |
-| DNS rebinding on the asset path | `security.js` | **Phase 3** *(accepted)* |
 | No auth, no per-document authorization | `server.ts`, `libs/controllers/*` | ⏸️ **[auth epic](#-deferred-to-the-auth-epic)** |
 
 ---
@@ -61,8 +52,8 @@ flowchart LR
 ```
 
 - **Zero user interaction** beyond loading a page — `?documentation-id=1` on the attacker's own site is the entire setup.
-- **Any script on that page qualifies** — third-party ads, analytics, or an XSS payload. [`content.js:65`](../companion/extensions/content.js:65) only checks that the message came from the same window, which every in-page script satisfies.
-- **`doFetch` forwards everything** — [`background.js:211`](../companion/extensions/background.js:211) passes the page-supplied URL, method, headers and body straight into `fetch`. No allowlist, no scheme check, no redirect handling.
+- **Any script on that page qualifies** — third-party ads, analytics, or an XSS payload. [`content.js:62`](../companion/extensions/content.js:62) only checks that the message came from the same window, which every in-page script satisfies.
+- **`doFetch` forwards everything** — [`background.js:139`](../companion/extensions/background.js:139) passes the page-supplied URL, method, headers and body straight into `fetch`. No allowlist, no scheme check, no redirect handling.
 
 ### The operator-trust model isn't enforced
 
@@ -167,9 +158,7 @@ Two things, both real, neither of them Path B — and both [deferred to a separa
 | Keeps export beta alive | ✅ | ✅ | 🚫 kills the feature |
 | Effort | low | medium | none |
 
-👉 **Harden in place now; revisit server-side in Phase 3.**
-
-The `// TODO: return resolved IP` at [`security.js:58`](../companion/extensions/security.js:58) is **not implementable** — an MV3 service worker has no DNS resolution API, so a hostname that resolves to a private IP cannot be caught locally at all. Replace that TODO with a documented limitation so nobody plans around a fix that can't be written.
+👉 **Deleted** (2026-12-21), along with HTML export: the feature did not justify the SSRF and DNS-rebinding risk. The Hub's JSON copy/import is unaffected.
 
 ---
 
@@ -198,12 +187,10 @@ flowchart TD
     P0["⭐ Phase 0<br/>Pin the proxy<br/>method-per-path allowlist"]
     P1["Phase 1<br/>CORS allowlist<br/>+ loopback-only ports"]
     P2["Phase 2<br/>Gate the bridge"]
-    P3["Phase 3<br/>Asset proxy + export gate"]
     AE["⏸️ Auth epic<br/>separate, before go-live"]
 
     P0 --> P1
     P1 --> P2
-    P2 --> P3
     P0 -.->|"ships alone"| D1["Issue 11 closed"]
     P2 -.-> D2["Issue 15 closed"]
     P1 -.->|"loopback binding stands in<br/>until this lands"| AE
@@ -216,7 +203,7 @@ flowchart TD
 
   | Allowed | Why |
   |---|---|
-  | `GET /documentations/:id` | `useDocumentation`, and `isExportEnabled` internally |
+  | `GET /documentations/:id` | `useDocumentation` |
   | `GET /documentations/:id/annotations` | `useAnnotations`, incl. `?target=` |
   | `GET/POST/PUT/DELETE /annotations/*` | full annotation CRUD |
   | **everything else** | 🚫 **rejected** |
@@ -224,9 +211,8 @@ flowchart TD
   This rejects **`PUT /documentations/:id`** (repoints a doc's `url` — the origin Phase 2 trusts), **`GET /projects`** (enumeration), and **`POST /projects/:id/import`** (bulk-injects annotations *and* calls `whitelistOrigin`). The companion never needs any of them.
 - **Allowlist headers** — forward only `Content-Type: application/json`. Drop everything else from the page-supplied `options` rather than spreading it into `fetch`.
 - **The extension owns the credential policy, not the page** — never forward a page-supplied `credentials` value. The worker decides whether to attach the user's session; letting the page decide is the confused-deputy primitive behind #11.
-- **Block redirects** — `redirect: "manual"` with an explicit 3xx / `opaqueredirect` rejection, matching what [`fetchAssetForExport`](../companion/extensions/background.js:186) already does. Use one form for both doors.
-- **Validate `SET_API_HOST`** — [`background.js:108`](../companion/extensions/background.js:108) writes `msg.host` raw. Once every fetch is pinned to it, **it is the root of trust**. Require an `http(s)` origin with no path, query or userinfo, *and* require `sender.tab === undefined` so only the extension popup can set it — never a content script.
-- **Don't break the internal caller** — `isExportEnabled` calls `doFetch` with a relative path ([`background.js:135`](../companion/extensions/background.js:135)). It must still resolve.
+- **Block redirects** — `redirect: "manual"` with an explicit 3xx / `opaqueredirect` rejection.
+- **Validate `SET_API_HOST`** — [`background.js:106`](../companion/extensions/background.js:106) writes `msg.host` raw. Once every fetch is pinned to it, **it is the root of trust**. Require an `http(s)` origin with no path, query or userinfo, *and* require `sender.tab === undefined` so only the extension popup can set it — never a content script.
 
 ### Phase 1 — Close Path A · no auth required
 
@@ -261,18 +247,13 @@ flowchart TD
     I --> F["doFetch re-checks<br/>sender.origin per request"]
 ```
 
-- **`makeKey` → full origin first** — [`background.js:19`](../companion/extensions/background.js:19) keys on `hostname`, so `http://` and `https://` share a slot and the port is ignored. A hostname-keyed record cannot back an origin comparison. **Prerequisite, not cleanup.**
+- **`makeKey` → full origin first** — [`background.js:18`](../companion/extensions/background.js:18) keys on `hostname`, so `http://` and `https://` share a slot and the port is ignored. A hostname-keyed record cannot back an origin comparison. **Prerequisite, not cleanup.**
 - **Read `sender.origin`, never `sender.tab.url`** — these are not interchangeable. `tab.url` reflects the tab at *handling* time and drifts from the sending frame via `pushState` or in-flight navigation, opening a TOCTOU window on the one check everything rests on.
-- **Programmatic injection** — drop declarative `content_scripts` at `<all_urls>`; inject from the background worker only after the match passes, with `frameIds: [0]` set explicitly (today's top-frame-only behaviour is an implicit default that would otherwise be lost). Also narrow `web_accessible_resources`, removing the fingerprinting surface `<all_urls>` hands every site. **`host_permissions: <all_urls>` stays** — the asset proxy still needs it.
+- **Programmatic injection** — drop declarative `content_scripts` at `<all_urls>`; inject from the background worker only after the match passes, with `frameIds: [0]` set explicitly (today's top-frame-only behaviour is an implicit default that would otherwise be lost). Also narrow `web_accessible_resources`, removing the fingerprinting surface `<all_urls>` hands every site. `host_permissions` can narrow too, but the API host is user-configurable, so it needs a runtime permission request.
 - **Fail closed** — timeout, offline and 5xx all resolve to *block*. Pages start untrusted and only flip on a positive match.
-- **Cache the lookup, not the verdict** — key on `(origin, docId)` with a TTL, mirroring [`exportFlagCache`](../companion/extensions/background.js:119). The invariant is *"re-read `sender.origin` from the browser every request"*, **not** *"never cache"* — without a cache this adds a network round-trip to every annotation fetch.
+- **Cache the lookup, not the verdict** — key on `(origin, docId)` with a TTL. The invariant is *"re-read `sender.origin` from the browser every request"*, **not** *"never cache"* — without a cache this adds a network round-trip to every annotation fetch.
 - **Budget for the fail-closed UX cost** — the default host is `http://localhost:5001`, so a user with no server running gets a completely inert extension. Cache successes so a transient blip doesn't kill a live session, and surface a clear "can't reach API host" state in the popup instead of failing silently.
-- **Avoid bootstrap recursion** — the trust lookup needs its own internal fetch helper. `isExportEnabled` already routes through `doFetch`; if `doFetch` requires trust and trust requires `doFetch`, the first request deadlocks.
-
-### Phase 3 — Asset proxy and export gate
-
-- **Re-verify the export gate** — `tabExportEnabled` resolves from the attacker-suppliable `?documentation-id=`, so today an attacker simply points at a docId whose project has `exportEnabled: true`. It becomes the real operator lever its comment at [`background.js:114`](../companion/extensions/background.js:114) claims **once Phases 0 and 1 land**: Phase 0 stops the bridge creating such a project, Phase 1 stops Path A doing it. Verify then; don't rebuild it before.
-- **Decide the rebinding call** — server-side proxy, or accept and document. Either way, replace the unreachable TODO.
+- **Avoid bootstrap recursion** — the trust lookup needs its own internal fetch helper. If `doFetch` requires trust and trust requires `doFetch`, the first request deadlocks.
 
 ---
 
@@ -283,15 +264,14 @@ flowchart TD
 | | File | What |
 |---|---|---|
 | ✏️ | `companion/extensions/background.js` | `doFetch`, `makeKey`, `handleUrl`, `SET_API_HOST` |
-| ✏️ | `companion/extensions/security.js` | shared parse/assert primitives, policy parameterized |
-| ✏️ | `companion/extensions/manifest.json` | drop declarative `content_scripts`, narrow `web_accessible_resources`, keep `host_permissions` |
+| ✨ | `companion/extensions/security.js` | pure parse/assert primitives |
+| ✏️ | `companion/extensions/manifest.json` | drop declarative `content_scripts`, narrow `web_accessible_resources` |
 | ✏️ | `companion/extensions/content.js` | injection moves to the background worker |
 | ✏️ | `server.ts` | restore the CORS allowlist |
 | ✏️ | `docker-compose.yml` · `.env.example` | loopback-only ports, mongo-express behind a profile, drop the misleading `*` |
 | ✨ | `companion/extensions/security.test.js` | new cases — co-located, `npm test` is `node --test` |
-| ♻️ | `assertAllowedAssetUrl` · `isPrivateHost` | keep for the asset door only |
-| ♻️ | `OriginDB` · `exportFlagCache` shape | CORS allowlist · trust-cache pattern |
-| 🗑️ | six TODO comments | `background.js` (origin check, DNS rebinding, relative-URL-only, allowlist) and `security.js` (private-IP hostname, resolved IP) — each becomes a real check or a documented limitation |
+| ♻️ | `OriginDB` | CORS allowlist |
+| 🗑️ | TODO comments | `background.js` (origin check, relative-URL-only, allowlists, redirects, API host) — each becomes a real check |
 | ⏸️ | auth middleware + per-document authorization | separate epic, before go-live |
 
 ---
@@ -339,7 +319,3 @@ curl -m 3 http://<host-lan-ip>:5000/projects; curl -m 3 http://<host-lan-ip>:808
 - [ ] Trust lookup times out / returns 5xx → **blocked**, not allowed
 - [ ] `http://docs.example.com` does **not** inherit trust from `https://docs.example.com`
 - [ ] Registered origin + matching docId → injects, annotations load end-to-end
-
-### Not covered by tests
-
-**DNS rebinding on the asset path.** Tracked in Phase 3 as an accepted, documented limitation — not silently assumed fixed.

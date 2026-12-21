@@ -9,8 +9,7 @@ const meta = {
     args: {
         items: [
             { label: "projects", href: "/projects" },
-            { label: "support-playbook", href: "/projects/1" },
-            { label: "upload", current: true },
+            { label: "support-playbook", current: true },
         ],
     },
 } satisfies Meta<typeof Breadcrumb>;

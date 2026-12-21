@@ -16,8 +16,6 @@ import {
 
 type Props = {
     note: Note;
-    /** Hide editing actions (Edit / Re-anchor / Delete / reorder) — exported files. */
-    readOnly?: boolean;
     selected: boolean;
     onSelect: () => void;
     onEdit: () => void;
@@ -42,7 +40,6 @@ type Props = {
  */
 export default function AnnotationCard({
     note,
-    readOnly = false,
     selected,
     onSelect,
     onEdit,
@@ -114,65 +111,63 @@ export default function AnnotationCard({
                         </div>
                     )}
 
-                    {!readOnly && (
-                        // Wraps so the trailing icon group drops to its own row in a
-                        // narrow (right-docked) panel instead of overflowing the card.
-                        <div className="mt-[14px] flex flex-wrap items-center gap-x-[14px] gap-y-2">
-                            <TextButton
-                                label="Edit"
-                                onClick={stop(onEdit)}
-                                icon={<EditIcon size={13} />}
-                                className="text-dio-tertiary hover:text-dio-primary"
-                            />
-                            <TextButton
-                                label="Re-anchor"
-                                onClick={stop(onReanchor)}
-                                icon={<TargetIcon size={13} />}
-                                // Re-anchoring is the fix for a broken note, so it leads in the danger tone.
-                                className={broken ? 'text-dio-danger-2' : 'text-dio-tertiary hover:text-dio-primary'}
-                            />
-                            <TextButton
-                                label="Delete"
-                                onClick={stop(onDelete)}
-                                className="text-dio-danger-muted hover:text-dio-danger"
-                            />
+                    {/* Wraps so the trailing icon group drops to its own row in a
+                        narrow (right-docked) panel instead of overflowing the card. */}
+                    <div className="mt-[14px] flex flex-wrap items-center gap-x-[14px] gap-y-2">
+                        <TextButton
+                            label="Edit"
+                            onClick={stop(onEdit)}
+                            icon={<EditIcon size={13} />}
+                            className="text-dio-tertiary hover:text-dio-primary"
+                        />
+                        <TextButton
+                            label="Re-anchor"
+                            onClick={stop(onReanchor)}
+                            icon={<TargetIcon size={13} />}
+                            // Re-anchoring is the fix for a broken note, so it leads in the danger tone.
+                            className={broken ? 'text-dio-danger-2' : 'text-dio-tertiary hover:text-dio-primary'}
+                        />
+                        <TextButton
+                            label="Delete"
+                            onClick={stop(onDelete)}
+                            className="text-dio-danger-muted hover:text-dio-danger"
+                        />
 
-                            <div className="ml-auto flex items-center gap-0.5">
-                                {otherPage && onOpen && (
+                        <div className="ml-auto flex items-center gap-0.5">
+                            {otherPage && onOpen && (
+                                <button
+                                    type="button"
+                                    title="Go to page"
+                                    onClick={stop(onOpen)}
+                                    className={moveBtn}
+                                >
+                                    <ExternalLinkIcon size={15} />
+                                </button>
+                            )}
+                            {(onMoveUp || onMoveDown) && (
+                                <>
                                     <button
                                         type="button"
-                                        title="Go to page"
-                                        onClick={stop(onOpen)}
+                                        title="Move up"
+                                        disabled={!canMoveUp}
+                                        onClick={stop(onMoveUp)}
                                         className={moveBtn}
                                     >
-                                        <ExternalLinkIcon size={15} />
+                                        <ChevronUpIcon size={15} />
                                     </button>
-                                )}
-                                {(onMoveUp || onMoveDown) && (
-                                    <>
-                                        <button
-                                            type="button"
-                                            title="Move up"
-                                            disabled={!canMoveUp}
-                                            onClick={stop(onMoveUp)}
-                                            className={moveBtn}
-                                        >
-                                            <ChevronUpIcon size={15} />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            title="Move down"
-                                            disabled={!canMoveDown}
-                                            onClick={stop(onMoveDown)}
-                                            className={moveBtn}
-                                        >
-                                            <ChevronDownIcon size={15} />
-                                        </button>
-                                    </>
-                                )}
-                            </div>
+                                    <button
+                                        type="button"
+                                        title="Move down"
+                                        disabled={!canMoveDown}
+                                        onClick={stop(onMoveDown)}
+                                        className={moveBtn}
+                                    >
+                                        <ChevronDownIcon size={15} />
+                                    </button>
+                                </>
+                            )}
                         </div>
-                    )}
+                    </div>
                 </div>
             )}
         </div>
