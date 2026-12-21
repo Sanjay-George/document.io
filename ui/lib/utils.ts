@@ -1,3 +1,5 @@
+export const COMPANION_URL = "https://github.com/Sanjay-George/document.io#quick-start"
+
 const SAFE_URL_PROTOCOLS = ["http:", "https:"]
 
 /**
