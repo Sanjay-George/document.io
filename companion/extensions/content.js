@@ -12,7 +12,6 @@ const { PAGE_REQUEST, PAGE_RESPONSE, RUNTIME_REQUEST } = globalThis.DOCIO_MESSAG
 
     // ---- Inject assets and bridge ----
     injectRoot(documentationId);
-    injectAssets();
     injectBridge();
     setupMessageListener();
 
@@ -51,6 +50,7 @@ const { PAGE_REQUEST, PAGE_RESPONSE, RUNTIME_REQUEST } = globalThis.DOCIO_MESSAG
     function injectBridge() {
         const bridge = document.createElement("script");
         bridge.src = chrome.runtime.getURL("scripts/bridge.js");
+        bridge.onload = injectAssets; // bundle reads documentioAPI at load
         (document.head || document.documentElement).appendChild(bridge);
     }
 
