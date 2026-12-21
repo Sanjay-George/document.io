@@ -1,6 +1,6 @@
 # document.io
 
-Leave notes on any website, pinned to the element they're about. Your team opens the page and finds them right there.
+Leave notes on any website, pinned to the element they're about.
 
 ![The companion: reading notes pinned to a GitHub page, then adding a new one](docs/assets/companion-demo.gif)
 
