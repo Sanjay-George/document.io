@@ -12,7 +12,6 @@ RUN npm ci
 COPY *.ts ./
 COPY tsconfig.json ./
 COPY libs ./libs
-COPY swagger ./swagger
 
 # Build TS
 RUN npm run build

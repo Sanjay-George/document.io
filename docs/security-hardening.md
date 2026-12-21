@@ -64,14 +64,12 @@ flowchart LR
     E["🌐 any site the<br/>user browses"]
     P["GET /projects<br/>enumerate projectId"]
     D["POST /documentations<br/>register ANY url"]
-    W["whitelistOrigin<br/>CORS allowlist grows"]
 
-    E -->|"no auth, CORS reflects<br/>every origin"| P
+    E -->|"no auth, CORS allows<br/>every origin"| P
     P --> D
-    D --> W
 ```
 
-[`server.ts:18-40`](../server.ts:18) sets `origin: callback(null, true)`, with the real check commented out under `// TODO: Revert this later`. A `Content-Type: application/json` body forces a CORS preflight — which that callback happily passes. So a page the user merely visits can write to their instance.
+[`server.ts`](../server.ts) calls `cors()` with no origin restriction. A `Content-Type: application/json` body forces a CORS preflight — which `cors()` happily passes. So a page the user merely visits can write to their instance.
 
 **This is why the bridge gate can't ship first.** A gate that consults a third-party-writable registry doesn't gate anything. The registry has two write paths: this one (**Path A**, closed by the CORS allowlist in Phase 1) and the extension proxy itself (**Path B**, closed by Phase 0's per-path allowlist). Both must shut before the gate means anything — and neither needs auth.
 
@@ -106,7 +104,7 @@ flowchart LR
 
 ### Worked example — how trust gets bootstrapped
 
-Through the bridge, an attacker calls `PUT /documentations/:id` with `{url: "https://evil.com"}`. [That route](../libs/controllers/documentations.ts) also calls `whitelistOrigin`. Now `evil.com` is the origin Phase 2's gate will resolve for that docId — **the attacker has bootstrapped permanent trust for their own site.**
+Through the bridge, an attacker calls `PUT /documentations/:id` with `{url: "https://evil.com"}`. Now `evil.com` is the origin Phase 2's gate will resolve for that docId — **the attacker has bootstrapped permanent trust for their own site.**
 
 Auth doesn't stop it (they're riding the user's session). CORS doesn't stop it (Path B). Origin pinning doesn't stop it (the API host is the intended target). **Only the per-path allowlist does.**
 
@@ -174,7 +172,6 @@ Two things, both real, neither of them Path B — and both [deferred to a separa
 
 Ruled out during review, recorded so they aren't re-investigated:
 
-- ✅ **`icon.innerHTML`** at [`utils/annotations.ts:28`](../companion/ui/src/utils/annotations.ts:28) is fed only module-constant SVG. Not a sink.
 - ✅ **No `dangerouslySetInnerHTML`** anywhere in `companion/ui/src`. Annotation bodies render as React elements, not HTML.
 - ⚠️ **One open item** — confirm [`markdown.tsx`](../companion/ui/src/companion/markdown.tsx) rejects `javascript:` hrefs on links. React does *not* reliably block them, and annotation bodies are writable by anyone who can reach the API.
 
@@ -208,7 +205,7 @@ flowchart TD
   | `GET/POST/PUT/DELETE /annotations/*` | full annotation CRUD |
   | **everything else** | 🚫 **rejected** |
 
-  This rejects **`PUT /documentations/:id`** (repoints a doc's `url` — the origin Phase 2 trusts), **`GET /projects`** (enumeration), and **`POST /projects/:id/import`** (bulk-injects annotations *and* calls `whitelistOrigin`). The companion never needs any of them.
+  This rejects **`PUT /documentations/:id`** (repoints a doc's `url` — the origin Phase 2 trusts), **`GET /projects`** (enumeration), and **`POST /projects/:id/import`** (bulk-injects annotations). The companion never needs any of them.
 - **Allowlist headers** — forward only `Content-Type: application/json`. Drop everything else from the page-supplied `options` rather than spreading it into `fetch`.
 - **The extension owns the credential policy, not the page** — never forward a page-supplied `credentials` value. The worker decides whether to attach the user's session; letting the page decide is the confused-deputy primitive behind #11.
 - **Block redirects** — `redirect: "manual"` with an explicit 3xx / `opaqueredirect` rejection.
@@ -218,10 +215,8 @@ flowchart TD
 
 > **What this phase does *not* do:** stop the extension proxy. CORS is useless against **Path B**. Phase 0's per-path allowlist and Phase 2's gate defend that door.
 
-- **Restore the CORS allowlist** — finish [`server.ts:24-38`](../server.ts:24). The intended `ALLOWED_ORIGINS` + `OriginDB` logic is already written, just commented out.
-  - ⚠️ **Drop the `*` from `.env.example`** — `ALLOWED_ORIGINS=http://localhost:3000,*`. The check is `allowedOrigins.indexOf(origin) !== -1`, so `*` is **not** a wildcard; it matches only an origin literally named `*`. Harmless today, but it reads as "allow all" and someone will act on that.
+- **Add a CORS allowlist** — pass the Hub's origin to `cors()` in [`server.ts`](../server.ts). Docs' own origins don't need access: the companion goes through the extension.
 - **Bind published ports to loopback** — 🔴 **this is the control standing in for auth.** [`docker-compose.yml`](../docker-compose.yml) publishes on `0.0.0.0`, so on any shared network the API (`5000`), Mongo (`27017`, `root`/`example`) and **mongo-express with `ME_CONFIG_BASICAUTH: false`** (`8081`) are all reachable. Use the `"127.0.0.1:5000:5000"` form, and move `mongo-express` behind a compose profile so it isn't up by default.
-- **Decouple `whitelistOrigin`** — [`documentations.ts`](../libs/controllers/documentations.ts) auto-inserts `documentation.url`'s origin into the CORS allowlist, so registering a doc for `github.com` also grants `github.com` API access. Two trust decisions riding on one field — make the coupling deliberate or split it.
 
 ### ⏸️ Deferred to the auth epic
 
@@ -259,7 +254,7 @@ flowchart TD
 
 ## 🔧 What we touch
 
-♻️ reuse as-is · ✏️ modify · ✨ new · 🗑️ delete · ⏸️ deferred
+✏️ modify · ✨ new · 🗑️ delete · ⏸️ deferred
 
 | | File | What |
 |---|---|---|
@@ -267,10 +262,9 @@ flowchart TD
 | ✨ | `companion/extensions/security.js` | pure parse/assert primitives |
 | ✏️ | `companion/extensions/manifest.json` | drop declarative `content_scripts`, narrow `web_accessible_resources` |
 | ✏️ | `companion/extensions/content.js` | injection moves to the background worker |
-| ✏️ | `server.ts` | restore the CORS allowlist |
-| ✏️ | `docker-compose.yml` · `.env.example` | loopback-only ports, mongo-express behind a profile, drop the misleading `*` |
+| ✏️ | `server.ts` | add the CORS allowlist |
+| ✏️ | `docker-compose.yml` | loopback-only ports, mongo-express behind a profile |
 | ✨ | `companion/extensions/security.test.js` | new cases — co-located, `npm test` is `node --test` |
-| ♻️ | `OriginDB` | CORS allowlist |
 | 🗑️ | TODO comments | `background.js` (origin check, relative-URL-only, allowlists, redirects, API host) — each becomes a real check |
 | ⏸️ | auth middleware + per-document authorization | separate epic, before go-live |
 
@@ -301,7 +295,6 @@ cd companion/extensions && npm test
 ### Phase 1 — manual, then regression
 
 - [ ] From an unrelated origin's console: `fetch('http://localhost:5001/projects')` → **blocked by CORS**
-- [ ] `.env.example` no longer contains the misleading `*` in `ALLOWED_ORIGINS`
 - [ ] `markdown.tsx` renders `[x](javascript:alert(1))` inert
 - [ ] From another machine on the LAN, all three are **refused**:
 

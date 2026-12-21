@@ -7,7 +7,6 @@ import { Annotation } from '@/models/annotations';
 import { useDocumentation } from '@/data_access/documentations';
 import {
     ALL_ANNOTATIONS_KEY,
-    SINGLE_ANNOTATION_KEY,
     addAnnotation,
     deleteAnnotation,
     updateAnnotation,
@@ -375,7 +374,6 @@ export default function CompanionContainer() {
                 updated: new Date(),
             });
             await mutate(ALL_ANNOTATIONS_KEY(documentationId));
-            await mutate(SINGLE_ANNOTATION_KEY(editingId));
             setSelectedId(editingId);
             showToast('Note updated', 'ok');
         } else {
@@ -415,7 +413,6 @@ export default function CompanionContainer() {
                 updated: new Date(),
             });
             await mutate(ALL_ANNOTATIONS_KEY(documentationId));
-            await mutate(SINGLE_ANNOTATION_KEY(id));
         }
         setPendingReanchor(null);
         setSelectedId(id);

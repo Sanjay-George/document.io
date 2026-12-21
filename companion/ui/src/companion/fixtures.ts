@@ -1,4 +1,3 @@
-import { Annotation } from '@/models/annotations';
 import { Note } from '@/companion/types';
 
 /**
@@ -69,47 +68,3 @@ export const sampleNotes: Note[] = [
 ];
 
 export const noteSetTitle = 'Promoting a build to Production';
-
-/**
- * The same notes in the *persisted* `Annotation` shape, to exercise the
- * adapter (`toNotes`) — i.e. the real path a container replacing
- * `AnnotationListView` would take.
- */
-export const sampleAnnotations: Annotation[] = [
-    {
-        id: 'a1',
-        title: 'Before you start',
-        value: 'Promoting to Production reaches real customers, so guardrails apply. You need the **Deploy** role.',
-        target: 'main > header',
-        url: 'halyard.app/deployments',
-        documentationId: 'doc-1',
-        created: new Date('2026-01-01'),
-        updated: new Date('2026-01-01'),
-        type: 'page',
-        index: 0,
-    },
-    {
-        id: 'a2',
-        title: 'Find your build',
-        value: 'Promote the build that passed CI on your feature branch — here `feat/onboarding`.',
-        target: '#build-4210',
-        url: 'halyard.app/deployments',
-        documentationId: 'doc-1',
-        created: new Date('2026-01-01'),
-        updated: new Date('2026-01-01'),
-        type: 'component',
-        index: 1,
-    },
-    {
-        id: 'a4',
-        title: 'Promote the build',
-        value: 'Click **Promote** to open the target picker. This stages the promotion — it does not deploy yet.',
-        target: '#build-4210 button.promote',
-        url: 'halyard.app/deployments',
-        documentationId: 'doc-1',
-        created: new Date('2026-01-01'),
-        updated: new Date('2026-01-01'),
-        type: 'component',
-        index: 2,
-    },
-];

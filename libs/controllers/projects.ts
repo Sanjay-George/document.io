@@ -2,7 +2,6 @@ import express from 'express';
 import DocumentationDB from '../database/documentation';
 import AnnotationDB from '../database/annotation';
 import { Documentation } from '../models/documentation';
-import { whitelistOrigin } from './documentations';
 import { Project } from '../models/project';
 import ProjectDB from '../database/project';
 import { Annotation } from '../models/annotation';
@@ -98,7 +97,6 @@ router.post("/:id/import", async (req, res) => {
             = req.body;
 
         documentation.projectId = req.params.id;
-        await whitelistOrigin(documentation.url);
         const docId = (await documentationDB.insert(documentation)).toString();
 
         for (const annotation of annotations) {

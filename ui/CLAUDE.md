@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for working in the `ui/` app (Next.js App Router + HeroUI + Tailwind).
+Guidance for working in the `ui/` app (Next.js App Router + Tailwind).
 
 ## Colors: tokens only — no custom colors
 
