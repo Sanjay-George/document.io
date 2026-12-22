@@ -28,11 +28,10 @@ Requires **Node.js 24+** and **Docker** (running).
 2. **Build the companion** (Chrome or Edge), in a second terminal:
 
    ```bash
-   cd companion
-   npm run build
+   make companion  # Windows: npm run companion
    ```
 
-   Open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and select `companion/extensions`.
+   Open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and select `companion/extensions`. After each rebuild, reload extension.
 
 3. **Annotate a page**: open http://localhost:3000, create a project, add a documentation with the page URL, then click **Open**.
 
