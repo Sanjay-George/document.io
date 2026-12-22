@@ -59,14 +59,3 @@ export const Variants: Story = {
         </div>
     ),
 };
-
-/** Exported file — every editing control is hidden, the warning stays. */
-export const ReadOnly: Story = {
-    args: { readOnly: true },
-    render: (args) => (
-        <div className="flex flex-col gap-1">
-            <AnnotationCard {...args} note={normal} />
-            <AnnotationCard {...args} note={broken} />
-        </div>
-    ),
-};

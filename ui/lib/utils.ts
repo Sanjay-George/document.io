@@ -1,9 +1,4 @@
-import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
-}
+export const COMPANION_URL = "https://github.com/Sanjay-George/document.io#quick-start"
 
 const SAFE_URL_PROTOCOLS = ["http:", "https:"]
 

@@ -41,7 +41,6 @@ vi.mock('@/data_access/documentations', () => ({
 }));
 vi.mock('@/data_access/annotations', () => ({
     ALL_ANNOTATIONS_KEY: (id: string) => `/documentations/${id}/annotations`,
-    SINGLE_ANNOTATION_KEY: (id: string) => `/annotations/${id}`,
     addAnnotation: vi.fn(),
     deleteAnnotation: vi.fn(),
     updateAnnotation: vi.fn(),

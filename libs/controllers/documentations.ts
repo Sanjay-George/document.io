@@ -1,15 +1,11 @@
 import express from "express";
-import OriginDB from "../database/origin";
 import AnnotationDB from "../database/annotation";
 import { AnnotationFilters } from "../filters/annotation_filters";
 import DocumentationDB from "../database/documentation";
-import ProjectDB from "../database/project";
 import { Documentation } from "../models/documentation";
 
 const documentationDB = new DocumentationDB();
 const annotationDB = new AnnotationDB();
-const originDB = new OriginDB();
-const projectDB = new ProjectDB();
 const router = express.Router();
 
 
@@ -23,10 +19,7 @@ router.get("/:id", async (req, res) => {
     try {
         const id = req.params.id;
         const doc = await documentationDB.get(id);
-        // Denormalize the parent project's export flag so the companion can gate
-        // the "Export this page" button without a second fetch.
-        const project = doc?.projectId ? await projectDB.get(doc.projectId.toString()) : null;
-        res.send(JSON.stringify({ ...doc, exportEnabled: project?.exportEnabled ?? false }));
+        res.send(JSON.stringify(doc));
     }
     catch (ex) {
         console.error(ex);
@@ -95,7 +88,6 @@ router.get("/:id/export", async (req, res) => {
 
 /**
  * Inserts a new documentation
- * Whitelists the origin of the documentation URL
  * @param {Documentation} req.body - The documentation to insert
  * @returns {string} The ID of the inserted documentation
  */
@@ -109,7 +101,6 @@ router.post("/", async (req, res) => {
         }
 
         const id = await documentationDB.insert(doc);
-        await whitelistOrigin(doc.url);
         res.send(id);
     }
     catch (ex) {
@@ -117,11 +108,6 @@ router.post("/", async (req, res) => {
         res.sendStatus(500);
     }
 });
-
-export async function whitelistOrigin(url: string) {
-    const urlOrigin = (new URL(url)).origin;
-    await originDB.insert(urlOrigin);
-}
 
 
 /**
@@ -135,7 +121,6 @@ router.put("/:id", async (req, res) => {
         const id = req.params.id;
         const doc = req.body as Documentation;
         const result = await documentationDB.update(id, doc);
-        await whitelistOrigin(doc.url);
         res.send(result);
     }
     catch (ex) {

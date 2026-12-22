@@ -15,10 +15,6 @@
     },
     "include": [
       "server.ts",
-      "swagger/swagger.ts",
-      "libs/**/*",
-      "globals.d.ts",
-      "swagger/**/*",
-      "swagger/output.json"
+      "libs/**/*"
     ]
   }

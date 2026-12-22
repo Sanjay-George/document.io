@@ -189,7 +189,6 @@ export default {
   darkMode: "selector",
   plugins: [
     require('@tailwindcss/container-queries'),
-    require('tailwind-scrollbar'),
   ],
 }
 

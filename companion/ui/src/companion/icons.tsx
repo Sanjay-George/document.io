@@ -80,24 +80,6 @@ export function ChevronDownIcon(props: IconProps) {
     return <Icon {...props}><path d="M6 9l6 6 6-6" /></Icon>;
 }
 
-export function LinkIcon(props: IconProps) {
-    return (
-        <Icon {...props}>
-            <path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" />
-            <path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" />
-        </Icon>
-    );
-}
-
-export function DownloadIcon(props: IconProps) {
-    return (
-        <Icon {...props}>
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <path d="M7 10l5 5 5-5M12 15V3" />
-        </Icon>
-    );
-}
-
 export function ExternalLinkIcon(props: IconProps) {
     return (
         <Icon {...props}>
@@ -148,10 +130,6 @@ export function CodeIcon(props: IconProps) {
 
 export function FormatIcon(props: IconProps) {
     return <Icon {...props}><path d="M4 7V5h16v2M9 19h6M12 5v14" /></Icon>;
-}
-
-export function CheckIcon(props: IconProps) {
-    return <Icon strokeWidth={3} {...props}><path d="M5 12l5 5L20 7" /></Icon>;
 }
 
 /** Dock-right / vertical orientation — panel filled on the right edge. */

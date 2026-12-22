@@ -17,7 +17,6 @@
 ```mermaid
 flowchart LR
     hub["Hub → Open"] --> page["Page with companion"] --> composer["Composer<br/>textarea only"] --> db[("annotations<br/>text")]
-    upload["Hub 'Upload assets'<br/>🚫 stub: console.log only"]
 ```
 
 ### 🎯 Target
@@ -51,7 +50,7 @@ flowchart LR
 - ✨ `companion/ui/src/companion/Attachments.tsx` + story — thumbnails, `<audio controls>`, download link; via `useMedia(id)`.
 - ✏️ `types.ts`, `adapter.ts` — pass `attachments` through.
 
-**Not in Phase 1:** proxy lockdown (#11, #15 — see [security-hardening.md](security-hardening.md)), orphaned-media cleanup, Hub changes, export, auth. Strict-CSP sites may block `data:` media → fall back to a filename link.
+**Not in Phase 1:** proxy lockdown (#11, #15 — see [security-hardening.md](security-hardening.md)), orphaned-media cleanup, Hub changes, auth. Strict-CSP sites may block `data:` media → fall back to a filename link.
 
 ### ✅ Done when
 

@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { COMPANION_URL } from "@/lib/utils";
 import "./landing.css";
-
-const COMPANION_URL = "https://github.com/Sanjay-George/document.io-companion";
 
 const steps = [
     {

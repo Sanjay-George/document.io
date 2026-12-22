@@ -6,18 +6,14 @@ globalThis.DOCIO_MESSAGES = (() => {
     // page -> content.js (window.postMessage)
     const PAGE_REQUEST = {
         // Fetch data from the document.io backend.
-        fetchData: "DOCIO_FETCH",
-        // Fetch any asset (CORS-bypassed) as { contentType, base64 } for the exporter.
-        fetchAsset: "DOCIO_ASSET_FETCH"
+        fetchData: "DOCIO_FETCH"
     };
 
     // Responses the content script posts back to the page.
     // content.js -> page (window.postMessage)
     const PAGE_RESPONSE = {
         // Response for PAGE_REQUEST.fetchData.
-        fetchData: "DOCIO_FETCH_RESPONSE",
-        // Response for PAGE_REQUEST.fetchAsset.
-        fetchAsset: "DOCIO_ASSET_FETCH_RESPONSE"
+        fetchData: "DOCIO_FETCH_RESPONSE"
     };
 
     // Requests sent to the background service worker.
@@ -27,8 +23,6 @@ globalThis.DOCIO_MESSAGES = (() => {
         getCurrentDocumentationId: "GET_DOC_ID",
         // Fetch data from the document.io backend (CORS-bypassed).
         fetchData: "API_FETCH",
-        // Fetch any asset (CORS-bypassed) as { contentType, base64 } for the exporter.
-        fetchAsset: "ASSET_FETCH",
         // Get the configured API host for the backend.
         getApiHost: "GET_API_HOST",
         // Set the API host for the backend.

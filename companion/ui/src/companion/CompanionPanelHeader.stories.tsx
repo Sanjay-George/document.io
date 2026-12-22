@@ -47,8 +47,3 @@ function Harness() {
 
 /** Read mode shows the scope tabs; switching to Annotate hides them. */
 export const Default: Story = { render: () => <Harness /> };
-
-/** Read-only export view — mode toggle and scope tabs are hidden. */
-export const ReadOnly: Story = {
-    args: { readOnly: true, orientation: PanelOrientation.VERTICAL, onOrientationChange: noop },
-};
