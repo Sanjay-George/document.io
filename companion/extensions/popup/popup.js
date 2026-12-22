@@ -16,7 +16,12 @@ saveBtn.addEventListener("click", () => {
         statusEl.style.color = "#b03024"; // --danger-text
         return;
     }
-    chrome.runtime.sendMessage({ type: RUNTIME_REQUEST.setApiHost, host }, () => {
+    chrome.runtime.sendMessage({ type: RUNTIME_REQUEST.setApiHost, host }, (res) => {
+        if (!res?.ok) {
+            statusEl.textContent = res?.error || "Could not save.";
+            statusEl.style.color = "#b03024"; // --danger-text
+            return;
+        }
         statusEl.textContent = "Saved!";
         statusEl.style.color = "#2e8b63"; // --success-text
         setTimeout(() => { statusEl.textContent = ""; }, 2500);

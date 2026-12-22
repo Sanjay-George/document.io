@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isPrivateHost, assertAllowedAssetUrl } from "./security.js";
+import { isPrivateHost, assertAllowedAssetUrl, apiRequest, parseApiHost } from "./security.js";
 
 test("isPrivateHost: loopback / localhost", () => {
     for (const h of ["localhost", "app.localhost", "127.0.0.1", "127.255.255.254", "0.0.0.0", "::1", "::"]) {
@@ -70,4 +70,48 @@ test("assertAllowedAssetUrl: rejects non-http(s) schemes", () => {
 
 test("assertAllowedAssetUrl: rejects malformed URLs", () => {
     assert.throws(() => assertAllowedAssetUrl("http://", PAGE), /Invalid asset URL/);
+});
+
+const API = "http://localhost:5001";
+
+test("apiRequest: allows the companion's calls, relative or absolute", () => {
+    assert.equal(apiRequest("/documentations/abc123", {}, API).url, `${API}/documentations/abc123`);
+    assert.equal(apiRequest(`${API}/documentations/abc123/annotations?target=h1`, {}, API).init.method, "GET");
+    assert.equal(apiRequest("/annotations/", { method: "post", body: "{}" }, API).init.method, "POST");
+    assert.equal(apiRequest("/annotations/", { method: "PUT", body: "[]" }, API).init.method, "PUT");
+    assert.equal(apiRequest("/annotations/abc123", { method: "DELETE" }, API).init.method, "DELETE");
+});
+
+test("apiRequest: refuses other hosts, including ones that parse as a host change", () => {
+    for (const url of ["http://evil.com/annotations/1", "//evil.com/annotations/1", "\\\\evil.com/annotations/1", "http://localhost:5002/annotations/1"]) {
+        assert.throws(() => apiRequest(url, {}, API), /leaves the API host/, url);
+    }
+});
+
+test("apiRequest: refuses calls the companion never makes", () => {
+    assert.throws(() => apiRequest("/projects", {}, API), /GET \/projects is not allowed/);
+    assert.throws(() => apiRequest("/documentations/abc123", { method: "PUT", body: "{}" }, API), /not allowed/);
+    assert.throws(() => apiRequest("/projects/abc123/import", { method: "POST", body: "{}" }, API), /not allowed/);
+    assert.throws(() => apiRequest("/annotations/../projects", {}, API), /not allowed/);
+});
+
+test("apiRequest: forwards only a JSON body; the page can't set credentials, headers or redirects", () => {
+    const { init } = apiRequest("/annotations/", {
+        method: "POST", body: "{}", credentials: "include", redirect: "follow", headers: { Cookie: "x", "X-Evil": "1" },
+    }, API);
+    assert.deepEqual(init, {
+        method: "POST", credentials: "omit", redirect: "manual", body: "{}", headers: { "Content-Type": "application/json" },
+    });
+    assert.throws(() => apiRequest("/annotations/", { method: "POST", body: { a: 1 } }, API), /JSON string/);
+});
+
+test("parseApiHost: keeps an http(s) origin", () => {
+    assert.equal(parseApiHost("http://localhost:5001"), "http://localhost:5001");
+    assert.equal(parseApiHost("https://docio.example.com/"), "https://docio.example.com");
+});
+
+test("parseApiHost: refuses paths, queries, logins and other schemes", () => {
+    for (const host of ["http://localhost:5001/api", "http://localhost:5001?x=1", "http://user:pw@localhost:5001", "javascript:alert(1)", "file:///etc", "localhost:5001", ""]) {
+        assert.throws(() => parseApiHost(host), /API host/, host);
+    }
 });

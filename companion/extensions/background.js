@@ -1,4 +1,4 @@
-import { assertAllowedAssetUrl } from "./security.js";
+import { assertAllowedAssetUrl, apiRequest, parseApiHost } from "./security.js";
 import "./messages.js"; // populates globalThis.DOCIO_MESSAGES
 
 const { RUNTIME_REQUEST } = globalThis.DOCIO_MESSAGES;
@@ -111,10 +111,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
 
     if (msg.type === RUNTIME_REQUEST.setApiHost) {
-        // TODO: (5) Don't blindly accept any host. 
-        //  Requuire http(s) origin, no path. 
-        //  Require sender.tab === undefined (ie. only popup.js can set it, not content.js)
-        chrome.storage.local.set({ docio_api_host: msg.host }).then(() => sendResponse({ ok: true }));
+        // Every API call is pinned to this host, so only the popup (no sender tab) may set it.
+        if (sender.tab) {
+            sendResponse({ ok: false, error: "Only the extension popup can set the API host" });
+            return false;
+        }
+        let host;
+        try {
+            host = parseApiHost(msg.host);
+        } catch (err) {
+            sendResponse({ ok: false, error: err.message });
+            return false;
+        }
+        chrome.storage.local.set({ docio_api_host: host }).then(() => sendResponse({ ok: true }));
         return true;
     }
 });
@@ -212,39 +221,19 @@ async function fetchAssetForExport(url, tab) {
 }
 
 /**
- * Fetches data from backend server (ie. hub).
- * @param {*} url Only relative URLs allowed. Absolute URLs will be rejected.
- * @param {*} options Only allowlisted options allowed. All others will be rejected.
+ * Fetches data from the document.io API for the companion.
+ * @param {*} url Relative or absolute; must stay on the API host. See apiRequest().
+ * @param {*} options Only method and a JSON string body are used.
  * @returns JSON-parsed response body
- * @throws on non-2xx responses
+ * @throws if the call isn't allowed, redirects, or isn't 2xx
  */
 async function doFetch(url, options) {
-    const base = await getApiHost();
+    const request = apiRequest(url, options, await getApiHost());
+    console.debug(`[Document.io Companion] Background fetching: ${request.url}`);
 
-    // TODO: (1) Validate `url` against `base` (ie. getApiHost()). 
-    //  If `url` is not relative, reject.
-    //  If origin different after URL formation (ie. after URL()), reject.
-
-    if (!/^https?:\/\//i.test(url)) url = base + url;  // TODO: Don't override, use new URL(url, base) instead.
-    console.debug(`[Document.io Companion] Background fetching: ${url}`);
-
-    // TODO: (2) Validate options. Don't spread options to fetch(). 
-    //  Allowlist methods (GET, POST, DELETE, PUT) per specific paths (ie. PUT / POST annotations allowed, but no writes on project or documentation), 
-    //  Allow only Content-Type: application/json.
-    //  Validate body and limit supported body types & size (if possible)
-    //  Reject any other options. 
-
-    // TODO: (3) Allowlist path prefixes (eg: /documentations /annotations). Reject any other paths.
-
-    // TODO: (4) Block redirects. Refer fetchAssetForExport()
-
-
-    const res = await fetch(url, options);
-
-    if (res.status === 401) {
-        const err = new Error("HTTP 401");
-        err.status = 401;
-        throw err;
+    const res = await fetch(request.url, request.init);
+    if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400)) {
+        throw new Error("API call redirected");
     }
     if (!res.ok) {
         const err = new Error(`HTTP ${res.status}`);

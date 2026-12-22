@@ -57,3 +57,62 @@ export function assertAllowedAssetUrl(rawUrl, tabUrl) {
     }
     return target; // TODO: return resolved IP
 }
+
+// The only API calls the companion makes: [method, path]. The proxy refuses everything else.
+const API_ROUTES = [
+    ["GET", /^\/documentations\/[\w-]+$/],
+    ["GET", /^\/documentations\/[\w-]+\/annotations$/],
+    ["GET", /^\/annotations\/[\w-]+$/],
+    ["POST", /^\/annotations\/?$/],
+    ["PUT", /^\/annotations(\/[\w-]+)?\/?$/],
+    ["DELETE", /^\/annotations\/[\w-]+$/],
+];
+
+/**
+ * Build the fetch for an API call a page asked for, pinned to the API host and API_ROUTES.
+ * Only a JSON string body is forwarded; credentials and redirects are the extension's call.
+ * @returns {{ url: string, init: RequestInit }}
+ * @throws if the URL leaves the API host, or the method and path are not allowed.
+ */
+export function apiRequest(rawUrl, options, apiHost) {
+    const base = new URL(apiHost);
+    let url;
+    try {
+        url = new URL(rawUrl, base);
+    } catch {
+        throw new Error("Invalid API URL");
+    }
+    if (url.origin !== base.origin) throw new Error("API URL leaves the API host");
+
+    const method = String(options?.method ?? "GET").toUpperCase();
+    if (!API_ROUTES.some(([m, path]) => m === method && path.test(url.pathname))) {
+        throw new Error(`${method} ${url.pathname} is not allowed`);
+    }
+
+    const init = { method, credentials: "omit", redirect: "manual" };
+    if (options?.body !== undefined) {
+        if (typeof options.body !== "string") throw new Error("API body must be a JSON string");
+        init.body = options.body;
+        init.headers = { "Content-Type": "application/json" };
+    }
+    return { url: url.href, init };
+}
+
+/**
+ * Check an API host before it's saved: an http(s) origin with no path, query or login.
+ * @returns {string} the origin
+ * @throws on anything else
+ */
+export function parseApiHost(raw) {
+    let url;
+    try {
+        url = new URL(raw);
+    } catch {
+        throw new Error("Invalid API host");
+    }
+    const isOrigin = url.pathname === "/" && !url.search && !url.hash && !url.username && !url.password;
+    if ((url.protocol !== "http:" && url.protocol !== "https:") || !isOrigin) {
+        throw new Error("API host must be an http(s) origin, such as http://localhost:5001");
+    }
+    return url.origin;
+}
