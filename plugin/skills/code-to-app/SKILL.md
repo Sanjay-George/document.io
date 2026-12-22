@@ -10,12 +10,12 @@ Turn a piece of code into a numbered tour on the live app: each step is a note p
 ## Steps
 
 1. **Pick the code.** Use the method or class the user selected in the editor, or the one they named. If neither, ask.
-2. **Ask for the app URL** of the page where the flow starts, e.g. `http://localhost:8080/orders` or `http://localhost:8080/#/orders`. Ask every time; never guess it.
+2. **Ask for the app URL** of the page where the flow starts, as the address bar shows it once the page has loaded (after any redirects), e.g. `http://localhost:8080/en/orders` or `http://localhost:8080/#/orders`. Ask every time; never guess it.
 3. **Trace the flow** from that code to what the user sees: the pages it touches and, on each, the elements that trigger it or show its result. Follow the code (routes, templates, handlers, API calls, queries); don't assume a framework.
 4. **Plan the steps as a first-time user would walk them.** Picture someone who has never used the app and isn't technical: what do they need to see and click, in order, to follow this flow from the app URL? Add every step they need and nothing more, up to 20. When the flow moves to another page, add a `Go to <page>` step on the link or button that leads there.
 5. **Create the tour** with `create_tour` (`repo` = the repo folder's name).
 6. **Add each step** with `create_note`, in order:
-   - `page`: the path as it appears in the browser, without origin or query, including a hash route (`/#/orders`; the root of a hash-routed app is `/#/`, not `/`). Write `*` for a segment that varies, such as an id (`/#/scenarios/*/plan`), never `:id`.
+   - `page`: the path as it appears in the browser, without origin or query, including a hash route (`/#/orders`; the root of a hash-routed app is `/#/`, not `/`). Write `*` for a segment that varies, such as an id (`/#/scenarios/*/plan`), never `:id`. Keep prefixes the app adds outside its route definitions, such as a locale (`/en/orders`), the way the app URL shows them.
    - `element`: a **stable** element (see Rules), described **as rendered**, not as written in source. `tag`, and the visible `text`, plus any `id`, `ariaLabel`, `role` and stable attributes (`data-testid`, `name`, `placeholder`, `href`) you can see the code render. Give `selector` only when it's stable in the rendered HTML (an id or test id). Skip generated or styling class names.
    - `title`: what happens here, in a few plain words.
    - `body`: one to three short sentences, written the way a person explains it at their desk, readable in under 30 seconds. Say what the user does and what happens; add a code detail (a function, endpoint or table) only when it's the point of the step. The source link already points to the code.

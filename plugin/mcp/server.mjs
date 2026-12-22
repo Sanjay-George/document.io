@@ -43,7 +43,7 @@ server.registerTool("create_tour", {
     inputSchema: {
         repo: z.string().describe("Name of the code repo; the tour goes in the project with this name."),
         title: z.string().describe("Tour title, e.g. 'How checkout submits an order'."),
-        appUrl: z.string().url().describe("URL of the running app's first page in the tour, e.g. http://localhost:8080/orders."),
+        appUrl: z.string().url().describe("URL of the running app's first page in the tour, as loaded after any redirects, e.g. http://localhost:8080/en/orders."),
     },
 }, async ({ repo, title, appUrl }) => {
     const projectId = await projectFor(repo);
