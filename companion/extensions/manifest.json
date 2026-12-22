@@ -41,15 +41,12 @@
         {
             "resources": [
                 "dist/assets/*",
-                "scripts/bridge.js"
+                "scripts/bridge.js",
+                "settings/settings.html"
             ],
             "matches": [
                 "<all_urls>"
             ]
         }
-    ],
-    "options_ui": {
-        "page": "options/options.html",
-        "open_in_tab": false
-    }
+    ]
 }

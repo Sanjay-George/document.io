@@ -5,6 +5,7 @@ import AnnotationBanner from '@/companion/AnnotationBanner';
 import AnnotationCard from '@/companion/AnnotationCard';
 import EmptyState from '@/companion/EmptyState';
 import { DownloadIcon } from '@/companion/icons';
+import { dockClassName } from '@/companion/helpers';
 
 type Props = {
     title: string;
@@ -48,6 +49,8 @@ type Props = {
     fill?: boolean;
     /** Lets the title switch documentation; omit for a plain title. */
     choice?: DocumentationChoice;
+    /** Shows the settings button; omit where there are no settings (export, dev). */
+    onOpenSettings?: () => void;
 };
 
 /**
@@ -82,15 +85,12 @@ export default function CompanionPanel({
     onOrientationChange,
     fill = false,
     choice,
+    onOpenSettings,
 }: Props) {
-    const horizontal = orientation === PanelOrientation.HORIZONTAL;
-    const container = horizontal
-        ? `${fill ? 'h-full w-full' : 'h-[340px] w-full'} border-t shadow-dio-panel-h`
-        : `${fill ? 'h-full w-full' : 'h-full w-[376px]'} border-l shadow-dio-panel`;
 
     return (
         <aside
-            className={`z-40 flex flex-none flex-col border-dio-border-panel bg-white font-dio-ui ${container}`}
+            className={`z-40 flex flex-none flex-col border-dio-border-panel bg-white font-dio-ui ${dockClassName(orientation, fill)}`}
         >
             <CompanionPanelHeader
                 title={title}
@@ -104,6 +104,7 @@ export default function CompanionPanel({
                 orientation={onOrientationChange ? orientation : undefined}
                 onOrientationChange={onOrientationChange}
                 choice={choice}
+                onOpenSettings={onOpenSettings}
             />
 
             {/* @container drives the responsive grid below: a single column when

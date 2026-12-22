@@ -5,7 +5,7 @@ import BrandGlyph from '@/companion/BrandGlyph';
 import SegmentedControl from '@/companion/SegmentedControl';
 import ScopeTabs from '@/companion/ScopeTabs';
 import DocumentationList from '@/companion/DocumentationList';
-import { ChevronDownIcon, ChevronUpIcon, LayoutHorizontalIcon, LayoutVerticalIcon, MinimizeIcon } from '@/companion/icons';
+import { ChevronDownIcon, ChevronUpIcon, LayoutHorizontalIcon, LayoutVerticalIcon, MinimizeIcon, SettingsIcon } from '@/companion/icons';
 
 type Props = {
     /** The active note-set title shown under the wordmark. */
@@ -23,6 +23,8 @@ type Props = {
     onOrientationChange?: (orientation: PanelOrientation) => void;
     /** Lets the title switch documentation; omit for a plain title. */
     choice?: DocumentationChoice;
+    /** Shows the settings button; omit where there are no settings (export, dev). */
+    onOpenSettings?: () => void;
 };
 
 /**
@@ -41,6 +43,7 @@ export default function CompanionPanelHeader({
     orientation,
     onOrientationChange,
     choice,
+    onOpenSettings,
 }: Props) {
     const [switching, setSwitching] = useState(false);
     const canSwitch = !readOnly && !!choice;
@@ -81,6 +84,17 @@ export default function CompanionPanelHeader({
                     )}
                 </div>
                 <div className="flex flex-none items-center gap-0.5">
+                    {onOpenSettings && (
+                        <button
+                            type="button"
+                            onClick={onOpenSettings}
+                            title="Settings"
+                            aria-label="Settings"
+                            className={`${iconBtn} text-dio-faint hover:bg-dio-subtle hover:text-dio-muted`}
+                        >
+                            <SettingsIcon size={16} />
+                        </button>
+                    )}
                     {orientation && onOrientationChange && (
                         <>
                             <button

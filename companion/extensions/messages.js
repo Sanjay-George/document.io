@@ -1,4 +1,4 @@
-// Keep this as simple script (not module) since it's needed in content.js and options.js without bundler.
+// Keep this as simple script (not module) since it's needed in content.js and settings.js without bundler.
 
 // IIFE so these names don't leak into the shared content-script scope
 globalThis.DOCIO_MESSAGES = (() => {
@@ -27,7 +27,7 @@ globalThis.DOCIO_MESSAGES = (() => {
     };
 
     // Requests sent to the background service worker.
-    // content / options page -> background (chrome.runtime)
+    // content / settings page -> background (chrome.runtime)
     const RUNTIME_REQUEST = {
         // Whether the companion is open in this tab, and with which documentation.
         getCurrentDocumentationId: "GET_DOC_ID",

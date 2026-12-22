@@ -1,4 +1,5 @@
 import { Note } from '@/companion/types';
+import { PanelOrientation } from '@/models/panelOrientation';
 
 /**
  * Context line shown on expanded cards and popovers: a human-friendly handle for
@@ -305,4 +306,11 @@ export function safeUrl(
         // Malformed URL (e.g. a bare relative path with no base) — treat as unsafe.
         return null;
     }
+}
+
+/** Size and edge classes for the docked panel: right (vertical) or bottom (horizontal). */
+export function dockClassName(orientation: PanelOrientation | undefined, fill: boolean): string {
+    return orientation === PanelOrientation.HORIZONTAL
+        ? `${fill ? 'h-full w-full' : 'h-[340px] w-full'} border-t shadow-dio-panel-h`
+        : `${fill ? 'h-full w-full' : 'h-full w-[376px]'} border-l shadow-dio-panel`;
 }

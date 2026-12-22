@@ -8,7 +8,7 @@ import { countDocumentationNotes } from '@/companion/adapter';
 describe('countDocumentationNotes', () => {
     const HERE = 'http://localhost:8080/de/guidelines/index?tab=open';
 
-    it('counts all notes, and those whose page matches this one', () => {
+    it('counts the notes whose page matches this one', () => {
         const [doc] = countDocumentationNotes(
             [{
                 id: 'd1',
@@ -22,12 +22,12 @@ describe('countDocumentationNotes', () => {
             }],
             HERE,
         );
-        // 3 notes in all; 2 match this page.
-        expect(doc).toEqual({ id: 'd1', title: 'Guidelines', projectTitle: 'DVP', noteCount: 3, notesHere: 2 });
+        // 2 of the 3 notes match this page.
+        expect(doc).toEqual({ id: 'd1', title: 'Guidelines', projectTitle: 'DVP', notesHere: 2 });
     });
 
-    it('gives a documentation with no notes zero of each', () => {
+    it('gives a documentation with no notes zero', () => {
         const [doc] = countDocumentationNotes([{ id: 'd2', title: 'Empty', notes: [] }], HERE);
-        expect([doc.noteCount, doc.notesHere]).toEqual([0, 0]);
+        expect(doc.notesHere).toBe(0);
     });
 });

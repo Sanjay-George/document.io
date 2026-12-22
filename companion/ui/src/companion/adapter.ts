@@ -17,13 +17,12 @@ import { pageMatches } from '@/companion/helpers';
  * (list order + live-DOM matching), not stored on the annotation.
  */
 
-/** Count each documentation's notes, and those on the page at `here` (a full href). */
+/** Count each documentation's notes on the page at `here` (a full href). */
 export function countDocumentationNotes(data: SiteDocumentationData[], here: string): SiteDocumentation[] {
     return data.map(({ id, title, projectTitle, notes }) => ({
         id,
         title,
         projectTitle,
-        noteCount: notes.length,
         notesHere: notes.filter((note) => pageMatches(here, note.url, note.urlPattern)).length,
     }));
 }

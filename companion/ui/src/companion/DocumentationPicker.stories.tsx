@@ -17,14 +17,18 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Opened from the toolbar with nothing chosen yet. Picking echoes the choice below the list; flip `loadFailed` for the error. */
+/** Opened from the toolbar with nothing chosen yet. Picking or Settings echoes below; flip `loadFailed` for the error. */
 export const Default: Story = {
     render: function Harness(args) {
-        const [picked, setPicked] = useState<string | null>(null);
+        const [last, setLast] = useState('—');
         return (
             <div className="flex flex-col">
-                <DocumentationPicker {...args} choice={{ ...args.choice, onPick: setPicked }} />
-                <div className="bg-white px-4 py-2 font-dio-mono text-[11px] text-dio-secondary">picked: {picked ?? '—'}</div>
+                <DocumentationPicker
+                    {...args}
+                    choice={{ ...args.choice, onPick: (id) => setLast(`picked ${id}`) }}
+                    onOpenSettings={() => setLast('opened settings')}
+                />
+                <div className="bg-white px-4 py-2 font-dio-mono text-[11px] text-dio-secondary">last: {last}</div>
             </div>
         );
     },

@@ -2,13 +2,16 @@ import { DocumentationChoice } from '@/companion/types';
 import { PanelOrientation } from '@/models/panelOrientation';
 import BrandGlyph from '@/companion/BrandGlyph';
 import DocumentationList from '@/companion/DocumentationList';
-import { MinimizeIcon } from '@/companion/icons';
+import { MinimizeIcon, SettingsIcon } from '@/companion/icons';
+import { dockClassName } from '@/companion/helpers';
 
 type Props = {
     choice: DocumentationChoice;
     /** Still fetching the list: show nothing rather than "no documentation". */
     loading?: boolean;
     onMinimize: () => void;
+    /** Shows the settings button; omit where there are no settings (dev). */
+    onOpenSettings?: () => void;
     orientation?: PanelOrientation;
     /** Fill the parent (resizable dock) instead of the fixed 376px width. */
     fill?: boolean;
@@ -18,14 +21,12 @@ type Props = {
  * The panel when the companion was opened from the toolbar and no documentation
  * is chosen yet: asks which notes to show on this site.
  */
-export default function DocumentationPicker({ choice, loading = false, onMinimize, orientation, fill = false }: Props) {
-    const horizontal = orientation === PanelOrientation.HORIZONTAL;
-    const container = horizontal
-        ? `${fill ? 'h-full w-full' : 'h-[340px] w-full'} border-t shadow-dio-panel-h`
-        : `${fill ? 'h-full w-full' : 'h-full w-[376px]'} border-l shadow-dio-panel`;
+export default function DocumentationPicker({ choice, loading = false, onMinimize, onOpenSettings, orientation, fill = false }: Props) {
+    const iconBtn =
+        'flex h-[30px] w-[30px] flex-none cursor-pointer items-center justify-center rounded-dio-chip border-none bg-transparent text-dio-muted hover:bg-dio-subtle';
 
     return (
-        <aside className={`z-40 flex flex-none flex-col border-dio-border-panel bg-white font-dio-ui ${container}`}>
+        <aside className={`z-40 flex flex-none flex-col border-dio-border-panel bg-white font-dio-ui ${dockClassName(orientation, fill)}`}>
             <div className="flex items-start justify-between gap-[10px] px-[18px] pb-[13px] pt-4">
                 <div>
                     <div className="mb-[7px] flex items-center gap-[7px]">
@@ -37,15 +38,16 @@ export default function DocumentationPicker({ choice, loading = false, onMinimiz
                     </h1>
                     <div className="mt-[5px] text-[12px] text-dio-secondary">{choice.site}</div>
                 </div>
-                <button
-                    type="button"
-                    onClick={onMinimize}
-                    title="Minimize"
-                    aria-label="Minimize"
-                    className="flex h-[30px] w-[30px] flex-none cursor-pointer items-center justify-center rounded-dio-chip border-none bg-transparent text-dio-muted hover:bg-dio-subtle"
-                >
-                    <MinimizeIcon size={16} />
-                </button>
+                <div className="flex flex-none items-center gap-0.5">
+                    {onOpenSettings && (
+                        <button type="button" onClick={onOpenSettings} title="Settings" aria-label="Settings" className={iconBtn}>
+                            <SettingsIcon size={16} />
+                        </button>
+                    )}
+                    <button type="button" onClick={onMinimize} title="Minimize" aria-label="Minimize" className={iconBtn}>
+                        <MinimizeIcon size={16} />
+                    </button>
+                </div>
             </div>
             <div className="flex-1 overflow-y-auto px-[14px] pb-[18px]">
                 {!loading && <DocumentationList {...choice} />}

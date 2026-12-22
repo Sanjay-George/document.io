@@ -73,10 +73,10 @@ export const noteSetTitle = 'Promoting a build to Production';
 
 /** Documentations on the demo site, for the picker and the title switcher. */
 export const sampleDocumentations: SiteDocumentation[] = [
-    { id: 'd1', title: noteSetTitle, projectTitle: 'Halyard', noteCount: 6, notesHere: 4 },
-    { id: 'd2', title: 'Rolling back a release', projectTitle: 'Halyard', noteCount: 5, notesHere: 2 },
-    { id: 'd3', title: 'Setting up a new service', projectTitle: 'Halyard', noteCount: 9, notesHere: 0 },
-    { id: 'd4', title: 'Release checklist (UAT)', projectTitle: 'Halyard QA', noteCount: 12, notesHere: 0 },
+    { id: 'd1', title: noteSetTitle, projectTitle: 'Halyard', notesHere: 4 },
+    { id: 'd2', title: 'Rolling back a release', projectTitle: 'Halyard', notesHere: 2 },
+    { id: 'd3', title: 'Setting up a new service', projectTitle: 'Halyard', notesHere: 0 },
+    { id: 'd4', title: 'Release checklist (UAT)', projectTitle: 'Halyard QA', notesHere: 0 },
 ];
 
 

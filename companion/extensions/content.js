@@ -34,6 +34,7 @@ const { PAGE_REQUEST, PAGE_RESPONSE, RUNTIME_REQUEST } = globalThis.DOCIO_MESSAG
         // Expose the companion bundle URLs so the export serializer can inline them.
         root.dataset.assetJs = chrome.runtime.getURL("dist/assets/index.js");
         root.dataset.assetCss = chrome.runtime.getURL("dist/assets/index.css");
+        root.dataset.settingsUrl = chrome.runtime.getURL("settings/settings.html");
         document.body.appendChild(root);
     }
 

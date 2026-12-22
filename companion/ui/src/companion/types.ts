@@ -51,7 +51,6 @@ export interface SiteDocumentation {
     id: string;
     title: string;
     projectTitle?: string;
-    noteCount: number;
     notesHere: number;
 }
 

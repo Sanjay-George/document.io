@@ -17,6 +17,7 @@ import {
 import { NoteFlags, draftFromAnnotation, draftToAnnotationInput, toNotes, countDocumentationNotes, includeDocumentation } from '@/companion/adapter';
 import CompanionPanel from '@/companion/CompanionPanel';
 import DocumentationPicker from '@/companion/DocumentationPicker';
+import SettingsPanel from '@/companion/SettingsPanel';
 import MinimizedPill from '@/companion/MinimizedPill';
 import Composer from '@/companion/Composer';
 import Toast from '@/companion/Toast';
@@ -54,6 +55,8 @@ const WATCH_WINDOW = 4000;
  */
 export default function CompanionContainer() {
     const [documentationId, setDocumentationId] = useState<string | null>(null);
+    const [settingsUrl, setSettingsUrl] = useState<string | null>(null);
+    const [settingsOpen, setSettingsOpen] = useState(false);
 
     // Persisted UI state (same localStorage keys as the legacy App).
     const [orientation, setOrientation] = useState<PanelOrientation>(PanelOrientation.VERTICAL);
@@ -85,6 +88,7 @@ export default function CompanionContainer() {
         // Empty when opened from the toolbar before a documentation is picked.
         const id = rootElement?.getAttribute('data-documentation-id') || null;
         setDocumentationId(id);
+        setSettingsUrl(rootElement?.getAttribute('data-settings-url') || null);
         setOrientation(
             (localStorage.getItem('panelOrientation') as PanelOrientation) || PanelOrientation.VERTICAL,
         );
@@ -116,6 +120,13 @@ export default function CompanionContainer() {
     const { data: siteData, isLoading: siteLoading, error: siteError } = useSiteDocumentations(!READ_ONLY);
     const here = window.location.href;
     const current = documentationId ? countDocumentationNotes([{ id: documentationId, title, notes: annotations }], here)[0] : null;
+
+    const closeSettings = () => {
+        setSettingsOpen(false);
+        // The API host may have changed: refetch everything.
+        mutate(() => true);
+    };
+    const openSettings = settingsUrl && !READ_ONLY ? () => setSettingsOpen(true) : undefined;
 
     const pickDocumentation = (id: string) => {
         setDocumentationId(id);
@@ -515,12 +526,15 @@ export default function CompanionContainer() {
         loadFailed: !!siteError,
     };
 
-    const panel = !documentationId ? (
+    const panel = settingsOpen && settingsUrl ? (
+        <SettingsPanel fill url={settingsUrl} onClose={closeSettings} orientation={orientation} />
+    ) : !documentationId ? (
         <DocumentationPicker
             fill
             choice={choice}
             loading={siteLoading}
             onMinimize={() => setMinimized(true)}
+            onOpenSettings={openSettings}
             orientation={orientation}
         />
     ) : (
@@ -552,6 +566,7 @@ export default function CompanionContainer() {
             orientation={orientation}
             onOrientationChange={setOrientation}
             choice={READ_ONLY ? undefined : choice}
+            onOpenSettings={openSettings}
         />
     );
 

@@ -148,7 +148,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg.type === RUNTIME_REQUEST.setApiHost) {
         // Every API call is pinned to this host, so only the extension's own pages may set it.
         if (sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL(""))) {
-            sendResponse({ ok: false, error: "Only the extension's options page can set the API host" });
+            sendResponse({ ok: false, error: "Only the extension's settings page can set the API host" });
             return false;
         }
         let host;

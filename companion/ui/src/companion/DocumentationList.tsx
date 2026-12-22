@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DocumentationChoice, SiteDocumentation } from '@/companion/types';
+import { DocumentationChoice } from '@/companion/types';
 import { CheckIcon } from '@/companion/icons';
 
 /**
@@ -10,8 +10,8 @@ export default function DocumentationList({ documentations, currentId, onPick, s
     const [query, setQuery] = useState('');
     const matching = documentations.filter((d) => d.title.toLowerCase().includes(query.trim().toLowerCase()));
     const groups = [
-        { label: 'On this page', docs: matching.filter((d) => d.notesHere > 0) },
-        { label: `Elsewhere on ${site}`, docs: matching.filter((d) => d.notesHere === 0) },
+        { label: 'Notes on this page', docs: matching.filter((d) => d.notesHere > 0) },
+        { label: `Notes on other ${site} pages`, docs: matching.filter((d) => d.notesHere === 0) },
     ].filter((g) => g.docs.length > 0);
 
     const failedText = <p className="px-2 py-3 text-[13px] text-dio-danger">Couldn't load this site's documentations.</p>;
@@ -58,7 +58,9 @@ export default function DocumentationList({ documentations, currentId, onPick, s
                         >
                             <span className="min-w-0 flex-1">
                                 <span className="block text-[13.5px] font-semibold leading-[1.3] text-dio-primary">{doc.title}</span>
-                                <span className="mt-0.5 block text-[12px] text-dio-secondary">{describe(doc)}</span>
+                                {doc.projectTitle && (
+                                    <span className="mt-0.5 block text-[12px] text-dio-secondary">{doc.projectTitle}</span>
+                                )}
                             </span>
                             {doc.id === currentId && <CheckIcon size={16} className="flex-none text-dio-accent-ink" />}
                         </button>
@@ -67,11 +69,4 @@ export default function DocumentationList({ documentations, currentId, onPick, s
             ))}
         </div>
     );
-}
-
-/** "DVP · 4 of 7 notes here", or "DVP · 9 notes" when none are on this page. */
-function describe(doc: SiteDocumentation): string {
-    const plural = doc.noteCount === 1 ? 'note' : 'notes';
-    const count = doc.notesHere > 0 ? `${doc.notesHere} of ${doc.noteCount} ${plural} here` : `${doc.noteCount} ${plural}`;
-    return doc.projectTitle ? `${doc.projectTitle} · ${count}` : count;
 }
