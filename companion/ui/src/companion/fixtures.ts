@@ -35,6 +35,7 @@ export const sampleNotes: Note[] = [
         selector: '#build-4210 .status',
         url: 'halyard.app/deployments',
         title: 'Check it is healthy',
+        source: { file: '/repo/src/builds/BuildStatus.tsx', line: 42 },
         body: 'Wait until the status reads **Passed**. A build still *Building* cannot be promoted.\n\n- Green — healthy\n- Amber — in progress\n- Red — failed',
     },
     {

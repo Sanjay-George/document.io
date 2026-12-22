@@ -1,4 +1,5 @@
 import { AnchorMeta } from '@/utils/anchor';
+import { SourceRef } from '@/models/annotations';
 
 /**
  * Types for the document.io in-context annotation companion.
@@ -37,6 +38,8 @@ export interface Note {
     title: string;
     /** Markdown body. */
     body: string;
+    /** Code behind the note; shown as a link that opens the editor. */
+    source?: SourceRef;
     /** False when the note belongs to a different page than the one shown. */
     onPage?: boolean;
     /** True when the anchored element can no longer be found (stale). */

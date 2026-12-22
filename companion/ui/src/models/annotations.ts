@@ -1,5 +1,11 @@
 import { AnchorMeta } from '@/utils/anchor';
 
+/** Where the code behind a note lives; written by the harness. */
+export interface SourceRef {
+    file: string;
+    line?: number;
+}
+
 export interface Annotation {
     id?: string;
     /** Short heading shown on cards/popovers. Optional for legacy notes — the
@@ -10,6 +16,7 @@ export interface Annotation {
     /** Resilient anchor descriptor (selector + identity signals). Optional —
      *  legacy notes only have `target`, which stays the source of truth. */
     anchor?: AnchorMeta;
+    source?: SourceRef;
     /** Page the note was captured on (origin-independent path, plus the host's
      *  own query params — matching still compares paths). */
     url: string;

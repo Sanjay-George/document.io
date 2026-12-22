@@ -29,6 +29,7 @@ export function toNote(annotation: Annotation, n: number, flags: NoteFlags = {})
         url: annotation.url,
         title: annotation.title || 'No title',
         body: annotation.value,
+        source: annotation.source,
         onPage: flags.onPage,
         broken: flags.broken,
     };

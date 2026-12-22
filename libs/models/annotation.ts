@@ -23,12 +23,19 @@ export interface AncestorRef {
     testid?: string;
 }
 
+/** Where the code behind a note lives (absolute path for now). */
+export interface SourceRef {
+    file: string;
+    line?: number;
+}
+
 export interface Annotation {
     id: string;
     title?: string;
     value: string;
     target: string;
     anchor?: AnchorMeta;
+    source?: SourceRef;
     url: string;
     urlPattern?: string;
     documentationId: string;

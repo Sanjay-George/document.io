@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+// document.io MCP server: a thin stdio client over the local REST API.
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { z } from "zod";
+
+const API = process.env.DOCIO_API ?? "http://localhost:5001";
+
+/** Call the REST API and parse its JSON reply; throws on a non-2xx status. */
+async function api(method, path, body) {
+    const res = await fetch(API + path, {
+        method,
+        headers: body ? { "Content-Type": "application/json" } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) throw new Error(`${method} ${path} failed: ${res.status}`);
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
+}
+
+const reply = (value) => ({ content: [{ type: "text", text: JSON.stringify(value, null, 2) }] });
+
+const idOf = (doc) => doc.id ?? doc._id;
+
+/** Find the project titled after the repo, creating it the first time. */
+async function projectFor(repo) {
+    const existing = (await api("GET", "/projects")).find((p) => p.title === repo);
+    if (existing) return idOf(existing);
+    return api("POST", "/projects", { title: repo, description: `Tours of ${repo}`, status: "Active" });
+}
+
+/** Selector the companion starts from; its resolver recovers from the description when this misses. */
+function targetFor(element) {
+    if (!element) return "body";
+    if (element.selector) return element.selector;
+    if (element.id) return `#${element.id}`;
+    return element.tag;
+}
+
+const server = new McpServer({ name: "docio", version: "0.1.0" });
+
+server.registerTool("create_tour", {
+    description: "Create an empty tour (a documentation) for the running app. Returns its id and the link that opens it with the companion.",
+    inputSchema: {
+        repo: z.string().describe("Name of the code repo; the tour goes in the project with this name."),
+        title: z.string().describe("Tour title, e.g. 'How checkout submits an order'."),
+        appUrl: z.string().url().describe("URL of the running app's first page in the tour, e.g. http://localhost:8080/orders."),
+    },
+}, async ({ repo, title, appUrl }) => {
+    const projectId = await projectFor(repo);
+    const documentationId = await api("POST", "/documentations", { title, url: appUrl, projectId });
+    const sep = appUrl.includes("?") ? "&" : "?";
+    return reply({ documentationId, openUrl: `${appUrl}${sep}documentation-id=${documentationId}` });
+});
+
+server.registerTool("create_note", {
+    description: "Append a note to a tour. Notes are numbered in the order they are created. Omit `element` for a note about the whole page.",
+    inputSchema: {
+        documentationId: z.string(),
+        page: z.string().describe("Path of the page the note sits on, e.g. /orders/new. Path only, no origin."),
+        title: z.string(),
+        body: z.string().describe("Markdown."),
+        element: z.object({
+            selector: z.string().optional().describe("Only when the code gives a stable one (id, test id, name)."),
+            tag: z.string().describe("Rendered tag, lowercase, e.g. button."),
+            id: z.string().optional(),
+            text: z.string().optional().describe("Visible text as rendered, e.g. 'Place order'."),
+            ariaLabel: z.string().optional(),
+            role: z.string().optional().describe("Explicit role attribute only."),
+            attributes: z.record(z.string(), z.string()).optional().describe("Stable attributes, e.g. { \"data-testid\": \"submit\", \"name\": \"email\" }."),
+        }).optional(),
+        source: z.object({
+            file: z.string().describe("Absolute path of the source file."),
+            line: z.number().int().optional(),
+        }).optional(),
+    },
+}, async ({ documentationId, page, title, body, element, source }) => {
+    const notes = await api("GET", `/documentations/${documentationId}/annotations`);
+    const index = notes.reduce((max, n) => Math.max(max, n.index ?? -1), -1) + 1;
+    const target = targetFor(element);
+    const id = await api("POST", "/annotations", {
+        documentationId,
+        url: page,
+        title,
+        value: body,
+        type: element ? "component" : "page",
+        target,
+        anchor: element ? { ...element, selector: target } : undefined,
+        source,
+        index,
+    });
+    return reply({ id, step: index + 1 });
+});
+
+server.registerTool("list_notes", {
+    description: "List a tour's notes in step order (id, step, page, title).",
+    inputSchema: { documentationId: z.string() },
+}, async ({ documentationId }) => {
+    const notes = await api("GET", `/documentations/${documentationId}/annotations`);
+    return reply(notes
+        .sort((a, b) => a.index - b.index)
+        .map((n, i) => ({ id: n.id, step: i + 1, page: n.url, title: n.title })));
+});
+
+server.registerTool("get_note", {
+    description: "Read one note in full.",
+    inputSchema: { id: z.string() },
+}, async ({ id }) => reply(await api("GET", `/annotations/${id}`)));
+
+await server.connect(new StdioServerTransport());
