@@ -31,7 +31,6 @@ async function projectFor(repo) {
 
 /** Selector the companion starts from; its resolver recovers from the description when this misses. */
 function targetFor(element) {
-    if (!element) return "body";
     if (element.selector) return element.selector;
     if (element.id) return `#${element.id}`;
     return element.tag;
@@ -49,15 +48,17 @@ server.registerTool("create_tour", {
 }, async ({ repo, title, appUrl }) => {
     const projectId = await projectFor(repo);
     const documentationId = await api("POST", "/documentations", { title, url: appUrl, projectId });
-    const sep = appUrl.includes("?") ? "&" : "?";
-    return reply({ documentationId, openUrl: `${appUrl}${sep}documentation-id=${documentationId}` });
+    // Set via URL so the param lands before a hash route, where the extension reads it.
+    const openUrl = new URL(appUrl);
+    openUrl.searchParams.set("documentation-id", documentationId);
+    return reply({ documentationId, openUrl: openUrl.href });
 });
 
 server.registerTool("create_note", {
-    description: "Append a note to a tour. Notes are numbered in the order they are created. Omit `element` for a note about the whole page.",
+    description: "Append a note to a tour, pinned on one element. Notes are numbered in the order they are created.",
     inputSchema: {
         documentationId: z.string(),
-        page: z.string().describe("Path of the page the note sits on, e.g. /orders/new. Path only, no origin."),
+        page: z.string().describe("Path of the page as in the browser, no origin or query, including a hash route if the app uses one (/#/orders). Use * for a segment that varies, e.g. /#/scenarios/*/plan."),
         title: z.string(),
         body: z.string().describe("Markdown."),
         element: z.object({
@@ -68,7 +69,7 @@ server.registerTool("create_note", {
             ariaLabel: z.string().optional(),
             role: z.string().optional().describe("Explicit role attribute only."),
             attributes: z.record(z.string(), z.string()).optional().describe("Stable attributes, e.g. { \"data-testid\": \"submit\", \"name\": \"email\" }."),
-        }).optional(),
+        }),
         source: z.object({
             file: z.string().describe("Absolute path of the source file."),
             line: z.number().int().optional(),
@@ -81,11 +82,12 @@ server.registerTool("create_note", {
     const id = await api("POST", "/annotations", {
         documentationId,
         url: page,
+        urlPattern: page.includes("*") ? page : undefined,
         title,
         value: body,
-        type: element ? "component" : "page",
+        type: "component",
         target,
-        anchor: element ? { ...element, selector: target } : undefined,
+        anchor: { ...element, selector: target },
         source,
         index,
     });

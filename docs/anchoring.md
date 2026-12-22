@@ -160,7 +160,7 @@ flowchart LR
   | `/**` | every page — for a note on a global component |
   | `/*?tab=repositories` | any top-level page, but only on that tab |
 
-- **Query params are opt-in.** Paths alone decide identity ([`toRelativeUrl`](../companion/helpers.ts)), so `?documentation-id=…` and `#hash` never split one page into several. A param constrains matching only when a pattern names it explicitly, and params the pattern doesn't name are ignored — `?tab=repositories&q=x` still matches `?tab=repositories`.
+- **Query params are opt-in.** Paths alone decide identity ([`toRelativeUrl`](../companion/helpers.ts)), so `?documentation-id=…` and `#anchor` never split one page into several. Hash routes (`/#/orders`) do count as the path; notes stored without one match every route of their page. A param constrains matching only when a pattern names it explicitly, and params the pattern doesn't name are ignored — `?tab=repositories&q=x` still matches `?tab=repositories`.
 - **This split caused the SPA leftover-pins bug.** On soft navigation the URL gate wasn't firing, so stale notes stayed "on page" and the resilient resolver re-anchored them onto lookalikes on the new page. The fix restored the URL gate; anchoring itself was working as designed. Do **not** try to make `resolveAnchoredElement` page-aware — keep the "where" and the "whether" separate.
 
 ---

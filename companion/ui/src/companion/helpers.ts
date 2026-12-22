@@ -29,27 +29,37 @@ function lastSelectorTag(selector: string): string {
 
 /**
  * Reduce any URL (absolute or already-relative) to its origin-independent
- * identity: the pathname only. Absolute URLs have their origin stripped;
- * relative URLs resolve against `base` (defaults to the current page).
+ * identity: the pathname, plus the hash route on hash-routed apps (`/#/orders`).
+ * Absolute URLs have their origin stripped; relative URLs resolve against `base`
+ * (defaults to the current page).
  *
- * Both the query string and the hash are intentionally dropped
+ * The query string and plain `#anchor` hashes are intentionally dropped.
  */
 export function toRelativeUrl(url: string, base?: string): string {
     const resolvedBase = base ?? (typeof window !== 'undefined' ? window.location.href : undefined);
     try {
         const parsed = new URL(url, resolvedBase);
-        return parsed.pathname;
+        return parsed.pathname + hashRoute(parsed.hash);
     } catch {
         return url; // unparseable — compare as-is
     }
 }
 
+/** `#/orders?x=1` → `#/orders`; the root route `#/` and plain anchors → ''. */
+function hashRoute(hash: string): string {
+    if (!hash.startsWith('#/')) return '';
+    const route = hash.split('?')[0];
+    return route === '#/' ? '' : route;
+}
+
+const HASH_ROUTE = '#/';
+
 /** Query params the companion injects into host URLs — never part of page identity. */
 export const COMPANION_PARAMS = ['documentation-id', 'api-host'];
 
 /**
- * The current page as stored on a new note: path plus the host's own query
- * params. The query is kept only so the scope editor can offer them as opt-in
+ * The current page as stored on a new note: path, the host's own query
+ * params, and the hash route if any. The query is kept only so the scope editor can offer them as opt-in
  * chips — matching still compares paths (see `pageMatches`), so this does not
  * narrow where a note appears.
  */
@@ -57,7 +67,8 @@ export function capturePageUrl(href: string = window.location.href): string {
     try {
         const parsed = new URL(href);
         COMPANION_PARAMS.forEach((p) => parsed.searchParams.delete(p));
-        return parsed.pathname + (parsed.searchParams.toString() ? `?${parsed.searchParams}` : '');
+        const query = parsed.searchParams.toString() ? `?${parsed.searchParams}` : '';
+        return parsed.pathname + query + hashRoute(parsed.hash);
     } catch {
         return href;
     }
@@ -112,7 +123,9 @@ function splitPattern(pattern: string): { path: string; params: URLSearchParams 
  * ignored, so `?tab=repositories&q=x` still matches.
  */
 export function pageMatches(here: string, url: string, urlPattern?: string): boolean {
-    const herePath = toRelativeUrl(here);
+    // Notes saved before hash routes counted (no `#/` stored) still match on path alone.
+    const noteHasRoute = (urlPattern?.trim() || url).includes(HASH_ROUTE);
+    const herePath = noteHasRoute ? toRelativeUrl(here) : toRelativeUrl(here).split(HASH_ROUTE)[0];
     if (!urlPattern || !urlPattern.trim()) return toRelativeUrl(url) === herePath;
 
     const { path, params } = splitPattern(urlPattern.trim());
