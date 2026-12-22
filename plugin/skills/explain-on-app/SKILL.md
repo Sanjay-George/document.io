@@ -13,6 +13,7 @@ Turn a piece of code into a numbered tour on the live app: each step is a note p
 2. **Ask for the app URL** of the page where the flow starts, e.g. `http://localhost:8080/orders` or `http://localhost:8080/#/orders`. Ask every time; never guess it.
 3. **Trace the flow** from that code to what the user sees: the pages it touches and, on each, the elements that trigger it or show its result. Follow the code (routes, templates, handlers, API calls, queries); don't assume a framework.
 4. **Plan 3–10 steps** in the order a user meets them, **at most 3 per page**. Fold smaller points into a nearby step's body.
+   - **Walk the user between pages.** Whenever the flow moves to another page, the last step on the current page is a navigation step, pinned on the link, button or menu item that leads there. Title it `Go to <page name>`; in the body, say what to click and what the next page shows. This includes the start: if the flow begins deeper than the app URL, the first steps lead the user there. Navigation steps count toward the 3 per page.
 5. **Create the tour** with `create_tour` (`repo` = the repo folder's name).
 6. **Add each step** with `create_note`, in order:
    - `page`: the path as it appears in the browser, without origin or query, including a hash route (`/#/orders`). Write `*` for a segment that varies, such as an id (`/#/scenarios/*/plan`), never `:id`.
