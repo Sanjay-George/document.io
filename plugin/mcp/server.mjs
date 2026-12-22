@@ -58,7 +58,7 @@ server.registerTool("create_note", {
     description: "Append a note to a tour, pinned on one element. Notes are numbered in the order they are created.",
     inputSchema: {
         documentationId: z.string(),
-        page: z.string().describe("Path of the page as in the browser, no origin or query, including a hash route if the app uses one (/#/orders). Use * for a segment that varies, e.g. /#/scenarios/*/plan."),
+        page: z.string().describe("Path of the page as in the browser, no origin or query, including a hash route if the app uses one (/#/orders; its root is /#/). Use * for a segment that varies, e.g. /#/scenarios/*/plan."),
         title: z.string(),
         body: z.string().describe("Markdown."),
         element: z.object({
