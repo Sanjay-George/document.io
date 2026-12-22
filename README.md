@@ -19,14 +19,16 @@ Requires **Node.js 24+** and **Docker** (running).
    ```bash
    git clone https://github.com/Sanjay-George/document.io.git
    cd document.io
+   make setup      # Windows: npm run setup
    make dev        # Windows: npm run dev
    ```
 
-2. **Install the companion** (Chrome or Edge), in a second terminal:
+   `make setup` creates the `.env` files and installs dependencies in every package. Rerun it whenever dependencies change.
+
+2. **Build the companion** (Chrome or Edge), in a second terminal:
 
    ```bash
    cd companion
-   npm install && npm --prefix ui install
    npm run build
    ```
 

@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ui = path.join(root, "ui");
 const isWindows = process.platform === "win32";
+const NPM_DIRS = [".", "ui", "companion", "companion/ui", "plugin"];
 
 const run = (cmd, args, cwd = root) =>
     spawnSync(cmd, args, { cwd, stdio: "inherit", shell: isWindows }).status === 0;
@@ -25,10 +26,13 @@ function ensureEnvFile(dir) {
     console.log(`• Created ${path.relative(root, env) || ".env"} from .env.example`);
 }
 
-function ensureDependencies(dir) {
-    if (existsSync(path.join(dir, "node_modules"))) return;
+function installDependencies(dir) {
     console.log(`• Installing dependencies in ./${path.relative(root, dir)}`);
     if (!run("npm", ["install"], dir)) fail(`npm install failed in ./${path.relative(root, dir)}`);
+}
+
+function ensureDependencies(dir) {
+    if (!existsSync(path.join(dir, "node_modules"))) installDependencies(dir);
 }
 
 function startDatabase() {
@@ -82,9 +86,12 @@ function shutdown(code = 0) {
 
 ensureEnvFile(root);
 ensureEnvFile(ui);
+if (process.argv.includes("--setup-only")) {
+    for (const dir of NPM_DIRS) installDependencies(path.join(root, dir));
+    process.exit(0);
+}
 ensureDependencies(root);
 ensureDependencies(ui);
-if (process.argv.includes("--setup-only")) process.exit(0);
 
 startDatabase();
 process.on("SIGINT", () => shutdown(0));

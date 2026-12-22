@@ -1,6 +1,6 @@
 # Configuration
 
-`make dev` creates `.env` and `ui/.env` from their `.env.example` files on first run. Edit those files to change the defaults.
+`make setup` (Windows: `npm run setup`) and `make dev` create `.env` and `ui/.env` from their `.env.example` files if they don't exist yet. Edit those files to change the defaults.
 
 ## Ports
 
