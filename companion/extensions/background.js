@@ -49,7 +49,8 @@ function handleUrl(details) {
     }
 }
 
-// Listen to navigations
+// Listen to navigations. onBeforeNavigate sees the URL before a redirect drops its query.
+chrome.webNavigation.onBeforeNavigate.addListener(handleUrl);
 chrome.webNavigation.onCommitted.addListener(handleUrl);
 chrome.webNavigation.onHistoryStateUpdated.addListener(handleUrl);
 
