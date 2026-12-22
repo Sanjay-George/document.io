@@ -7,20 +7,23 @@ const meta = {
     title: 'Companion/Components/DocumentationPicker',
     component: DocumentationPicker,
     parameters: { layout: 'fullscreen' },
-    args: { documentations: sampleDocumentations, site: 'halyard.app', onPick: () => {}, onMinimize: () => {} },
+    args: {
+        choice: { documentations: sampleDocumentations, site: 'halyard.app', onPick: () => {}, loadFailed: false },
+        onMinimize: () => {},
+    },
     decorators: [(Story) => <div className="flex h-[640px] justify-end bg-dio-subtle-2">{Story()}</div>],
 } satisfies Meta<typeof DocumentationPicker>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Opened from the toolbar with nothing chosen yet. Picking echoes the choice below the list. */
+/** Opened from the toolbar with nothing chosen yet. Picking echoes the choice below the list; flip `loadFailed` for the error. */
 export const Default: Story = {
     render: function Harness(args) {
         const [picked, setPicked] = useState<string | null>(null);
         return (
             <div className="flex flex-col">
-                <DocumentationPicker {...args} onPick={setPicked} />
+                <DocumentationPicker {...args} choice={{ ...args.choice, onPick: setPicked }} />
                 <div className="bg-white px-4 py-2 font-dio-mono text-[11px] text-dio-secondary">picked: {picked ?? '—'}</div>
             </div>
         );

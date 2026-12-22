@@ -14,7 +14,7 @@ import {
     updateAnnotations,
     useAnnotations,
 } from '@/data_access/annotations';
-import { NoteFlags, draftFromAnnotation, draftToAnnotationInput, toNotes, countDocumentationNotes } from '@/companion/adapter';
+import { NoteFlags, draftFromAnnotation, draftToAnnotationInput, toNotes, countDocumentationNotes, includeDocumentation } from '@/companion/adapter';
 import CompanionPanel from '@/companion/CompanionPanel';
 import DocumentationPicker from '@/companion/DocumentationPicker';
 import MinimizedPill from '@/companion/MinimizedPill';
@@ -113,9 +113,9 @@ export default function CompanionContainer() {
 
     const title = documentation?.title || 'Notes';
 
-    const { data: siteData, isLoading: siteLoading } = useSiteDocumentations(!READ_ONLY);
-    const site = window.location.host;
-    const documentations = countDocumentationNotes(siteData ?? [], window.location.href);
+    const { data: siteData, isLoading: siteLoading, error: siteError } = useSiteDocumentations(!READ_ONLY);
+    const here = window.location.href;
+    const current = documentationId ? countDocumentationNotes([{ id: documentationId, title, notes: annotations }], here)[0] : null;
 
     const pickDocumentation = (id: string) => {
         setDocumentationId(id);
@@ -507,14 +507,20 @@ export default function CompanionContainer() {
 
     if (READ_ONLY && !documentationId) return null;
 
+    const choice = {
+        documentations: includeDocumentation(countDocumentationNotes(siteData ?? [], here), current),
+        currentId: documentationId,
+        onPick: pickDocumentation,
+        site: window.location.host,
+        loadFailed: !!siteError,
+    };
+
     const panel = !documentationId ? (
         <DocumentationPicker
             fill
-            documentations={documentations}
+            choice={choice}
             loading={siteLoading}
-            onPick={pickDocumentation}
             onMinimize={() => setMinimized(true)}
-            site={site}
             orientation={orientation}
         />
     ) : (
@@ -545,10 +551,7 @@ export default function CompanionContainer() {
             onCancelReanchor={cancelReanchor}
             orientation={orientation}
             onOrientationChange={setOrientation}
-            documentations={READ_ONLY ? undefined : documentations}
-            currentDocumentationId={documentationId}
-            onPickDocumentation={pickDocumentation}
-            site={site}
+            choice={READ_ONLY ? undefined : choice}
         />
     );
 

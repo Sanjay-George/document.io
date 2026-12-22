@@ -1,21 +1,12 @@
 import { useState } from 'react';
-import { SiteDocumentation } from '@/companion/types';
+import { DocumentationChoice, SiteDocumentation } from '@/companion/types';
 import { CheckIcon } from '@/companion/icons';
-
-type Props = {
-    documentations: SiteDocumentation[];
-    /** The documentation shown now; marked with a check. */
-    currentId?: string | null;
-    onPick: (id: string) => void;
-    /** Site shown in the second group's label, e.g. 127.0.0.1:8000. */
-    site: string;
-};
 
 /**
  * Documentations on this site, with a search box: those with notes on this page
  * first, then the rest. Shared by the "choose first" screen and the title switcher.
  */
-export default function DocumentationList({ documentations, currentId, onPick, site }: Props) {
+export default function DocumentationList({ documentations, currentId, onPick, site, loadFailed = false }: DocumentationChoice) {
     const [query, setQuery] = useState('');
     const matching = documentations.filter((d) => d.title.toLowerCase().includes(query.trim().toLowerCase()));
     const groups = [
@@ -23,8 +14,12 @@ export default function DocumentationList({ documentations, currentId, onPick, s
         { label: `Elsewhere on ${site}`, docs: matching.filter((d) => d.notesHere === 0) },
     ].filter((g) => g.docs.length > 0);
 
+    const failedText = <p className="px-2 py-3 text-[13px] text-dio-danger">Couldn't load this site's documentations.</p>;
+
     if (documentations.length === 0) {
-        return (
+        return loadFailed ? (
+            failedText
+        ) : (
             <p className="px-2 py-6 text-center text-[13px] leading-[1.5] text-dio-secondary">
                 No documentation on this site yet. Create one in the Hub.
             </p>
@@ -33,6 +28,7 @@ export default function DocumentationList({ documentations, currentId, onPick, s
 
     return (
         <div className="flex flex-col">
+            {loadFailed && failedText}
             <label className="flex items-center gap-2 rounded-dio-control border border-dio-border-field bg-dio-subtle-2 px-[11px] py-[9px]">
                 <span className="sr-only">Find documentation</span>
                 <input

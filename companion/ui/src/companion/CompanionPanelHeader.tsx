@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Mode, SiteDocumentation, Tab } from '@/companion/types';
+import { DocumentationChoice, Mode, Tab } from '@/companion/types';
 import { PanelOrientation } from '@/models/panelOrientation';
 import BrandGlyph from '@/companion/BrandGlyph';
 import SegmentedControl from '@/companion/SegmentedControl';
@@ -21,12 +21,8 @@ type Props = {
     /** Current dock orientation; omit to hide the orientation toggle. */
     orientation?: PanelOrientation;
     onOrientationChange?: (orientation: PanelOrientation) => void;
-    /** Documentations on this site; with onPickDocumentation, the title opens a switcher. */
-    documentations?: SiteDocumentation[];
-    currentDocumentationId?: string | null;
-    onPickDocumentation?: (id: string) => void;
-    /** Site shown in the switcher, e.g. 127.0.0.1:8000. */
-    site?: string;
+    /** Lets the title switch documentation; omit for a plain title. */
+    choice?: DocumentationChoice;
 };
 
 /**
@@ -44,13 +40,10 @@ export default function CompanionPanelHeader({
     readOnly = false,
     orientation,
     onOrientationChange,
-    documentations,
-    currentDocumentationId,
-    onPickDocumentation,
-    site = '',
+    choice,
 }: Props) {
     const [switching, setSwitching] = useState(false);
-    const canSwitch = !readOnly && !!documentations && !!onPickDocumentation;
+    const canSwitch = !readOnly && !!choice;
     const titleClass = 'text-[16.5px] font-semibold leading-[1.25] tracking-[-.01em] text-dio-primary';
 
     const iconBtn =
@@ -139,12 +132,10 @@ export default function CompanionPanelHeader({
                     />
                     <div className="absolute inset-x-3 top-full z-20 -mt-1.5 max-h-[420px] overflow-y-auto rounded-dio-container border border-dio-border-panel bg-white p-2.5 shadow-dio-popover">
                         <DocumentationList
-                            documentations={documentations!}
-                            currentId={currentDocumentationId}
-                            site={site}
+                            {...choice!}
                             onPick={(id) => {
                                 setSwitching(false);
-                                onPickDocumentation!(id);
+                                choice!.onPick(id);
                             }}
                         />
                     </div>

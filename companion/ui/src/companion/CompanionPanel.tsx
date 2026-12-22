@@ -1,4 +1,4 @@
-import { Mode, Note, SiteDocumentation, Tab } from '@/companion/types';
+import { DocumentationChoice, Mode, Note, Tab } from '@/companion/types';
 import { PanelOrientation } from '@/models/panelOrientation';
 import CompanionPanelHeader from '@/companion/CompanionPanelHeader';
 import AnnotationBanner from '@/companion/AnnotationBanner';
@@ -46,11 +46,8 @@ type Props = {
      * owns the actual dimensions. Storybook leaves this unset for the fixed size.
      */
     fill?: boolean;
-    /** Documentations on this site; with onPickDocumentation, the title opens a switcher. */
-    documentations?: SiteDocumentation[];
-    currentDocumentationId?: string | null;
-    onPickDocumentation?: (id: string) => void;
-    site?: string;
+    /** Lets the title switch documentation; omit for a plain title. */
+    choice?: DocumentationChoice;
 };
 
 /**
@@ -84,10 +81,7 @@ export default function CompanionPanel({
     orientation = PanelOrientation.VERTICAL,
     onOrientationChange,
     fill = false,
-    documentations,
-    currentDocumentationId,
-    onPickDocumentation,
-    site,
+    choice,
 }: Props) {
     const horizontal = orientation === PanelOrientation.HORIZONTAL;
     const container = horizontal
@@ -109,10 +103,7 @@ export default function CompanionPanel({
                 readOnly={readOnly}
                 orientation={onOrientationChange ? orientation : undefined}
                 onOrientationChange={onOrientationChange}
-                documentations={documentations}
-                currentDocumentationId={currentDocumentationId}
-                onPickDocumentation={onPickDocumentation}
-                site={site}
+                choice={choice}
             />
 
             {/* @container drives the responsive grid below: a single column when

@@ -28,6 +28,11 @@ export function countDocumentationNotes(data: SiteDocumentationData[], here: str
     }));
 }
 
+/** Put `current` first when the site's list left it out (failed load, or saved for another host). */
+export function includeDocumentation(list: SiteDocumentation[], current: SiteDocumentation | null): SiteDocumentation[] {
+    return !current || list.some((d) => d.id === current.id) ? list : [current, ...list];
+}
+
 /** Runtime state the container resolves per annotation against the live page. */
 export type NoteFlags = { onPage?: boolean; broken?: boolean };
 

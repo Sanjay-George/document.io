@@ -55,6 +55,17 @@ export interface SiteDocumentation {
     notesHere: number;
 }
 
+/** What the panel needs to list this site's documentations and switch between them. */
+export interface DocumentationChoice {
+    documentations: SiteDocumentation[];
+    /** The documentation shown now, if any. */
+    currentId?: string | null;
+    onPick: (id: string) => void;
+    /** Shown in the list's labels, e.g. 127.0.0.1:8000. */
+    site: string;
+    loadFailed?: boolean;
+}
+
 /** The in-progress note being written in the composer. */
 export interface Draft {
     type: NoteType;

@@ -1,16 +1,14 @@
-import { SiteDocumentation } from '@/companion/types';
+import { DocumentationChoice } from '@/companion/types';
 import { PanelOrientation } from '@/models/panelOrientation';
 import BrandGlyph from '@/companion/BrandGlyph';
 import DocumentationList from '@/companion/DocumentationList';
 import { MinimizeIcon } from '@/companion/icons';
 
 type Props = {
-    documentations: SiteDocumentation[];
+    choice: DocumentationChoice;
     /** Still fetching the list: show nothing rather than "no documentation". */
     loading?: boolean;
-    onPick: (id: string) => void;
     onMinimize: () => void;
-    site: string;
     orientation?: PanelOrientation;
     /** Fill the parent (resizable dock) instead of the fixed 376px width. */
     fill?: boolean;
@@ -20,7 +18,7 @@ type Props = {
  * The panel when the companion was opened from the toolbar and no documentation
  * is chosen yet: asks which notes to show on this site.
  */
-export default function DocumentationPicker({ documentations, loading = false, onPick, onMinimize, site, orientation, fill = false }: Props) {
+export default function DocumentationPicker({ choice, loading = false, onMinimize, orientation, fill = false }: Props) {
     const horizontal = orientation === PanelOrientation.HORIZONTAL;
     const container = horizontal
         ? `${fill ? 'h-full w-full' : 'h-[340px] w-full'} border-t shadow-dio-panel-h`
@@ -37,7 +35,7 @@ export default function DocumentationPicker({ documentations, loading = false, o
                     <h1 className="m-0 text-[16.5px] font-semibold leading-[1.25] tracking-[-.01em] text-dio-primary">
                         Which notes do you want to see?
                     </h1>
-                    <div className="mt-[5px] text-[12px] text-dio-secondary">{site}</div>
+                    <div className="mt-[5px] text-[12px] text-dio-secondary">{choice.site}</div>
                 </div>
                 <button
                     type="button"
@@ -50,7 +48,7 @@ export default function DocumentationPicker({ documentations, loading = false, o
                 </button>
             </div>
             <div className="flex-1 overflow-y-auto px-[14px] pb-[18px]">
-                {!loading && <DocumentationList documentations={documentations} onPick={onPick} site={site} />}
+                {!loading && <DocumentationList {...choice} />}
             </div>
         </aside>
     );

@@ -43,10 +43,7 @@ function Harness() {
             countAll={sampleNotes.length}
             orientation={orientation}
             onOrientationChange={setOrientation}
-            documentations={sampleDocumentations}
-            currentDocumentationId={docId}
-            onPickDocumentation={setDocId}
-            site="halyard.app"
+            choice={{ documentations: sampleDocumentations, currentId: docId, onPick: setDocId, site: 'halyard.app' }}
         />
     );
 }
