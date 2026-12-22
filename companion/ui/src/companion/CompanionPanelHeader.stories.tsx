@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import CompanionPanelHeader from '@/companion/CompanionPanelHeader';
 import { Mode, Tab } from '@/companion/types';
 import { PanelOrientation } from '@/models/panelOrientation';
-import { noteSetTitle, sampleNotes } from '@/companion/fixtures';
+import { noteSetTitle, sampleDocumentations, sampleNotes } from '@/companion/fixtures';
 
 const noop = () => {};
 
@@ -30,9 +30,11 @@ function Harness() {
     const [mode, setMode] = useState<Mode>('view');
     const [tab, setTab] = useState<Tab>('page');
     const [orientation, setOrientation] = useState<PanelOrientation>(PanelOrientation.VERTICAL);
+    const [docId, setDocId] = useState('d1');
+    const title = sampleDocumentations.find((d) => d.id === docId)?.title ?? noteSetTitle;
     return (
         <CompanionPanelHeader
-            title={noteSetTitle}
+            title={title}
             mode={mode}
             onModeChange={setMode}
             onMinimize={noop}
@@ -41,11 +43,15 @@ function Harness() {
             countAll={sampleNotes.length}
             orientation={orientation}
             onOrientationChange={setOrientation}
+            documentations={sampleDocumentations}
+            currentDocumentationId={docId}
+            onPickDocumentation={setDocId}
+            site="halyard.app"
         />
     );
 }
 
-/** Read mode shows the scope tabs; switching to Annotate hides them. */
+/** Read mode shows the scope tabs; switching to Annotate hides them. Click the title to switch documentation. */
 export const Default: Story = { render: () => <Harness /> };
 
 /** Read-only export view — mode toggle and scope tabs are hidden. */

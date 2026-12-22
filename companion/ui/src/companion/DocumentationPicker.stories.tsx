@@ -1,0 +1,28 @@
+import { useState } from 'react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import DocumentationPicker from '@/companion/DocumentationPicker';
+import { sampleDocumentations } from '@/companion/fixtures';
+
+const meta = {
+    title: 'Companion/Components/DocumentationPicker',
+    component: DocumentationPicker,
+    parameters: { layout: 'fullscreen' },
+    args: { documentations: sampleDocumentations, site: 'halyard.app', onPick: () => {}, onMinimize: () => {} },
+    decorators: [(Story) => <div className="flex h-[640px] justify-end bg-dio-subtle-2">{Story()}</div>],
+} satisfies Meta<typeof DocumentationPicker>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Opened from the toolbar with nothing chosen yet. Picking echoes the choice below the list. */
+export const Default: Story = {
+    render: function Harness(args) {
+        const [picked, setPicked] = useState<string | null>(null);
+        return (
+            <div className="flex flex-col">
+                <DocumentationPicker {...args} onPick={setPicked} />
+                <div className="bg-white px-4 py-2 font-dio-mono text-[11px] text-dio-secondary">picked: {picked ?? '—'}</div>
+            </div>
+        );
+    },
+};

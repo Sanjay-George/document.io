@@ -14,6 +14,36 @@ const router = express.Router();
 
 
 /**
+ * Lists the documentations on a site, for the companion's picker
+ * @param {string} req.query.site - The site's origin, e.g. http://localhost:8080
+ * @returns {{id, title, projectTitle, notes: {url, urlPattern}[]}[]} Each with where its notes are
+ */
+router.get("/", async (req, res) => {
+    try {
+        const site = typeof req.query.site === "string" ? req.query.site : "";
+        if (!site) return res.sendStatus(400);
+        const docs = await documentationDB.getBySite(site);
+        const listed = await Promise.all(docs.map(async (doc: any) => {
+            const [project, annotations] = await Promise.all([
+                projectDB.get(doc.projectId.toString()),
+                annotationDB.getAll(doc._id.toString()),
+            ]);
+            return {
+                id: doc._id.toString(),
+                title: doc.title,
+                projectTitle: project?.title,
+                notes: annotations.map(({ url, urlPattern }) => ({ url, urlPattern })),
+            };
+        }));
+        res.send(JSON.stringify(listed));
+    }
+    catch (ex) {
+        console.error(ex);
+        res.sendStatus(500);
+    }
+});
+
+/**
  * Gets a documentation by ID
  * @param {string} req.params.id - The ID of the documentation to retrieve
  * @returns {Documentation} The documentation with the specified ID

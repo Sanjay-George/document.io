@@ -1,5 +1,7 @@
 import { Annotation } from '@/models/annotations';
-import { Draft, Note } from '@/companion/types';
+import { Draft, Note, SiteDocumentation } from '@/companion/types';
+import { SiteDocumentationData } from '@/data_access/documentations';
+import { pageMatches } from '@/companion/helpers';
 
 /**
  * Bridge between the persisted `Annotation` model (data_access / models) and the
@@ -14,6 +16,17 @@ import { Draft, Note } from '@/companion/types';
  * `n`, `onPage` and `broken` are presentation state resolved by the container
  * (list order + live-DOM matching), not stored on the annotation.
  */
+
+/** Count each documentation's notes, and those on the page at `here` (a full href). */
+export function countDocumentationNotes(data: SiteDocumentationData[], here: string): SiteDocumentation[] {
+    return data.map(({ id, title, projectTitle, notes }) => ({
+        id,
+        title,
+        projectTitle,
+        noteCount: notes.length,
+        notesHere: notes.filter((note) => pageMatches(here, note.url, note.urlPattern)).length,
+    }));
+}
 
 /** Runtime state the container resolves per annotation against the live page. */
 export type NoteFlags = { onPage?: boolean; broken?: boolean };

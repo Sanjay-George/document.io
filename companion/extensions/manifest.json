@@ -15,7 +15,7 @@
         "extension_pages": "script-src 'self'; object-src 'self'"
     },
     "action": {
-        "default_popup": "popup/popup.html"
+        "default_title": "Open document.io on this page"
     },
     "background": {
         "service_worker": "background.js",
@@ -47,5 +47,9 @@
                 "<all_urls>"
             ]
         }
-    ]
+    ],
+    "options_ui": {
+        "page": "options/options.html",
+        "open_in_tab": false
+    }
 }

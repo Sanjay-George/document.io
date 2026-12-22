@@ -29,6 +29,8 @@ const { annotation } = vi.hoisted(() => ({
 
 vi.mock('@/data_access/documentations', () => ({
     useDocumentation: () => ({ data: { title: 'Docs' }, isLoading: false, error: null }),
+    useSiteDocumentations: () => ({ data: [], isLoading: false }),
+    rememberDocumentation: vi.fn(),
 }));
 vi.mock('@/data_access/annotations', () => ({
     ALL_ANNOTATIONS_KEY: (id: string) => `/documentations/${id}/annotations`,

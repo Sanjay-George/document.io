@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isPrivateHost, assertAllowedAssetUrl, apiRequest, parseApiHost } from "./security.js";
+import { isPrivateHost, assertAllowedAssetUrl, buildApiRequest, parseApiHost } from "./security.js";
 
 test("isPrivateHost: loopback / localhost", () => {
     for (const h of ["localhost", "app.localhost", "127.0.0.1", "127.255.255.254", "0.0.0.0", "::1", "::"]) {
@@ -74,35 +74,35 @@ test("assertAllowedAssetUrl: rejects malformed URLs", () => {
 
 const API = "http://localhost:5001";
 
-test("apiRequest: allows the companion's calls, relative or absolute", () => {
-    assert.equal(apiRequest("/documentations/abc123", {}, API).url, `${API}/documentations/abc123`);
-    assert.equal(apiRequest(`${API}/documentations/abc123/annotations?target=h1`, {}, API).init.method, "GET");
-    assert.equal(apiRequest("/annotations/", { method: "post", body: "{}" }, API).init.method, "POST");
-    assert.equal(apiRequest("/annotations/", { method: "PUT", body: "[]" }, API).init.method, "PUT");
-    assert.equal(apiRequest("/annotations/abc123", { method: "DELETE" }, API).init.method, "DELETE");
+test("buildApiRequest: allows the companion's calls, relative or absolute", () => {
+    assert.equal(buildApiRequest("/documentations/abc123", {}, API).url, `${API}/documentations/abc123`);
+    assert.equal(buildApiRequest(`${API}/documentations/abc123/annotations?target=h1`, {}, API).init.method, "GET");
+    assert.equal(buildApiRequest("/annotations/", { method: "post", body: "{}" }, API).init.method, "POST");
+    assert.equal(buildApiRequest("/annotations/", { method: "PUT", body: "[]" }, API).init.method, "PUT");
+    assert.equal(buildApiRequest("/annotations/abc123", { method: "DELETE" }, API).init.method, "DELETE");
 });
 
-test("apiRequest: refuses other hosts, including ones that parse as a host change", () => {
+test("buildApiRequest: refuses other hosts, including ones that parse as a host change", () => {
     for (const url of ["http://evil.com/annotations/1", "//evil.com/annotations/1", "\\\\evil.com/annotations/1", "http://localhost:5002/annotations/1"]) {
-        assert.throws(() => apiRequest(url, {}, API), /leaves the API host/, url);
+        assert.throws(() => buildApiRequest(url, {}, API), /leaves the API host/, url);
     }
 });
 
-test("apiRequest: refuses calls the companion never makes", () => {
-    assert.throws(() => apiRequest("/projects", {}, API), /GET \/projects is not allowed/);
-    assert.throws(() => apiRequest("/documentations/abc123", { method: "PUT", body: "{}" }, API), /not allowed/);
-    assert.throws(() => apiRequest("/projects/abc123/import", { method: "POST", body: "{}" }, API), /not allowed/);
-    assert.throws(() => apiRequest("/annotations/../projects", {}, API), /not allowed/);
+test("buildApiRequest: refuses calls the companion never makes", () => {
+    assert.throws(() => buildApiRequest("/projects", {}, API), /GET \/projects is not allowed/);
+    assert.throws(() => buildApiRequest("/documentations/abc123", { method: "PUT", body: "{}" }, API), /not allowed/);
+    assert.throws(() => buildApiRequest("/projects/abc123/import", { method: "POST", body: "{}" }, API), /not allowed/);
+    assert.throws(() => buildApiRequest("/annotations/../projects", {}, API), /not allowed/);
 });
 
-test("apiRequest: forwards only a JSON body; the page can't set credentials, headers or redirects", () => {
-    const { init } = apiRequest("/annotations/", {
+test("buildApiRequest: forwards only a JSON body; the page can't set credentials, headers or redirects", () => {
+    const { init } = buildApiRequest("/annotations/", {
         method: "POST", body: "{}", credentials: "include", redirect: "follow", headers: { Cookie: "x", "X-Evil": "1" },
     }, API);
     assert.deepEqual(init, {
         method: "POST", credentials: "omit", redirect: "manual", body: "{}", headers: { "Content-Type": "application/json" },
     });
-    assert.throws(() => apiRequest("/annotations/", { method: "POST", body: { a: 1 } }, API), /JSON string/);
+    assert.throws(() => buildApiRequest("/annotations/", { method: "POST", body: { a: 1 } }, API), /JSON string/);
 });
 
 test("parseApiHost: keeps an http(s) origin", () => {

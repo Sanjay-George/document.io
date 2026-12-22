@@ -4,7 +4,7 @@ import { mutate } from 'swr';
 import { Draft, Mode, Note, NoteType, Tab, Tone } from '@/companion/types';
 import { PanelOrientation } from '@/models/panelOrientation';
 import { Annotation } from '@/models/annotations';
-import { useDocumentation } from '@/data_access/documentations';
+import { rememberDocumentation, useDocumentation, useSiteDocumentations } from '@/data_access/documentations';
 import {
     ALL_ANNOTATIONS_KEY,
     SINGLE_ANNOTATION_KEY,
@@ -14,8 +14,9 @@ import {
     updateAnnotations,
     useAnnotations,
 } from '@/data_access/annotations';
-import { NoteFlags, draftFromAnnotation, draftToAnnotationInput, toNotes } from '@/companion/adapter';
+import { NoteFlags, draftFromAnnotation, draftToAnnotationInput, toNotes, countDocumentationNotes } from '@/companion/adapter';
 import CompanionPanel from '@/companion/CompanionPanel';
+import DocumentationPicker from '@/companion/DocumentationPicker';
 import MinimizedPill from '@/companion/MinimizedPill';
 import Composer from '@/companion/Composer';
 import Toast from '@/companion/Toast';
@@ -81,7 +82,8 @@ export default function CompanionContainer() {
     // ---- Bootstrap: documentation id + persisted orientation (from App.tsx) ----
     useEffect(() => {
         const rootElement = document.getElementById('document-io-root');
-        const id = rootElement?.getAttribute('data-documentation-id') ?? null;
+        // Empty when opened from the toolbar before a documentation is picked.
+        const id = rootElement?.getAttribute('data-documentation-id') || null;
         setDocumentationId(id);
         setOrientation(
             (localStorage.getItem('panelOrientation') as PanelOrientation) || PanelOrientation.VERTICAL,
@@ -110,6 +112,17 @@ export default function CompanionContainer() {
     const annotations: Annotation[] = annotationsData ?? [];
 
     const title = documentation?.title || 'Notes';
+
+    const { data: siteData, isLoading: siteLoading } = useSiteDocumentations(!READ_ONLY);
+    const site = window.location.host;
+    const documentations = countDocumentationNotes(siteData ?? [], window.location.href);
+
+    const pickDocumentation = (id: string) => {
+        setDocumentationId(id);
+        setSelectedId(null);
+        setTab('page');
+        rememberDocumentation(id);
+    };
 
     // ---- Notes derived from annotations + live-DOM flags ----
     const notes: Note[] = useMemo(() => {
@@ -492,9 +505,19 @@ export default function CompanionContainer() {
     const isVertical = orientation === PanelOrientation.VERTICAL;
     const handleHighlight = highlightResizeHandle ? 'pulsing-animation' : '';
 
-    if (!documentationId) return null;
+    if (READ_ONLY && !documentationId) return null;
 
-    const panel = (
+    const panel = !documentationId ? (
+        <DocumentationPicker
+            fill
+            documentations={documentations}
+            loading={siteLoading}
+            onPick={pickDocumentation}
+            onMinimize={() => setMinimized(true)}
+            site={site}
+            orientation={orientation}
+        />
+    ) : (
         <CompanionPanel
             fill
             readOnly={READ_ONLY}
@@ -522,6 +545,10 @@ export default function CompanionContainer() {
             onCancelReanchor={cancelReanchor}
             orientation={orientation}
             onOrientationChange={setOrientation}
+            documentations={READ_ONLY ? undefined : documentations}
+            currentDocumentationId={documentationId}
+            onPickDocumentation={pickDocumentation}
+            site={site}
         />
     );
 

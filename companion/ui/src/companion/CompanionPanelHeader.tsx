@@ -1,9 +1,11 @@
-import { Mode, Tab } from '@/companion/types';
+import { useState } from 'react';
+import { Mode, SiteDocumentation, Tab } from '@/companion/types';
 import { PanelOrientation } from '@/models/panelOrientation';
 import BrandGlyph from '@/companion/BrandGlyph';
 import SegmentedControl from '@/companion/SegmentedControl';
 import ScopeTabs from '@/companion/ScopeTabs';
-import { LayoutHorizontalIcon, LayoutVerticalIcon, MinimizeIcon } from '@/companion/icons';
+import DocumentationList from '@/companion/DocumentationList';
+import { ChevronDownIcon, ChevronUpIcon, LayoutHorizontalIcon, LayoutVerticalIcon, MinimizeIcon } from '@/companion/icons';
 
 type Props = {
     /** The active note-set title shown under the wordmark. */
@@ -19,6 +21,12 @@ type Props = {
     /** Current dock orientation; omit to hide the orientation toggle. */
     orientation?: PanelOrientation;
     onOrientationChange?: (orientation: PanelOrientation) => void;
+    /** Documentations on this site; with onPickDocumentation, the title opens a switcher. */
+    documentations?: SiteDocumentation[];
+    currentDocumentationId?: string | null;
+    onPickDocumentation?: (id: string) => void;
+    /** Site shown in the switcher, e.g. 127.0.0.1:8000. */
+    site?: string;
 };
 
 /**
@@ -36,12 +44,20 @@ export default function CompanionPanelHeader({
     readOnly = false,
     orientation,
     onOrientationChange,
+    documentations,
+    currentDocumentationId,
+    onPickDocumentation,
+    site = '',
 }: Props) {
+    const [switching, setSwitching] = useState(false);
+    const canSwitch = !readOnly && !!documentations && !!onPickDocumentation;
+    const titleClass = 'text-[16.5px] font-semibold leading-[1.25] tracking-[-.01em] text-dio-primary';
+
     const iconBtn =
         'flex h-[30px] w-[30px] flex-none cursor-pointer items-center justify-center rounded-dio-chip border-none bg-transparent';
 
     return (
-        <div className="px-[18px] pb-[13px] pt-4">
+        <div className="relative px-[18px] pb-[13px] pt-4">
             <div className="flex items-start justify-between gap-[10px]">
                 <div>
                     <div className="mb-[7px] flex items-center gap-[7px]">
@@ -50,9 +66,26 @@ export default function CompanionPanelHeader({
                             document.io
                         </span>
                     </div>
-                    <div className="text-[16.5px] font-semibold leading-[1.25] tracking-[-.01em] text-dio-primary">
-                        {title}
-                    </div>
+                    {canSwitch ? (
+                        <button
+                            type="button"
+                            onClick={() => setSwitching((open) => !open)}
+                            aria-expanded={switching}
+                            title="Switch documentation"
+                            className={`-mx-1.5 -my-1 flex cursor-pointer items-center gap-1.5 rounded-dio-chip border-none px-1.5 py-1 text-left ${
+                                switching ? 'bg-dio-subtle' : 'bg-transparent hover:bg-dio-subtle'
+                            }`}
+                        >
+                            <span className={titleClass}>{title}</span>
+                            {switching ? (
+                                <ChevronUpIcon size={16} className="flex-none text-dio-primary" />
+                            ) : (
+                                <ChevronDownIcon size={16} className="flex-none text-dio-secondary" />
+                            )}
+                        </button>
+                    ) : (
+                        <div className={titleClass}>{title}</div>
+                    )}
                 </div>
                 <div className="flex flex-none items-center gap-0.5">
                     {orientation && onOrientationChange && (
@@ -95,6 +128,28 @@ export default function CompanionPanelHeader({
                     </button>
                 </div>
             </div>
+
+            {canSwitch && switching && (
+                <>
+                    <button
+                        type="button"
+                        aria-label="Close documentation list"
+                        onClick={() => setSwitching(false)}
+                        className="fixed inset-0 z-10 cursor-default border-none bg-transparent"
+                    />
+                    <div className="absolute inset-x-3 top-full z-20 -mt-1.5 max-h-[420px] overflow-y-auto rounded-dio-container border border-dio-border-panel bg-white p-2.5 shadow-dio-popover">
+                        <DocumentationList
+                            documentations={documentations!}
+                            currentId={currentDocumentationId}
+                            site={site}
+                            onPick={(id) => {
+                                setSwitching(false);
+                                onPickDocumentation!(id);
+                            }}
+                        />
+                    </div>
+                </>
+            )}
 
             {!readOnly && (
                 <div className="mt-[14px] flex items-center justify-between">

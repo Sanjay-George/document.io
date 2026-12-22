@@ -7,6 +7,8 @@ interface Window {
         fetch: (url: string, options?: RequestInit) => Promise<any>;
         /** Fetch an arbitrary asset (CORS-bypassed via the extension) as base64. */
         fetchAssetForExport?: (url: string) => Promise<{ contentType: string; base64: string }>;
+        listDocumentations?: () => Promise<import('./src/data_access/documentations').SiteDocumentationData[]>;
+        setDocumentation?: (documentationId: string) => Promise<void>;
     }
     /**
      * Present only inside an exported, self-contained HTML file. Its presence puts

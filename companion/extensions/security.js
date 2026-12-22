@@ -59,7 +59,7 @@ export function assertAllowedAssetUrl(rawUrl, tabUrl) {
 }
 
 // The only API calls the companion makes: [method, path]. The proxy refuses everything else.
-const API_ROUTES = [
+export const API_ROUTES = [
     ["GET", /^\/documentations\/[\w-]+$/],
     ["GET", /^\/documentations\/[\w-]+\/annotations$/],
     ["GET", /^\/annotations\/[\w-]+$/],
@@ -68,13 +68,16 @@ const API_ROUTES = [
     ["DELETE", /^\/annotations\/[\w-]+$/],
 ];
 
+// Only the extension calls this, with the tab's own origin.
+export const SITE_DOCUMENTATIONS_ROUTES = [["GET", /^\/documentations$/]];
+
 /**
- * Build the fetch for an API call a page asked for, pinned to the API host and API_ROUTES.
+ * Build the fetch for an API call, pinned to the API host and to `routes` (API_ROUTES for pages).
  * Only a JSON string body is forwarded; credentials and redirects are the extension's call.
  * @returns {{ url: string, init: RequestInit }}
  * @throws if the URL leaves the API host, or the method and path are not allowed.
  */
-export function apiRequest(rawUrl, options, apiHost) {
+export function buildApiRequest(rawUrl, options, apiHost, routes = API_ROUTES) {
     const base = new URL(apiHost);
     let url;
     try {
@@ -85,7 +88,7 @@ export function apiRequest(rawUrl, options, apiHost) {
     if (url.origin !== base.origin) throw new Error("API URL leaves the API host");
 
     const method = String(options?.method ?? "GET").toUpperCase();
-    if (!API_ROUTES.some(([m, path]) => m === method && path.test(url.pathname))) {
+    if (!routes.some(([m, path]) => m === method && path.test(url.pathname))) {
         throw new Error(`${method} ${url.pathname} is not allowed`);
     }
 

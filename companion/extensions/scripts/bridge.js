@@ -25,5 +25,7 @@
         },
         // Fetch any asset (CORS-bypassed) as { contentType, base64 } for the exporter.
         fetchAssetForExport: (url) => request("DOCIO_ASSET_FETCH", "DOCIO_ASSET_FETCH_RESPONSE", { url }),
+        listDocumentations: () => request("DOCIO_LIST_DOCS", "DOCIO_LIST_DOCS_RESPONSE", {}),
+        setDocumentation: (documentationId) => request("DOCIO_SET_DOC", "DOCIO_SET_DOC_RESPONSE", { documentationId }),
     };
 })();

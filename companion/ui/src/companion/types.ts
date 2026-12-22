@@ -46,6 +46,15 @@ export interface Note {
     broken?: boolean;
 }
 
+/** A documentation the panel can switch to, with how many of its notes are on this page. */
+export interface SiteDocumentation {
+    id: string;
+    title: string;
+    projectTitle?: string;
+    noteCount: number;
+    notesHere: number;
+}
+
 /** The in-progress note being written in the composer. */
 export interface Draft {
     type: NoteType;
