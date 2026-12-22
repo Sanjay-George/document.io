@@ -1,0 +1,11 @@
+{
+  "name": "docio",
+  "owner": { "name": "Sanjay George" },
+  "plugins": [
+    {
+      "name": "docio",
+      "source": "./plugin",
+      "description": "Read and write document.io notes on a live web app."
+    }
+  ]
+}
