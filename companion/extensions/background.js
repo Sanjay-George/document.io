@@ -21,7 +21,8 @@ function makeKey(tabId, domain) {
 }
 
 function handleUrl(details) {
-    if (details.frameId !== 0) return; // only top-level frames
+    // Top-level frames only. Not `frameId === 0`: prerendered pages get a non-zero frameId.
+    if (details.frameType !== "outermost_frame") return;
 
     try {
         const urlObj = new URL(details.url);
