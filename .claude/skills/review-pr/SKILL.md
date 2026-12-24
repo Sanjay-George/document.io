@@ -1,7 +1,7 @@
 ---
 name: review-pr
 description: Review a GitHub pull request, or the currently checked-out branch, for maintainability and code quality (naming, comments, conventions, duplication, test value), and report numbered findings in chat. Works in any repository and stack.
-argument-hint: "[pr-number]"
+argument-hint: "[pr-number] [since-commit]"
 disable-model-invocation: true
 ---
 
@@ -12,13 +12,15 @@ Arguments: `$ARGUMENTS`
 Pick the mode from the arguments:
 
 - **A PR number**: review that pull request.
+- **A PR number and a commit**: review only what the pull request changed since that commit.
 - **Empty**: review the checked-out branch, including uncommitted and untracked files.
 - **Anything else**: do not guess. Reply only with:
 
 ```
 Usage:
-  /review-pr                Review the checked-out branch, including uncommitted changes
-  /review-pr <pr-number>    Review a pull request, e.g. /review-pr 1118
+  /review-pr                        Review the checked-out branch, including uncommitted changes
+  /review-pr <pr-number>            Review a pull request, e.g. /review-pr 1118
+  /review-pr <pr-number> <commit>   Review a pull request's changes since a commit
 ```
 
 Review and report only. Change no code, never post to GitHub, never switch branches.
@@ -35,6 +37,10 @@ Review and report only. Change no code, never post to GitHub, never switch branc
    - Open PR: `git diff origin/<baseRefName>...origin/pr/<n>`
    - Merged or closed PR: `git diff <baseRefOid>...origin/pr/<n>`. The base branch may already contain a merged PR, which makes the diff above empty.
 4. Compare the number of files with `changedFiles`. If they differ, find out why before reviewing.
+5. Given a commit, narrow the review to what changed since:
+   - Check that the PR still contains it: `git merge-base --is-ancestor <commit> origin/pr/<n>`. If not (e.g. after a rebase), review the whole PR and say so.
+   - `git diff <commit> origin/pr/<n> -- <files from step 3>`. The file list keeps out changes merged in from the base.
+   - If that is empty, say there is nothing new to review and stop.
 
 The working tree is not the PR. Read files with `git show origin/pr/<n>:<path>` and search with `git grep <pattern> origin/pr/<n>`.
 
@@ -127,7 +133,7 @@ Test value:
 
 ## Report format
 
-One line: what was checked (PR or branch, diff against which base, whether uncommitted changes are included, which rule docs). Then:
+One line: what was checked (PR or branch, diff against which base or since which commit, whether uncommitted changes are included, which rule docs). Then:
 
 ```
 ## Should fix

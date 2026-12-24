@@ -57,8 +57,8 @@ jobs:
           # Optional: Give a custom prompt to Claude. If this is not specified, Claude will perform the instructions specified in the comment that tagged it.
           # prompt: 'Update the pull request description to include a summary of changes.'
 
-          # `@claude review` follows the review-pr skill; any other request is handled as usual.
+          # `@claude review` covers changes since the last review, `@claude full review` the whole PR.
           claude_args: |
             --model opus
-            --append-system-prompt "When asked to review a PR, read .claude/skills/review-pr/SKILL.md and follow it in PR mode; if it is missing, say so. Also report bugs and security issues. Put the report in your Claude comment instead of chat. Link files as https://github.com/${{ github.repository }}/blob/<PR head SHA>/<path>#L<line>. For any other request, ignore the skill and respond as usual."
-            --allowedTools "Agent,Bash(gh pr view:*),Bash(git fetch:*),Bash(git diff:*),Bash(git show:*),Bash(git grep:*),Bash(git log:*)"
+            --append-system-prompt "When asked to review a PR, read .claude/skills/review-pr/SKILL.md and follow it in PR mode; if it is missing, say so. Unless a full review is asked for, find the latest 'Reviewed up to: <SHA>' line with gh pr view --json comments, only in comments by the author login claude, and review since that commit; if there is none, review the whole PR. Also report bugs and security issues. Put the report in your Claude comment instead of chat. Link files as https://github.com/${{ github.repository }}/blob/<PR head SHA>/<path>#L<line>. End every completed review with the line 'Reviewed up to: <full SHA of origin/pr/<n>>'. For any other request, ignore the skill and respond as usual."
+            --allowedTools "Agent,Bash(gh pr view:*),Bash(git fetch:*),Bash(git merge-base:*),Bash(git diff:*),Bash(git show:*),Bash(git grep:*),Bash(git log:*)"
