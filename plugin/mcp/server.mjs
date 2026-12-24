@@ -7,7 +7,7 @@ import { z } from "zod";
 const API = process.env.DOCIO_API ?? "http://localhost:5001";
 
 /** Call the REST API and parse its JSON reply; throws on a non-2xx status. */
-async function api(method, path, body) {
+async function callApi(method, path, body) {
     const res = await fetch(API + path, {
         method,
         headers: body ? { "Content-Type": "application/json" } : undefined,
@@ -18,21 +18,21 @@ async function api(method, path, body) {
     return text ? JSON.parse(text) : null;
 }
 
-const reply = (value) => ({ content: [{ type: "text", text: JSON.stringify(value, null, 2) }] });
+const buildTextResult = (value) => ({ content: [{ type: "text", text: JSON.stringify(value, null, 2) }] });
 
-const idOf = (doc) => doc.id ?? doc._id;
+const getId = (doc) => doc.id ?? doc._id;
 
 /** Find the project titled after the repo, creating it the first time. */
-async function projectFor(repo) {
-    const existing = (await api("GET", "/projects")).find((p) => p.title === repo);
-    if (existing) return idOf(existing);
-    return api("POST", "/projects", { title: repo, description: `Tours of ${repo}`, status: "Active" });
+async function findOrCreateProject(repo) {
+    const existing = (await callApi("GET", "/projects")).find((p) => p.title === repo);
+    if (existing) return getId(existing);
+    return callApi("POST", "/projects", { title: repo, description: `Tours of ${repo}`, status: "Active" });
 }
 
 /** Selector the companion starts from; its resolver recovers from the description when this misses. */
-function targetFor(element) {
+function buildTargetSelector(element) {
     if (element.selector) return element.selector;
-    if (element.id) return `#${element.id}`;
+    if (element.id) return `[id=${JSON.stringify(element.id)}]`;
     return element.tag;
 }
 
@@ -46,12 +46,12 @@ server.registerTool("create_tour", {
         appUrl: z.string().url().describe("URL of the running app's first page in the tour, as loaded after any redirects, e.g. http://localhost:8080/en/orders."),
     },
 }, async ({ repo, title, appUrl }) => {
-    const projectId = await projectFor(repo);
-    const documentationId = await api("POST", "/documentations", { title, url: appUrl, projectId });
+    const projectId = await findOrCreateProject(repo);
+    const documentationId = await callApi("POST", "/documentations", { title, url: appUrl, projectId });
     // Set via URL so the param lands before a hash route, where the extension reads it.
     const openUrl = new URL(appUrl);
     openUrl.searchParams.set("documentation-id", documentationId);
-    return reply({ documentationId, openUrl: openUrl.href });
+    return buildTextResult({ documentationId, openUrl: openUrl.href });
 });
 
 server.registerTool("create_note", {
@@ -65,7 +65,7 @@ server.registerTool("create_note", {
             selector: z.string().optional().describe("Only when the code gives a stable one (id, test id, name)."),
             tag: z.string().describe("Rendered tag, lowercase, e.g. button."),
             id: z.string().optional(),
-            text: z.string().optional().describe("Visible text as rendered, e.g. 'Place order'."),
+            text: z.string().optional().describe("Visible text exactly as rendered, e.g. 'Place order'."),
             ariaLabel: z.string().optional(),
             role: z.string().optional().describe("Explicit role attribute only."),
             attributes: z.record(z.string(), z.string()).optional().describe("Stable attributes, e.g. { \"data-testid\": \"submit\", \"name\": \"email\" }."),
@@ -76,10 +76,10 @@ server.registerTool("create_note", {
         }).optional(),
     },
 }, async ({ documentationId, page, title, body, element, source }) => {
-    const notes = await api("GET", `/documentations/${documentationId}/annotations`);
+    const notes = await callApi("GET", `/documentations/${documentationId}/annotations`);
     const index = notes.reduce((max, n) => Math.max(max, n.index ?? -1), -1) + 1;
-    const target = targetFor(element);
-    const id = await api("POST", "/annotations", {
+    const target = buildTargetSelector(element);
+    const id = await callApi("POST", "/annotations", {
         documentationId,
         url: page,
         urlPattern: page.includes("*") ? page : undefined,
@@ -91,16 +91,16 @@ server.registerTool("create_note", {
         source,
         index,
     });
-    return reply({ id, step: index + 1 });
+    return buildTextResult({ id, step: notes.length + 1 });
 });
 
 server.registerTool("list_notes", {
     description: "List a tour's notes in step order (id, step, page, title), with how many replies each has, who wrote the last one, and whether it's resolved.",
     inputSchema: { documentationId: z.string() },
 }, async ({ documentationId }) => {
-    const notes = await api("GET", `/documentations/${documentationId}/annotations`);
-    return reply(notes
-        .sort((a, b) => a.index - b.index)
+    const notes = await callApi("GET", `/documentations/${documentationId}/annotations`);
+    return buildTextResult(notes
+        .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
         .map((n, i) => ({
             id: n.id,
             step: i + 1,
@@ -134,7 +134,8 @@ function formatNote(note) {
         ["selector", fp?.selector],
     ].filter(([, value]) => value).map(([label, value]) => `${label.padEnd(9)}${value}`);
     const replies = (note.replies ?? []).map((r) => `${r.by === "you" ? "You" : r.client ?? "Agent"} · ${r.created}\n${r.text}`);
-    const thread = replies.length ? ["", `── replies${note.resolved ? " (resolved)" : ""}`, ...replies.flatMap((r) => [r, ""])] : [];
+    const heading = `── replies${note.resolved ? " (resolved)" : ""}`;
+    const thread = replies.length ? ["", heading, ...replies.flatMap((r) => [r, ""])] : [];
     return [...lines, "", note.value, ...thread].join("\n").trimEnd();
 }
 
@@ -145,12 +146,12 @@ server.registerTool("get_note", {
         raw: z.boolean().optional().describe("Return the whole note as JSON instead."),
     },
 }, async ({ id, raw }) => {
-    const note = await api("GET", `/annotations/${id}`);
-    return raw ? reply(note) : { content: [{ type: "text", text: formatNote(note) }] };
+    const note = await callApi("GET", `/annotations/${id}`);
+    return raw ? buildTextResult(note) : { content: [{ type: "text", text: formatNote(note) }] };
 });
 
 /** The connected harness's name as people know it, e.g. "Claude Code" for claude-code. */
-function clientName() {
+function getClientName() {
     const client = server.server.getClientVersion();
     if (client?.title) return client.title;
     return client?.name?.split(/[-_ ]+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
@@ -163,8 +164,8 @@ server.registerTool("reply", {
         text: z.string().describe("Markdown."),
     },
 }, async ({ id, text }) => {
-    const saved = await api("POST", `/annotations/${id}/replies`, { text, by: "agent", client: clientName() });
-    return reply({ id: saved.id });
+    const saved = await callApi("POST", `/annotations/${id}/replies`, { text, by: "agent", client: getClientName() });
+    return buildTextResult({ id: saved.id });
 });
 
 await server.connect(new StdioServerTransport());
