@@ -80,23 +80,30 @@ export const saveAnchorAsLastSeen = async (annotationId: string, anchor: AnchorM
 }
 
 export const addReply = async (annotationId: string, text: string) => {
-    await fetch(`${API_URL}/annotations/${annotationId}/replies`, {
+    const res = await fetch(`${API_URL}/annotations/${annotationId}/replies`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
         },
         body: JSON.stringify({ text, by: 'you' })
     });
+    throwUnlessOk(res);
 }
 
 export const setResolved = async (annotationId: string, resolved: boolean) => {
-    await fetch(`${API_URL}/annotations/${annotationId}/resolved`, {
+    const res = await fetch(`${API_URL}/annotations/${annotationId}/resolved`, {
         method: 'PUT',
         headers: {
             'Content-Type': 'application/json'
         },
         body: JSON.stringify({ resolved })
     });
+    throwUnlessOk(res);
+}
+
+/** fetch resolves on an error status; treat it as a failure. */
+function throwUnlessOk(res: Response) {
+    if (!res.ok) throw new Error(`${res.status} ${res.url}`);
 }
 
 export const updateAnnotations = async (annotations: Annotation[]) => {
