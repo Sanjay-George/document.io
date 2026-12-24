@@ -68,6 +68,8 @@ Say the user pins the **Start Analysis** button, which sits inside an analysis t
 
 This is what tells two identical **Start Analysis** buttons in two different toolbars apart, even when the buttons themselves are byte-for-byte identical.
 
+**④ For the harness** — hand-written `classes` (generated and state classes dropped), `textBefore` / `textAfter` (up to 60 characters of page text on each side) and event-handler attributes (`onclick`, `ng-click`, `@click`, `hx-*`, `wire:*`, kept in `attributes`). They give the harness something to search the code for; scoring ignores classes and text around.
+
 Put together, `buildAnchor` stores:
 
 ```jsonc
@@ -113,6 +115,13 @@ flowchart TD
 👉 **A matching selector is not proof, and neither is being in the right container.** A class/`nth-of-type` selector can rot onto a lookalike sibling once the real target is removed (the "Start Analysis → Excel Export" bug). `context` (+25) and `tag` (+5) are shared by every sibling in that container and together *reach* the recovery floor — so structure alone can't tell the target from its neighbour. Both paths therefore require the candidate to corroborate an **element-specific** signal (id / accessible name / strong attr / exact-or-prefix text) before it can be adopted; context and tag/role only *rank* the survivors. Only anchors with **no** discriminating identity (nothing to verify with) keep plain selector-trust; those tend to be id-selected anyway, where the selector can't rot. When nothing corroborates, `null` → the note surfaces as broken rather than hijacking an unrelated element.
 
 ---
+
+## 🔁 Two copies: `anchor` and `anchorAsLastSeen`
+
+- **`anchor`** is the fingerprint as pinned. **`anchorAsLastSeen`** is overwritten on each page load where the note is placed surely: exactly one element fits its selector and description (`findSureElement`). A scored recovery never refreshes it, so a wrong element is never locked in.
+- **Placing** tries `anchorAsLastSeen` first, then `anchor` (`resolveNoteElement`).
+- **Re-anchoring by hand** sets `anchor` to the new element and clears `anchorAsLastSeen`.
+- **Notes the harness writes** start with a description only and get a full fingerprint on their first sure placement.
 
 ## 🎲 The scoring formula — `scoreCandidate`
 

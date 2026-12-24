@@ -4,7 +4,7 @@ import Badge from '@/companion/Badge';
 import HighlightRing from '@/companion/HighlightRing';
 import Popover from '@/companion/Popover';
 import { capturePageUrl } from '@/companion/helpers';
-import { buildAnchor, resolveAnchoredElement } from '@/utils/anchor';
+import { buildAnchor, resolveNoteElement } from '@/utils/anchor';
 import { isHighlightable } from '@/utils/annotations';
 import { HOVERED_ELEMENT_CLASS, MODAL_ROOT_ID } from '@/utils/constants';
 import type { PickedTarget } from '@/companion/CompanionContainer';
@@ -33,7 +33,7 @@ type RectInfo = { top: number; left: number; width: number; height: number; radi
 
 /** Measure a note's anchor against the live DOM in viewport (fixed) coordinates. */
 function measure(note: Note): RectInfo | null {
-    const el = resolveAnchoredElement(note.selector, note.anchor);
+    const el = resolveNoteElement(note.selector, note.anchor, note.anchorAsLastSeen);
     if (!el) return null;
     const r = el.getBoundingClientRect();
     if (r.width === 0 && r.height === 0) return null;
@@ -155,7 +155,7 @@ export default function HostOverlay({
         if (mode !== 'view' || !selectedId) return;
         const note = notes.find((n) => n.id === selectedId);
         if (!note) return;
-        resolveAnchoredElement(note.selector, note.anchor)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        resolveNoteElement(note.selector, note.anchor, note.anchorAsLastSeen)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, [selectedId, mode, notes]);
 
     // Annotate mode: hover-highlight pickable elements + click to pick a target.

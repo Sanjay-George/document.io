@@ -43,6 +43,7 @@ vi.mock('@/data_access/annotations', () => ({
     addAnnotation: vi.fn(),
     deleteAnnotation: vi.fn(),
     updateAnnotation: vi.fn(),
+    saveAnchorAsLastSeen: vi.fn(async () => {}),
     updateAnnotations: vi.fn(),
     useAnnotations: () => ({ data: [annotation], isLoading: false, error: null }),
 }));

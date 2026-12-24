@@ -16,6 +16,8 @@ export interface Annotation {
     /** Resilient anchor descriptor (selector + identity signals). Optional —
      *  legacy notes only have `target`, which stays the source of truth. */
     anchor?: AnchorMeta;
+    /** The fingerprint from the last sure placement; null once re-anchored by hand. */
+    anchorAsLastSeen?: AnchorMeta | null;
     source?: SourceRef;
     /** Page the note was captured on (origin-independent path, plus the host's
      *  own query params — matching still compares paths). */

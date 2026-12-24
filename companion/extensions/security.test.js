@@ -80,6 +80,7 @@ test("buildApiRequest: allows the companion's calls, relative or absolute", () =
     assert.equal(buildApiRequest("/annotations/", { method: "post", body: "{}" }, API).init.method, "POST");
     assert.equal(buildApiRequest("/annotations/", { method: "PUT", body: "[]" }, API).init.method, "PUT");
     assert.equal(buildApiRequest("/annotations/abc123", { method: "DELETE" }, API).init.method, "DELETE");
+    assert.equal(buildApiRequest("/annotations/abc123/anchor-as-last-seen", { method: "PUT", body: "{}" }, API).init.method, "PUT");
 });
 
 test("buildApiRequest: refuses other hosts, including ones that parse as a host change", () => {

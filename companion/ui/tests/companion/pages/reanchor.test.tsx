@@ -47,6 +47,7 @@ vi.mock('@/data_access/annotations', () => ({
     addAnnotation: vi.fn(),
     deleteAnnotation: vi.fn(),
     updateAnnotation: vi.fn(),
+    saveAnchorAsLastSeen: vi.fn(async () => {}),
     updateAnnotations: vi.fn(),
     useAnnotations: () => ({ data: [annotation], isLoading: false, error: null }),
 }));
@@ -128,6 +129,8 @@ describe('re-anchoring a scoped note', () => {
             target: '#new-target',
             url: IN_FAMILY,
             urlPattern: '/en/report/*',
+            // The new element becomes the pinned fingerprint; the old last seen goes.
+            anchorAsLastSeen: null,
         });
     });
 

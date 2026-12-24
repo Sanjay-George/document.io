@@ -1,5 +1,5 @@
 import { Annotation } from '@/models/annotations';
-import { resolveAnchoredElement } from '@/utils/anchor';
+import { resolveNoteElement } from '@/utils/anchor';
 import { pageMatches } from '@/companion/helpers';
 import { MODAL_ROOT_ID } from '@/utils/constants';
 
@@ -137,7 +137,7 @@ function bakedPayloadAnnotations(annotations: Annotation[]): Annotation[] {
     const here = window.location.href;
     return annotations
         .filter((a) => a.id && pageMatches(here, a.url, a.urlPattern))
-        .map((a) => ({ ...a, target: `[${NOTE_ID_ATTR}="${a.id}"]` }));
+        .map((a) => ({ ...a, target: `[${NOTE_ID_ATTR}="${a.id}"]`, anchorAsLastSeen: undefined }));
 }
 
 function filename(title?: string): string {
@@ -181,7 +181,7 @@ export async function exportCurrentPage(
     const stamped: HTMLElement[] = [];
     for (const a of annotations) {
         if (!a.id) continue;
-        const el = resolveAnchoredElement(a.target, a.anchor);
+        const el = resolveNoteElement(a.target, a.anchor, a.anchorAsLastSeen);
         if (el) {
             el.setAttribute(NOTE_ID_ATTR, a.id);
             stamped.push(el);

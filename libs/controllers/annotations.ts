@@ -1,5 +1,5 @@
 import express from "express";
-import { Annotation } from "../models/annotation";
+import { AnchorMeta, Annotation } from "../models/annotation";
 import AnnotationDB from "../database/annotation";
 
 const annotationDB = new AnnotationDB();
@@ -99,6 +99,27 @@ router.put("/", async (req, res) => {
             resultArr.push(await annotationDB.update(annotation.id, annotation));
         }
         res.send(resultArr);
+    }
+    catch (ex) {
+        console.error(ex);
+        res.sendStatus(500);
+    }
+});
+
+/**
+ * Stores the fingerprint the companion saw at a note's last sure placement
+ * @param {string} req.params.id - The ID of the annotation
+ * @param {AnchorMeta} req.body - The fingerprint
+ * @returns {boolean} True if the annotation exists
+ */
+router.put("/:id/anchor-as-last-seen", async (req, res) => {
+    try {
+        const anchor = req.body as AnchorMeta;
+        if (!anchor?.selector || !anchor.tag) {
+            res.sendStatus(400);
+            return;
+        }
+        res.send(await annotationDB.setAnchorAsLastSeen(req.params.id, anchor));
     }
     catch (ex) {
         console.error(ex);

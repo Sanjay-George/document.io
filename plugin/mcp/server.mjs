@@ -104,9 +104,39 @@ server.registerTool("list_notes", {
         .map((n, i) => ({ id: n.id, step: i + 1, page: n.url, title: n.title })));
 });
 
+/** One ancestor or element as `tag#id[role] "name"`, from whichever parts it has. */
+function describeElement({ tag, id, role, ariaLabel, testid, text }) {
+    const name = ariaLabel ?? text;
+    return `${tag}${id ? `#${id}` : ""}${role ? `[role=${role}]` : ""}${testid ? `[test id ${testid}]` : ""}${name ? ` "${name}"` : ""}`;
+}
+
+/** The note as fixed lines: the parts of its fingerprint worth searching the code for, then its body. */
+function formatNote(note) {
+    const fp = note.anchorAsLastSeen ?? note.anchor;
+    const lines = [
+        ["id", note.id],
+        ["title", note.title],
+        ["page", note.urlPattern ?? note.url],
+        ["source", note.source && `${note.source.file}${note.source.line ? `:${note.source.line}` : ""}`],
+        ["element", fp && describeElement(fp)],
+        ["inside", fp?.context && [...fp.context].reverse().map(describeElement).join(" › ")],
+        ["around", fp && (fp.textBefore || fp.textAfter) && `"${fp.textBefore ?? ""}" … "${fp.textAfter ?? ""}"`],
+        ["classes", fp?.classes?.join(", ")],
+        ["attrs", fp?.attributes && Object.entries(fp.attributes).map(([k, v]) => `${k}="${v}"`).join(", ")],
+        ["selector", fp?.selector],
+    ].filter(([, value]) => value).map(([label, value]) => `${label.padEnd(9)}${value}`);
+    return [...lines, "", note.value].join("\n");
+}
+
 server.registerTool("get_note", {
-    description: "Read one note in full.",
-    inputSchema: { id: z.string() },
-}, async ({ id }) => reply(await api("GET", `/annotations/${id}`)));
+    description: "Read one note: its page, source, the element it's pinned to (text, text around it, classes, attributes) and its body.",
+    inputSchema: {
+        id: z.string(),
+        raw: z.boolean().optional().describe("Return the whole note as JSON instead."),
+    },
+}, async ({ id, raw }) => {
+    const note = await api("GET", `/annotations/${id}`);
+    return raw ? reply(note) : { content: [{ type: "text", text: formatNote(note) }] };
+});
 
 await server.connect(new StdioServerTransport());

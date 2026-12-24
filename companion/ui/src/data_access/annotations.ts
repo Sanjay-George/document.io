@@ -1,6 +1,7 @@
 import useSWR from "swr";
 import { fetch, fetcher } from "./fetcher";
 import { Annotation } from "@/models/annotations";
+import { AnchorMeta } from "@/utils/anchor";
 
 // TODO: setup vite env variables
 const API_URL = (import.meta.env.VITE_APP_ENV === 'development')
@@ -64,6 +65,17 @@ export const updateAnnotation = async (annotationId: string, annotation: Annotat
             'Content-Type': 'application/json'
         },
         body: JSON.stringify(annotation)
+    });
+}
+
+/** Store the fingerprint seen at a note's last sure placement. */
+export const saveAnchorAsLastSeen = async (annotationId: string, anchor: AnchorMeta) => {
+    await fetch(`${API_URL}/annotations/${annotationId}/anchor-as-last-seen`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(anchor)
     });
 }
 

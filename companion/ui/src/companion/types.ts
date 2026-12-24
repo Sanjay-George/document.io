@@ -33,6 +33,8 @@ export interface Note {
     selector: string;
     /** Resilient anchor descriptor used to resolve the element robustly. */
     anchor?: AnchorMeta;
+    /** Fingerprint from the last sure placement; tried before `anchor`. */
+    anchorAsLastSeen?: AnchorMeta | null;
     /** Page URL/path the note was captured on. */
     url: string;
     title: string;

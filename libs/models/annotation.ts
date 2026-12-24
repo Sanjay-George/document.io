@@ -13,6 +13,9 @@ export interface AnchorMeta {
     text?: string;
     attributes?: Record<string, string>;
     context?: AncestorRef[];
+    classes?: string[];
+    textBefore?: string;
+    textAfter?: string;
 }
 
 export interface AncestorRef {
@@ -35,6 +38,8 @@ export interface Annotation {
     value: string;
     target: string;
     anchor?: AnchorMeta;
+    /** The fingerprint from the last sure placement; null once re-anchored by hand. */
+    anchorAsLastSeen?: AnchorMeta | null;
     source?: SourceRef;
     url: string;
     urlPattern?: string;

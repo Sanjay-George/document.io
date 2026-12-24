@@ -10,6 +10,7 @@ import {
     SINGLE_ANNOTATION_KEY,
     addAnnotation,
     deleteAnnotation,
+    saveAnchorAsLastSeen,
     updateAnnotation,
     updateAnnotations,
     useAnnotations,
@@ -24,7 +25,7 @@ import Toast from '@/companion/Toast';
 import ConfirmDialog from '@/companion/ConfirmDialog';
 import HostOverlay from '@/companion/HostOverlay';
 import { debounce } from '@/utils';
-import { AnchorMeta, resolveAnchoredElement } from '@/utils/anchor';
+import { AnchorMeta, buildAnchor, findSureElement, resolveNoteElement } from '@/utils/anchor';
 import { pageMatches, reanchorScope, safeUrl, toRelativeUrl } from '@/companion/helpers';
 import { exportCurrentPage } from '@/export/serializePage';
 
@@ -146,7 +147,7 @@ export default function CompanionContainer() {
             // baked to a unique attribute, so skip page matching and just resolve.
             if (READ_ONLY) {
                 try {
-                    return { onPage: true, broken: resolveAnchoredElement(a.target, a.anchor) === null };
+                    return { onPage: true, broken: resolveNoteElement(a.target, a.anchor, a.anchorAsLastSeen) === null };
                 } catch {
                     return { onPage: true, broken: true };
                 }
@@ -157,7 +158,7 @@ export default function CompanionContainer() {
             // ids) without blindly matching any page that shares a selector.
             if (!pageMatches(here, a.url, a.urlPattern)) return { onPage: false, broken: false };
             try {
-                const found = resolveAnchoredElement(a.target, a.anchor) !== null;
+                const found = resolveNoteElement(a.target, a.anchor, a.anchorAsLastSeen) !== null;
                 return { onPage: true, broken: !found };
             } catch {
                 return { onPage: true, broken: true };
@@ -175,6 +176,23 @@ export default function CompanionContainer() {
         () => annotations.map((a) => `${a.id}|${a.target}|${a.url}|${a.urlPattern ?? ''}`).join('~'),
         [annotations],
     );
+
+    // Refresh each note's last-seen fingerprint once per page load, only from a sure placement.
+    const refreshedIds = useRef(new Set<string>());
+    useEffect(() => {
+        if (READ_ONLY || !documentationId) return;
+        const here = window.location.href;
+        for (const a of annotations) {
+            if (!a.id || refreshedIds.current.has(a.id) || !pageMatches(here, a.url, a.urlPattern)) continue;
+            const el = findSureElement(a.target, a.anchor, a.anchorAsLastSeen);
+            if (!el) continue;
+            refreshedIds.current.add(a.id);
+            const seen = buildAnchor(el);
+            if (JSON.stringify(seen) === JSON.stringify(a.anchorAsLastSeen)) continue;
+            saveAnchorAsLastSeen(a.id, seen).then(() => mutate(ALL_ANNOTATIONS_KEY(documentationId)));
+        }
+        // eslint-disable-next-line
+    }, [annotations, tick]);
 
     const onPageHealthy = useMemo(() => notes.filter((n) => n.onPage !== false && !n.broken), [notes]);
     const displayed = useMemo(() => {
@@ -202,7 +220,7 @@ export default function CompanionContainer() {
             return annotations.some((a) => {
                 if (!pageMatches(here, a.url, a.urlPattern)) return false;
                 try {
-                    return resolveAnchoredElement(a.target, a.anchor) === null;
+                    return resolveNoteElement(a.target, a.anchor, a.anchorAsLastSeen) === null;
                 } catch {
                     return false; // unresolvable selector — never watch for it
                 }
@@ -446,6 +464,7 @@ export default function CompanionContainer() {
                 ...existing,
                 target: target.selector,
                 anchor: target.anchor,
+                anchorAsLastSeen: null,
                 url,
                 urlPattern,
                 type: target.type,

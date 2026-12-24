@@ -1,6 +1,6 @@
 import { ObjectId } from "mongodb";
 import { dbName, getClient, uri } from "./db_client";
-import { Annotation } from "../models/annotation";
+import { AnchorMeta, Annotation } from "../models/annotation";
 import { AnnotationFilters } from "../filters/annotation_filters";
 
 const client = getClient();
@@ -65,11 +65,23 @@ export default class AnnotationDB {
         if (data.anchor !== undefined) {
             changes.anchor = data.anchor;
         }
+        if (data.anchorAsLastSeen !== undefined) {
+            changes.anchorAsLastSeen = data.anchorAsLastSeen;
+        }
         const result = await this.collection.updateOne(
             { _id: new ObjectId(id) },
             { $set: changes }
         );
         return result.modifiedCount > 0;
+    }
+
+    /** Store the fingerprint seen at the last sure placement; leaves `updated` alone. */
+    async setAnchorAsLastSeen(id: string, anchor: AnchorMeta) {
+        const result = await this.collection.updateOne(
+            { _id: new ObjectId(id) },
+            { $set: { anchorAsLastSeen: anchor } }
+        );
+        return result.matchedCount > 0;
     }
 
     async delete(id: string) {
