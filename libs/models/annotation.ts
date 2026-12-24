@@ -32,6 +32,16 @@ export interface SourceRef {
     line?: number;
 }
 
+/** A message under a note, from you or from an agent over MCP. */
+export interface Reply {
+    id: string;
+    text: string;
+    by: 'you' | 'agent';
+    /** The agent's name, from its MCP client. */
+    client?: string;
+    created: Date;
+}
+
 export interface Annotation {
     id: string;
     title?: string;
@@ -41,6 +51,8 @@ export interface Annotation {
     /** The fingerprint from the last sure placement; null once re-anchored by hand. */
     anchorAsLastSeen?: AnchorMeta | null;
     source?: SourceRef;
+    replies?: Reply[];
+    resolved?: boolean;
     url: string;
     urlPattern?: string;
     documentationId: string;

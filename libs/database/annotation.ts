@@ -1,6 +1,6 @@
 import { ObjectId } from "mongodb";
 import { dbName, getClient, uri } from "./db_client";
-import { AnchorMeta, Annotation } from "../models/annotation";
+import { AnchorMeta, Annotation, Reply } from "../models/annotation";
 import { AnnotationFilters } from "../filters/annotation_filters";
 
 const client = getClient();
@@ -9,6 +9,8 @@ export default class AnnotationDB {
 
     private db = client.db(dbName);
     private collection = this.db.collection('annotations');
+    /** The same collection, typed for the reply fields so `$push` type-checks. */
+    private replies = this.db.collection<Pick<Annotation, 'replies' | 'resolved'>>('annotations');
 
     constructor() {
         client.connect();
@@ -80,6 +82,24 @@ export default class AnnotationDB {
         const result = await this.collection.updateOne(
             { _id: new ObjectId(id) },
             { $set: { anchorAsLastSeen: anchor } }
+        );
+        return result.matchedCount > 0;
+    }
+
+    /** Append a reply; a reply reopens a resolved note. Null when the note doesn't exist. */
+    async addReply(id: string, reply: Pick<Reply, 'text' | 'by' | 'client'>): Promise<Reply | null> {
+        const saved: Reply = { ...reply, id: new ObjectId().toString(), created: new Date() };
+        const result = await this.replies.updateOne(
+            { _id: new ObjectId(id) },
+            { $push: { replies: saved }, $set: { resolved: false } }
+        );
+        return result.matchedCount > 0 ? saved : null;
+    }
+
+    async setResolved(id: string, resolved: boolean) {
+        const result = await this.collection.updateOne(
+            { _id: new ObjectId(id) },
+            { $set: { resolved } }
         );
         return result.matchedCount > 0;
     }

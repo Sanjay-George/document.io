@@ -1,5 +1,5 @@
 import express from "express";
-import { AnchorMeta, Annotation } from "../models/annotation";
+import { AnchorMeta, Annotation, Reply } from "../models/annotation";
 import AnnotationDB from "../database/annotation";
 
 const annotationDB = new AnnotationDB();
@@ -120,6 +120,53 @@ router.put("/:id/anchor-as-last-seen", async (req, res) => {
             return;
         }
         res.send(await annotationDB.setAnchorAsLastSeen(req.params.id, anchor));
+    }
+    catch (ex) {
+        console.error(ex);
+        res.sendStatus(500);
+    }
+});
+
+/**
+ * Adds a reply to an annotation
+ * @param {string} req.params.id - The ID of the annotation
+ * @param {Reply} req.body - text, by ('you' or 'agent') and, for an agent, its client name
+ * @returns {Reply} The saved reply
+ */
+router.post("/:id/replies", async (req, res) => {
+    try {
+        const { text, by, client } = req.body as Reply;
+        if (!text?.trim() || (by !== "you" && by !== "agent")) {
+            res.sendStatus(400);
+            return;
+        }
+        const reply = await annotationDB.addReply(req.params.id, { text: text.trim(), by, client });
+        if (!reply) {
+            res.sendStatus(404);
+            return;
+        }
+        res.send(reply);
+    }
+    catch (ex) {
+        console.error(ex);
+        res.sendStatus(500);
+    }
+});
+
+/**
+ * Resolves or reopens an annotation's replies
+ * @param {string} req.params.id - The ID of the annotation
+ * @param {boolean} req.body.resolved
+ * @returns {boolean} True if the annotation exists
+ */
+router.put("/:id/resolved", async (req, res) => {
+    try {
+        const { resolved } = req.body;
+        if (typeof resolved !== "boolean") {
+            res.sendStatus(400);
+            return;
+        }
+        res.send(await annotationDB.setResolved(req.params.id, resolved));
     }
     catch (ex) {
         console.error(ex);

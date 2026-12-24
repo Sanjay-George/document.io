@@ -95,13 +95,21 @@ server.registerTool("create_note", {
 });
 
 server.registerTool("list_notes", {
-    description: "List a tour's notes in step order (id, step, page, title).",
+    description: "List a tour's notes in step order (id, step, page, title), with how many replies each has, who wrote the last one, and whether it's resolved.",
     inputSchema: { documentationId: z.string() },
 }, async ({ documentationId }) => {
     const notes = await api("GET", `/documentations/${documentationId}/annotations`);
     return reply(notes
         .sort((a, b) => a.index - b.index)
-        .map((n, i) => ({ id: n.id, step: i + 1, page: n.url, title: n.title })));
+        .map((n, i) => ({
+            id: n.id,
+            step: i + 1,
+            page: n.url,
+            title: n.title,
+            replies: n.replies?.length ?? 0,
+            lastReplyBy: n.replies?.at(-1)?.by,
+            resolved: !!n.resolved,
+        })));
 });
 
 /** One ancestor or element as `tag#id[role] "name"`, from whichever parts it has. */
@@ -125,11 +133,13 @@ function formatNote(note) {
         ["attrs", fp?.attributes && Object.entries(fp.attributes).map(([k, v]) => `${k}="${v}"`).join(", ")],
         ["selector", fp?.selector],
     ].filter(([, value]) => value).map(([label, value]) => `${label.padEnd(9)}${value}`);
-    return [...lines, "", note.value].join("\n");
+    const replies = (note.replies ?? []).map((r) => `${r.by === "you" ? "You" : r.client ?? "Agent"} · ${r.created}\n${r.text}`);
+    const thread = replies.length ? ["", `── replies${note.resolved ? " (resolved)" : ""}`, ...replies.flatMap((r) => [r, ""])] : [];
+    return [...lines, "", note.value, ...thread].join("\n").trimEnd();
 }
 
 server.registerTool("get_note", {
-    description: "Read one note: its page, source, the element it's pinned to (text, text around it, classes, attributes) and its body.",
+    description: "Read one note: its page, source, the element it's pinned to (text, text around it, classes, attributes), its body and its replies.",
     inputSchema: {
         id: z.string(),
         raw: z.boolean().optional().describe("Return the whole note as JSON instead."),
@@ -137,6 +147,24 @@ server.registerTool("get_note", {
 }, async ({ id, raw }) => {
     const note = await api("GET", `/annotations/${id}`);
     return raw ? reply(note) : { content: [{ type: "text", text: formatNote(note) }] };
+});
+
+/** The connected harness's name as people know it, e.g. "Claude Code" for claude-code. */
+function clientName() {
+    const client = server.server.getClientVersion();
+    if (client?.title) return client.title;
+    return client?.name?.split(/[-_ ]+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+}
+
+server.registerTool("reply", {
+    description: "Reply on a note, under its body. Use it to answer the user's note or reply, ask them something, or say what you changed. Only the user resolves a note.",
+    inputSchema: {
+        id: z.string().describe("The note's id."),
+        text: z.string().describe("Markdown."),
+    },
+}, async ({ id, text }) => {
+    const saved = await api("POST", `/annotations/${id}/replies`, { text, by: "agent", client: clientName() });
+    return reply({ id: saved.id });
 });
 
 await server.connect(new StdioServerTransport());
