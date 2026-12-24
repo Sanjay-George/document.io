@@ -30,11 +30,8 @@ export default function ReplyCount({ count, onToggle, open = false }: Props) {
             type="button"
             title={count > 0 ? label : 'Reply'}
             aria-expanded={open}
-            onClick={(e) => {
-                e.stopPropagation();
-                onToggle();
-            }}
-            className={`${base} cursor-pointer border-none bg-transparent p-0 ${open ? 'text-dio-primary' : 'text-dio-tertiary hover:text-dio-primary'}`}
+            onClick={onToggle}
+            className={`${base} -mx-1.5 h-[26px] min-w-[26px] cursor-pointer justify-center rounded-dio-tab border-none bg-transparent px-1.5 hover:bg-dio-subtle ${open ? 'text-dio-primary' : 'text-dio-tertiary hover:text-dio-primary'}`}
         >
             {content}
         </button>

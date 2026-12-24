@@ -83,8 +83,7 @@ export default function Replies({
     };
 
     return (
-        // Clicks here must not reach the card, which collapses on click.
-        <div onClick={(e) => e.stopPropagation()} className="mt-3 flex flex-col gap-2 border-t border-dio-border-divider pt-3">
+        <div className="mt-3 flex flex-col gap-2 border-t border-dio-border-divider pt-3">
             {replies.length > 0 && (
                 <div className="flex items-center justify-between text-[12px] font-medium text-dio-secondary">
                     <span>{replies.length === 1 ? '1 reply' : `${replies.length} replies`}</span>

@@ -18,6 +18,11 @@ type Props = {
     notes: Note[];
     selectedId: string | null;
     onSelect: (id: string) => void;
+    /** Whether the selected note shows its replies. */
+    repliesOpen?: boolean;
+    onToggleReplies: () => void;
+    /** Move the selected note to its popup; omit while popups can't show. */
+    onOpenPopup?: () => void;
     onEdit: (id: string) => void;
     onDelete: (id: string) => void;
     onReanchor: (id: string) => void;
@@ -67,6 +72,9 @@ export default function CompanionPanel({
     notes,
     selectedId,
     onSelect,
+    repliesOpen,
+    onToggleReplies,
+    onOpenPopup,
     onEdit,
     onDelete,
     onReanchor,
@@ -128,6 +136,9 @@ export default function CompanionPanel({
                                 note={note}
                                 selected={selectedId === note.id}
                                 onSelect={() => onSelect(note.id)}
+                                repliesOpen={repliesOpen}
+                                onToggleReplies={onToggleReplies}
+                                onOpenPopup={onOpenPopup}
                                 onEdit={() => onEdit(note.id)}
                                 onDelete={() => onDelete(note.id)}
                                 onReanchor={() => onReanchor(note.id)}

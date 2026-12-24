@@ -74,6 +74,10 @@ export default function CompanionContainer() {
     // In-memory UI state.
     const [tab, setTab] = useState<Tab>('page');
     const [selectedId, setSelectedId] = useState<string | null>(null);
+    // The selected note opens in one place at a time, so the two can't disagree.
+    const [openIn, setOpenIn] = useState<'panel' | 'popover'>('panel');
+    // Shared, so replies stay open when the note moves between the two.
+    const [repliesOpen, setRepliesOpen] = useState(false);
     const [reanchorId, setReanchorId] = useState<string | null>(null);
     // A picked target awaiting confirmation because applying it would move the
     // note to a different page (see handlePickTarget).
@@ -334,7 +338,22 @@ export default function CompanionContainer() {
             setToast(null);
         }
     };
-    const selectNote = (id: string) => setSelectedId((cur) => (cur === id ? null : id));
+    /** Open a note in the panel or the popover, closing it in the other; close it if already open there. */
+    const toggleNote = (id: string, place: typeof openIn) => {
+        setSelectedId(selectedId === id && openIn === place ? null : id);
+        setOpenIn(place);
+        if (selectedId !== id) setRepliesOpen(false);
+    };
+    const toggleReplies = () => setRepliesOpen((open) => !open);
+    const moveToPanel = () => {
+        setOpenIn('panel');
+        setMinimized(false);
+        setSettingsOpen(false);
+    };
+    const moveToPopover = () => {
+        setOpenIn('popover');
+        setMinimized(true);
+    };
 
     // ---- CRUD ----
     const editNote = (id: string) => {
@@ -596,8 +615,11 @@ export default function CompanionContainer() {
                 onMinimize={() => setMinimized(true)}
                 countAll={notes.length}
                 notes={displayed}
-                selectedId={selectedId}
-                onSelect={selectNote}
+                selectedId={openIn === 'panel' ? selectedId : null}
+                onSelect={(id) => toggleNote(id, 'panel')}
+                repliesOpen={repliesOpen}
+                onToggleReplies={toggleReplies}
+                onOpenPopup={mode === 'view' ? moveToPopover : undefined}
                 onEdit={editNote}
                 onDelete={deleteNote}
                 onReanchor={startReanchor}
@@ -675,9 +697,14 @@ export default function CompanionContainer() {
             <HostOverlay
                 notes={onPageHealthy}
                 selectedId={selectedId}
+                popoverOpen={openIn === 'popover'}
+                repliesOpen={repliesOpen}
+                onToggleReplies={toggleReplies}
+                onOpenPanel={moveToPanel}
+                orientation={orientation}
                 mode={mode}
                 reanchoring={!!reanchorId}
-                onSelectNote={selectNote}
+                onSelectNote={(id) => toggleNote(id, 'popover')}
                 onCloseSelected={() => setSelectedId(null)}
                 onEditNote={editNote}
                 onReanchorNote={startReanchor}

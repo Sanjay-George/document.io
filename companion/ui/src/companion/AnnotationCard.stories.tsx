@@ -18,6 +18,8 @@ const meta = {
         note: normal,
         selected: true,
         onSelect: noop,
+        onToggleReplies: noop,
+        onOpenPopup: noop,
         onEdit: noop,
         onDelete: noop,
         onReanchor: noop,
@@ -41,6 +43,7 @@ type Story = StoryObj<typeof meta>;
 
 function Expandable(args: ComponentProps<typeof AnnotationCard>) {
     const [selected, setSelected] = useState(true);
+    const [repliesOpen, setRepliesOpen] = useState(false);
     const [note, setNote] = useState(args.note);
     return (
         <AnnotationCard
@@ -48,6 +51,8 @@ function Expandable(args: ComponentProps<typeof AnnotationCard>) {
             note={note}
             selected={selected}
             onSelect={() => setSelected((v) => !v)}
+            repliesOpen={repliesOpen}
+            onToggleReplies={() => setRepliesOpen((v) => !v)}
             onReply={(text) => setNote((n) => appendReply(n, text))}
             onEditReply={(replyId, text) => setNote((n) => editReply(n, replyId, text))}
             onDeleteReply={(replyId) => setNote((n) => removeReply(n, replyId))}
@@ -56,13 +61,13 @@ function Expandable(args: ComponentProps<typeof AnnotationCard>) {
     );
 }
 
-/** Click the card to collapse/expand it; the message icon opens its replies. */
+/** Click the card to open it, and its title row to close it; the message icon opens its replies. */
 export const Default: Story = { render: (args) => <Expandable {...args} /> };
 
 /**
  * Normal / off-page / broken, collapsed then expanded. The control row must stay
- * identical across all three — only "Go to page" (off-page) and the stale-element
- * warning (broken) may differ.
+ * identical across all three — only "Go to page" (off-page), "Open on page" (normal)
+ * and the stale-element warning (broken) may differ.
  */
 export const Variants: Story = {
     render: (args) => (

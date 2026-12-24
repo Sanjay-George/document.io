@@ -1,15 +1,30 @@
-import { CSSProperties, forwardRef, useState } from 'react';
+import { CSSProperties, forwardRef } from 'react';
+import { PanelOrientation } from '@/models/panelOrientation';
 import { Note, Placement } from '@/companion/types';
 import NumberCircle from '@/companion/NumberCircle';
 import NoteBody from '@/companion/NoteBody';
 import TextButton from '@/companion/TextButton';
 import ReplyCount from '@/companion/ReplyCount';
 import Replies from '@/companion/Replies';
-import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, EditIcon, TargetIcon } from '@/companion/icons';
+import {
+    ChevronLeftIcon,
+    ChevronRightIcon,
+    CloseIcon,
+    EditIcon,
+    LayoutHorizontalIcon,
+    LayoutVerticalIcon,
+    TargetIcon,
+} from '@/companion/icons';
 
 type Props = {
     note: Note;
     onClose: () => void;
+    repliesOpen?: boolean;
+    onToggleReplies: () => void;
+    /** Move the note to the docked panel. */
+    onOpenPanel: () => void;
+    /** Where the panel is docked; picks the matching icon. */
+    orientation?: PanelOrientation;
     onEdit: () => void;
     onDelete: () => void;
     /** Start re-anchoring this note to a different element. */
@@ -32,10 +47,28 @@ type Props = {
  * Positioning (x/y/placement) is owned by the host; this renders the card.
  */
 const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
-    { note, onClose, onEdit, onDelete, onReanchor, onReply, onEditReply, onDeleteReply, onToggleResolved, onPrev, onNext, placement = 'below', style },
+    {
+        note,
+        onClose,
+        repliesOpen = false,
+        onToggleReplies,
+        onOpenPanel,
+        orientation = PanelOrientation.VERTICAL,
+        onEdit,
+        onDelete,
+        onReanchor,
+        onReply,
+        onEditReply,
+        onDeleteReply,
+        onToggleResolved,
+        onPrev,
+        onNext,
+        placement = 'below',
+        style,
+    },
     ref,
 ) {
-    const [repliesOpen, setRepliesOpen] = useState(false);
+    const PanelIcon = orientation === PanelOrientation.VERTICAL ? LayoutVerticalIcon : LayoutHorizontalIcon;
     const replies = note.replies ?? [];
     const navBtn =
         'flex h-[26px] w-[22px] flex-none items-center justify-center rounded-dio-tab border-none bg-transparent ' +
@@ -69,6 +102,9 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
                     >
                         <ChevronRightIcon size={16} />
                     </button>
+                    <button type="button" title="Open in panel" onClick={onOpenPanel} className={navBtn}>
+                        <PanelIcon size={15} />
+                    </button>
                     <button
                         type="button"
                         onClick={onClose}
@@ -83,7 +119,7 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
                         <ReplyCount
                             count={replies.length}
                             open={repliesOpen}
-                            onToggle={() => setRepliesOpen((open) => !open)}
+                            onToggle={onToggleReplies}
                         />
                         <TextButton
                             label="Edit"

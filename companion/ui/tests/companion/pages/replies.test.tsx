@@ -8,7 +8,8 @@ import { mountCompanion, type CompanionHandle } from '../../support/companion';
  * Page type: a note's replies. They stay folded behind the message icon until
  * it's clicked; a reply goes out trimmed and blank ones never do; Resolve and
  * Reopen flip the note's state; the popover shows only the latest two. You can
- * edit your own replies and delete any.
+ * edit your own replies and delete any; a note is open in the panel or the
+ * popover, never both, and moves between them with its replies still open.
  */
 
 const { notes } = vi.hoisted(() => {
@@ -122,6 +123,11 @@ async function askToDelete(handle: CompanionHandle) {
     await act(async () => click(findReplyButton(handle, 'Which export?', 'Delete')!));
 }
 
+const isOpenInPanel = (handle: CompanionHandle) =>
+    [...handle.shadow.querySelectorAll('aside button')].some((b) => b.textContent === 'Re-anchor');
+
+const findByTitle = (handle: CompanionHandle, title: string) => handle.shadow.querySelector(`button[title="${title}"]`);
+
 /** Mount the companion on a page with both notes' elements. */
 async function mountWithNotes(): Promise<CompanionHandle> {
     document.body.innerHTML = '<section id="open">Export</section><section id="done">Review</section>';
@@ -145,6 +151,7 @@ describe('Page: replies on a note', () => {
         handle.unmount();
         document.body.innerHTML = '';
         vi.clearAllMocks();
+        localStorage.clear();
     });
 
     it('keeps replies folded on an expanded card', async () => {
@@ -333,5 +340,92 @@ describe('Page: replies on a note', () => {
         await act(async () => click(findReplyButton(handle, 'Which export?', 'Yes')!));
 
         expect(handle.shadow.textContent).toContain("Couldn't delete the reply");
+    });
+
+    it('closes the panel card when the note is opened from its pin', async () => {
+        handle = await mountWithNotes();
+        await act(async () => click(find(handle, 'span', 'Export filter')));
+
+        await act(async () => click(find(handle, 'button.rounded-dio-badge', '1')));
+
+        expect(getPopover(handle)).not.toBeNull();
+        expect(isOpenInPanel(handle)).toBe(false);
+    });
+
+    it('closes the popover when the note is opened in the panel', async () => {
+        handle = await mountWithNotes();
+        await act(async () => click(find(handle, 'button.rounded-dio-badge', '1')));
+
+        await act(async () => click(find(handle, 'aside span', 'Export filter')));
+
+        expect(getPopover(handle)).toBeNull();
+        expect(isOpenInPanel(handle)).toBe(true);
+    });
+
+    it('moves a note from the popover to the panel with its replies open', async () => {
+        handle = await mountWithNotes();
+        await openPopoverReplies(handle);
+
+        await act(async () => click(findByTitle(handle, 'Open in panel')!));
+
+        expect(getPopover(handle)).toBeNull();
+        expect(isOpenInPanel(handle)).toBe(true);
+        expect(findReplyBox(handle)).not.toBeNull();
+    });
+
+    it('moves a note from the panel to the popover with its replies open', async () => {
+        handle = await mountWithNotes();
+        await openReplies(handle, 'Export filter');
+
+        await act(async () => click(findByTitle(handle, 'Open on page')!));
+
+        expect(isOpenInPanel(handle)).toBe(false);
+        expect(getPopover(handle).querySelector('input[aria-label="Reply"]')).not.toBeNull();
+    });
+
+    it('restores a minimized panel when a note moves to it', async () => {
+        localStorage.setItem('isMinimized', 'true');
+        handle = await mountWithNotes();
+        await act(async () => click(find(handle, 'button.rounded-dio-badge', '1')));
+
+        await act(async () => click(findByTitle(handle, 'Open in panel')!));
+
+        expect(localStorage.getItem('isMinimized')).toBe('false');
+    });
+
+    it('minimizes the panel when a note moves to the popover', async () => {
+        handle = await mountWithNotes();
+        await openReplies(handle, 'Export filter');
+
+        await act(async () => click(findByTitle(handle, 'Open on page')!));
+
+        expect(localStorage.getItem('isMinimized')).toBe('true');
+    });
+
+    it('leaves the panel open when a pin is clicked', async () => {
+        handle = await mountWithNotes();
+
+        await act(async () => click(find(handle, 'button.rounded-dio-badge', '1')));
+
+        expect(localStorage.getItem('isMinimized')).toBe('false');
+    });
+
+    it("folds the replies again when another note is opened", async () => {
+        handle = await mountWithNotes();
+        await openReplies(handle, 'Export filter');
+
+        await act(async () => click(find(handle, 'aside span', 'Review date')));
+
+        expect(findReplyBox(handle)).toBeNull();
+    });
+
+    it("doesn't offer the popover in Annotate mode, where it can't show", async () => {
+        localStorage.setItem('editMode', 'true');
+        handle = await mountWithNotes();
+
+        await act(async () => click(find(handle, 'aside span', 'Export filter')));
+
+        expect(isOpenInPanel(handle)).toBe(true);
+        expect(findByTitle(handle, 'Open on page')).toBeNull();
     });
 });

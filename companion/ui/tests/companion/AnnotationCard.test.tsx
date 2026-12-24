@@ -5,19 +5,20 @@ import AnnotationCard from '@/companion/AnnotationCard';
 import type { Note } from '@/companion/types';
 import { resetDom } from '../support/dom';
 
-/** "Go to page" needs a real address; a wildcard page has none. */
+/** "Go to page" needs a real address; a wildcard page has none. "Open on page" needs the note's element.
+ *  Only the title row closes an open card, so a near miss on a button doesn't. */
 
 afterEach(resetDom);
 
 const offPage: Note = { id: 'n1', n: 1, title: 'Orders', body: 'Body', type: 'component', selector: '#n1', url: '/orders/12', onPage: false };
 
-function renderCard(note: Note) {
+function renderCard(note: Note, { selected = true, onSelect = vi.fn() } = {}) {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const noop = vi.fn();
     act(() =>
         createRoot(host).render(
-            <AnnotationCard note={note} selected onSelect={noop} onEdit={noop} onDelete={noop} onReanchor={noop} onReply={noop} onEditReply={noop} onDeleteReply={noop} onToggleResolved={noop} onOpen={noop} />,
+            <AnnotationCard note={note} selected={selected} onSelect={onSelect} onToggleReplies={noop} onOpenPopup={noop} onEdit={noop} onDelete={noop} onReanchor={noop} onReply={noop} onEditReply={noop} onDeleteReply={noop} onToggleResolved={noop} onOpen={noop} />,
         ),
     );
     return host;
@@ -38,5 +39,52 @@ describe('AnnotationCard "Go to page"', () => {
         const button = host.querySelector('button[title="Go to page"]');
 
         expect(button).toBeNull();
+    });
+});
+
+describe('AnnotationCard "Open on page"', () => {
+    it.each([
+        ['on another page', offPage],
+        ['whose element is gone', { ...offPage, onPage: true, broken: true }],
+    ])('is not offered for a note %s', (_, note) => {
+        const host = renderCard(note);
+
+        const button = host.querySelector('button[title="Open on page"]');
+
+        expect(button).toBeNull();
+    });
+});
+
+describe('AnnotationCard open and close', () => {
+    const click = (host: Element, text: string) => {
+        const el = [...host.querySelectorAll('*')].find((e) => e.children.length === 0 && e.textContent === text)!;
+        act(() => el.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    };
+
+    it('opens a closed card from its body text', () => {
+        const onSelect = vi.fn();
+        const host = renderCard(offPage, { selected: false, onSelect });
+
+        click(host, offPage.body);
+
+        expect(onSelect).toHaveBeenCalledOnce();
+    });
+
+    it('stays open when its body is clicked', () => {
+        const onSelect = vi.fn();
+        const host = renderCard(offPage, { onSelect });
+
+        click(host, offPage.body);
+
+        expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it('closes from its title row', () => {
+        const onSelect = vi.fn();
+        const host = renderCard(offPage, { onSelect });
+
+        click(host, offPage.title);
+
+        expect(onSelect).toHaveBeenCalledOnce();
     });
 });

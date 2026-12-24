@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Mode, Note, Placement } from '@/companion/types';
+import { PanelOrientation } from '@/models/panelOrientation';
 import Badge from '@/companion/Badge';
 import HighlightRing from '@/companion/HighlightRing';
 import Popover from '@/companion/Popover';
@@ -16,6 +17,13 @@ type Props = {
     /** On-page, resolvable notes to pin (host resolves rects live). */
     notes: Note[];
     selectedId: string | null;
+    /** False when the selected note is open in the panel; its pin still shows as selected. */
+    popoverOpen: boolean;
+    repliesOpen: boolean;
+    onToggleReplies: () => void;
+    /** Move the selected note to the panel. */
+    onOpenPanel: () => void;
+    orientation: PanelOrientation;
     mode: Mode;
     /** A re-anchor pick is in progress — the next element click completes it. */
     reanchoring: boolean;
@@ -111,6 +119,11 @@ function computeBadgeOffset(rect: RectInfo): { top: number; left: number } {
 export default function HostOverlay({
     notes,
     selectedId,
+    popoverOpen,
+    repliesOpen,
+    onToggleReplies,
+    onOpenPanel,
+    orientation,
     mode,
     reanchoring,
     onSelectNote,
@@ -161,7 +174,7 @@ export default function HostOverlay({
         const note = notes.find((n) => n.id === selectedId);
         if (!note) return;
         resolveNoteElement(note.selector, note.anchor, note.anchorAsLastSeen)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, [selectedId, mode, notes]);
+    }, [selectedId, popoverOpen, mode, notes]);
 
     // Annotate mode: hover-highlight pickable elements + click to pick a target.
     // The same click completes an in-progress re-anchor. Ported from App.tsx.
@@ -228,7 +241,7 @@ export default function HostOverlay({
         const observer = new ResizeObserver(() => setPopoverHeight(el.offsetHeight));
         observer.observe(el);
         return () => observer.disconnect();
-    }, [selectedNote]);
+    }, [selectedNote, popoverOpen]);
 
     const popover = selectedRect ? computePopover(selectedRect, popoverHeight) : null;
 
@@ -268,7 +281,7 @@ export default function HostOverlay({
                 );
             })}
 
-            {mode === 'view' && selectedNote && popover && (
+            {mode === 'view' && popoverOpen && selectedNote && popover && (
                 <Popover
                     key={selectedNote.id}
                     ref={popoverRef}
@@ -276,6 +289,10 @@ export default function HostOverlay({
                     placement={popover.placement}
                     style={{ left: popover.left, top: popover.top, zIndex: Z_OVERLAY + 1 }}
                     onClose={onCloseSelected}
+                    repliesOpen={repliesOpen}
+                    onToggleReplies={onToggleReplies}
+                    onOpenPanel={onOpenPanel}
+                    orientation={orientation}
                     onEdit={() => onEditNote(selectedNote.id)}
                     onReanchor={() => onReanchorNote(selectedNote.id)}
                     onDelete={() => onDeleteNote(selectedNote.id)}

@@ -142,11 +142,21 @@ export function FormatIcon(props: IconProps) {
 }
 
 export function MessageIcon(props: IconProps) {
-    return <Icon {...props}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /></Icon>;
+    return <Icon {...props}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></Icon>;
 }
 
 export function CheckIcon(props: IconProps) {
     return <Icon strokeWidth={3} {...props}><path d="M5 12l5 5L20 7" /></Icon>;
+}
+
+/** A small window over a page: the note's popup. */
+export function PopupIcon(props: IconProps) {
+    return (
+        <Icon {...props}>
+            <path d="M21 9V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4" />
+            <rect x="12" y="13" width="10" height="7" rx="2" />
+        </Icon>
+    );
 }
 
 /** Dock-right / vertical orientation — panel filled on the right edge. */

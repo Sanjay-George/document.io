@@ -23,6 +23,7 @@ const meta = {
         notes: [],
         selectedId: null,
         onSelect: noop,
+        onToggleReplies: noop,
         onEdit: noop,
         onDelete: noop,
         onReanchor: noop,
@@ -52,6 +53,7 @@ function Harness({
     const [mode, setMode] = useState<Mode>('view');
     const [tab, setTab] = useState<Tab>('page');
     const [selectedId, setSelectedId] = useState<string | null>('a4');
+    const [repliesOpen, setRepliesOpen] = useState(false);
     const [orientation, setOrientation] = useState<PanelOrientation>(initialOrientation);
     const [list, setList] = useState(notes);
     const update = (id: string, change: (note: Note) => Note) =>
@@ -68,6 +70,9 @@ function Harness({
             notes={onPage(list, tab)}
             selectedId={selectedId}
             onSelect={(id) => setSelectedId((cur) => (cur === id ? null : id))}
+            repliesOpen={repliesOpen}
+            onToggleReplies={() => setRepliesOpen((v) => !v)}
+            onOpenPopup={noop}
             onEdit={noop}
             onDelete={noop}
             onReanchor={noop}
