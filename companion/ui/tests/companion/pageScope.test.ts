@@ -119,10 +119,24 @@ describe('pageMatches — hash-routed apps', () => {
         expect(pageMatches('http://localhost:5173/', '/#/')).toBe(true);
     });
 
+    it('lets `*` cover the file a hash route lives under', () => {
+        const matches = pageMatches('http://localhost:5173/index.html#/orders/12', '/index.html#/orders/12', '/*#/orders/*');
+
+        expect(matches).toBe(true);
+    });
+
     it('lets `*` cover a varying segment of the route', () => {
         const pattern = '/#/scenarios/*/plan';
         expect(pageMatches('http://localhost:5173/#/scenarios/12/plan', '/#/scenarios/*/plan', pattern)).toBe(true);
         expect(pageMatches('http://localhost:5173/#/scenarios/12', '/#/scenarios/*/plan', pattern)).toBe(false);
+    });
+
+    it('keeps a note made on the root route off the other routes', () => {
+        const url = capturePageUrl('http://localhost:5173/#/');
+
+        const matches = pageMatches('http://localhost:5173/#/orders', url);
+
+        expect(matches).toBe(false);
     });
 
     it('keeps notes saved without a route matching every route of their page', () => {
@@ -235,6 +249,22 @@ describe('parsePageScope / buildPageScope — the chip-state codec', () => {
             'deep',
             'deep',
         ]);
+    });
+
+    it('never widens the `#` of a hash route', () => {
+        const scope: PageScope = { segments: ['#', 'orders', '12'], states: ['any', 'exact', 'any'], params: [] };
+
+        const pattern = buildPageScope(scope);
+
+        expect(pattern).toBe('/#/orders/*');
+    });
+
+    it('keeps the `#` of a hash route under a file path', () => {
+        const scope = parsePageScope('/index.html#/orders/12');
+
+        const pattern = buildPageScope({ ...scope, states: ['any', 'exact', 'exact', 'any'] });
+
+        expect(pattern).toBe('/*#/orders/*');
     });
 
     it('builds the two headline scopes from their chip states', () => {

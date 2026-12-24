@@ -40,36 +40,30 @@ export function toRelativeUrl(url: string, base?: string): string {
     const resolvedBase = base ?? (typeof window !== 'undefined' ? window.location.href : undefined);
     try {
         const parsed = new URL(url, resolvedBase);
-        return parsed.pathname + hashRoute(parsed.hash);
+        const route = parseHashRoute(parsed.hash);
+        return parsed.pathname + (route === HASH_ROUTE ? '' : route);
     } catch {
         return url; // unparseable — compare as-is
     }
 }
 
-/** `#/orders?x=1` → `#/orders`; the root route `#/` and plain anchors → ''. */
-function hashRoute(hash: string): string {
-    if (!hash.startsWith('#/')) return '';
-    const route = hash.split('?')[0];
-    return route === '#/' ? '' : route;
-}
-
 const HASH_ROUTE = '#/';
+
+/** `#/orders?x=1` → `#/orders`; plain anchors → ''. */
+function parseHashRoute(hash: string): string {
+    return hash.startsWith(HASH_ROUTE) ? hash.split('?')[0] : '';
+}
 
 /** Query params the companion injects into host URLs — never part of page identity. */
 export const COMPANION_PARAMS = ['documentation-id', 'api-host'];
 
-/**
- * The current page as stored on a new note: path, the host's own query
- * params, and the hash route if any. The query is kept only so the scope editor can offer them as opt-in
- * chips — matching still compares paths (see `pageMatches`), so this does not
- * narrow where a note appears.
- */
+/** The page as stored on a new note: path, host query (scope-editor chips only) and hash route. */
 export function capturePageUrl(href: string = window.location.href): string {
     try {
         const parsed = new URL(href);
         COMPANION_PARAMS.forEach((p) => parsed.searchParams.delete(p));
         const query = parsed.searchParams.toString() ? `?${parsed.searchParams}` : '';
-        return parsed.pathname + query + hashRoute(parsed.hash);
+        return parsed.pathname + query + parseHashRoute(parsed.hash);
     } catch {
         return href;
     }
@@ -168,12 +162,15 @@ export type PageScope = {
     params: { key: string; value: string; required: boolean }[];
 };
 
-/** Split a relative URL (already stripped of search/hash) into path segments. */
+/** Split a relative URL (already stripped of search) into segments; `/app#/orders` → app, #, orders. */
 function splitPath(relative: string): string[] {
-    return relative.split('/').filter((s) => s.length > 0);
+    return relative.replace(HASH_ROUTE, `/${HASH_ROUTE}`).split('/').filter((s) => s.length > 0);
 }
 
 const GLYPH: Record<SegmentState, string> = { exact: '', any: '*', deep: '**' };
+
+/** A hash route's `#` is part of the page, so it is never widened. */
+export const HASH_SEGMENT = '#';
 
 /**
  * Read the editor's chip states back out of a stored pattern. The captured `url`
@@ -234,13 +231,15 @@ export function buildPageScope({ segments, states, params }: PageScope): string 
     const required = params.filter((p) => p.required);
     if (states.every((s) => s === 'exact') && required.length === 0) return undefined;
 
-    const parts = segments.map((seg, i) => GLYPH[states[i]] || seg);
+    const parts = segments.map((seg, i) => (seg === HASH_SEGMENT ? seg : GLYPH[states[i]] || seg));
     while (parts.length > 1 && parts[parts.length - 1] === '**' && parts[parts.length - 2] === '**') {
         parts.pop();
     }
 
     const query = new URLSearchParams(required.map((p) => [p.key, p.value])).toString();
-    return '/' + parts.join('/') + (query ? `?${query}` : '');
+    // Re-join `/app/#/orders` to `/app#/orders`; a leading `/#/` is already right.
+    const path = ('/' + parts.join('/')).replace(/(.)\/#\//, '$1#/');
+    return path + (query ? `?${query}` : '');
 }
 
 /**
