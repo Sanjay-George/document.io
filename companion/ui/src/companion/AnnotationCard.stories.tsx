@@ -2,6 +2,7 @@ import { ComponentProps, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import AnnotationCard from '@/companion/AnnotationCard';
 import { sampleNotes } from '@/companion/fixtures';
+import { appendReply } from '@/companion/helpers';
 
 const noop = () => {};
 
@@ -20,6 +21,8 @@ const meta = {
         onEdit: noop,
         onDelete: noop,
         onReanchor: noop,
+        onReply: noop,
+        onToggleResolved: noop,
         onOpen: noop,
         onMoveUp: noop,
         onMoveDown: noop,
@@ -36,10 +39,20 @@ type Story = StoryObj<typeof meta>;
 
 function Expandable(args: ComponentProps<typeof AnnotationCard>) {
     const [selected, setSelected] = useState(true);
-    return <AnnotationCard {...args} selected={selected} onSelect={() => setSelected((v) => !v)} />;
+    const [note, setNote] = useState(args.note);
+    return (
+        <AnnotationCard
+            {...args}
+            note={note}
+            selected={selected}
+            onSelect={() => setSelected((v) => !v)}
+            onReply={(text) => setNote((n) => appendReply(n, text))}
+            onToggleResolved={() => setNote((n) => ({ ...n, resolved: !n.resolved }))}
+        />
+    );
 }
 
-/** Click the card to collapse/expand it. */
+/** Click the card to collapse/expand it; the message icon opens its replies. */
 export const Default: Story = { render: (args) => <Expandable {...args} /> };
 
 /**

@@ -42,10 +42,21 @@ export interface Note {
     body: string;
     /** Code behind the note; shown as a link that opens the editor. */
     source?: SourceRef;
+    replies?: NoteReply[];
+    resolved?: boolean;
     /** False when the note belongs to a different page than the one shown. */
     onPage?: boolean;
     /** True when the anchored element can no longer be found (stale). */
     broken?: boolean;
+}
+
+/** A reply under a note, ready to show. */
+export interface NoteReply {
+    id: string;
+    /** "You", or the agent's name. */
+    author: string;
+    text: string;
+    created: Date | string;
 }
 
 /** A documentation the panel can switch to, with how many of its notes are on this page. */

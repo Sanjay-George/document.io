@@ -13,6 +13,8 @@ const meta = {
         onEdit: noop,
         onReanchor: noop,
         onDelete: noop,
+        onReply: noop,
+        onToggleResolved: noop,
         onPrev: noop,
         onNext: noop,
         style: { position: 'absolute', left: 0, top: 0 },

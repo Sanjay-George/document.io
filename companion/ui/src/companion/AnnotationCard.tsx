@@ -1,11 +1,14 @@
-import { MouseEvent } from 'react';
+import { MouseEvent, useState } from 'react';
 import { Note } from '@/companion/types';
 import { snippet } from '@/companion/markdown';
 import NumberCircle from '@/companion/NumberCircle';
 import NoteBody from '@/companion/NoteBody';
 import TextButton from '@/companion/TextButton';
+import ReplyCount from '@/companion/ReplyCount';
+import Replies from '@/companion/Replies';
 import {
     AlertTriangleIcon,
+    CheckIcon,
     ChevronDownIcon,
     ChevronRightIcon,
     ChevronUpIcon,
@@ -23,6 +26,8 @@ type Props = {
     onEdit: () => void;
     onDelete: () => void;
     onReanchor: () => void;
+    onReply: (text: string) => void;
+    onToggleResolved: () => void;
     /** Navigate to the note's page (off-page notes only). */
     onOpen?: () => void;
     /** Reorder controls — shown on the expanded card when provided. */
@@ -48,6 +53,8 @@ export default function AnnotationCard({
     onEdit,
     onDelete,
     onReanchor,
+    onReply,
+    onToggleResolved,
     onOpen,
     onMoveUp,
     onMoveDown,
@@ -58,6 +65,8 @@ export default function AnnotationCard({
     const otherPage = !broken && note.onPage === false;
     const expanded = selected;
     const collapsed = !selected;
+    const replies = note.replies ?? [];
+    const [repliesOpen, setRepliesOpen] = useState(false);
 
     const numVariant = broken ? 'broken' : otherPage ? 'other' : selected ? 'selected' : 'idle';
 
@@ -85,6 +94,13 @@ export default function AnnotationCard({
             <div className="flex items-center gap-3">
                 <NumberCircle number={note.n} variant={numVariant} />
                 <span className="flex-1 text-[14px] font-semibold leading-[1.3] text-dio-primary">{note.title}</span>
+                {collapsed && replies.length > 0 && <ReplyCount count={replies.length} />}
+                {collapsed && note.resolved && (
+                    <span className="inline-flex flex-none items-center gap-1 text-[12px] font-medium text-dio-tertiary">
+                        <CheckIcon size={11} />
+                        Resolved
+                    </span>
+                )}
                 {collapsed && <ChevronRightIcon size={16} className="flex-none text-dio-chevron" />}
             </div>
 
@@ -118,6 +134,11 @@ export default function AnnotationCard({
                         // Wraps so the trailing icon group drops to its own row in a
                         // narrow (right-docked) panel instead of overflowing the card.
                         <div className="mt-[14px] flex flex-wrap items-center gap-x-[14px] gap-y-2">
+                            <ReplyCount
+                                count={replies.length}
+                                open={repliesOpen}
+                                onToggle={() => setRepliesOpen((open) => !open)}
+                            />
                             <TextButton
                                 label="Edit"
                                 onClick={stop(onEdit)}
@@ -172,6 +193,15 @@ export default function AnnotationCard({
                                 )}
                             </div>
                         </div>
+                    )}
+
+                    {!readOnly && repliesOpen && (
+                        <Replies
+                            replies={replies}
+                            resolved={note.resolved}
+                            onReply={onReply}
+                            onToggleResolved={onToggleResolved}
+                        />
                     )}
                 </div>
             )}

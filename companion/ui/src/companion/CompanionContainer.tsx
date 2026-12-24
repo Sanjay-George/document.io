@@ -9,8 +9,10 @@ import {
     ALL_ANNOTATIONS_KEY,
     SINGLE_ANNOTATION_KEY,
     addAnnotation,
+    addReply,
     deleteAnnotation,
     saveAnchorAsLastSeen,
+    setResolved,
     updateAnnotation,
     updateAnnotations,
     useAnnotations,
@@ -356,6 +358,18 @@ export default function CompanionContainer() {
         showToast('Note deleted', 'ok');
     };
 
+    const replyToNote = async (id: string, text: string) => {
+        if (!documentationId) return;
+        await addReply(id, text);
+        await mutate(ALL_ANNOTATIONS_KEY(documentationId));
+    };
+
+    const toggleResolved = async (id: string) => {
+        if (!documentationId) return;
+        await setResolved(id, !annotations.find((a) => a.id === id)?.resolved);
+        await mutate(ALL_ANNOTATIONS_KEY(documentationId));
+    };
+
     // Navigate to an off-page note's page.
     const openNote = (id: string) => {
         const note = notes.find((n) => n.id === id);
@@ -574,6 +588,8 @@ export default function CompanionContainer() {
             onEdit={editNote}
             onDelete={deleteNote}
             onReanchor={startReanchor}
+            onReply={replyToNote}
+            onToggleResolved={toggleResolved}
             onOpen={openNote}
             onMoveUp={(id) => moveNote(id, 'up')}
             onMoveDown={(id) => moveNote(id, 'down')}
@@ -651,6 +667,8 @@ export default function CompanionContainer() {
                 onEditNote={editNote}
                 onReanchorNote={startReanchor}
                 onDeleteNote={deleteNote}
+                onReplyToNote={replyToNote}
+                onToggleResolved={toggleResolved}
                 onPickTarget={handlePickTarget}
             />
 

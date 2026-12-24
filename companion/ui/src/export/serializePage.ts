@@ -137,7 +137,8 @@ function bakedPayloadAnnotations(annotations: Annotation[]): Annotation[] {
     const here = window.location.href;
     return annotations
         .filter((a) => a.id && pageMatches(here, a.url, a.urlPattern))
-        .map((a) => ({ ...a, target: `[${NOTE_ID_ATTR}="${a.id}"]`, anchorAsLastSeen: undefined }));
+        // Replies are a conversation with the agent, not part of the shared page.
+        .map((a) => ({ ...a, target: `[${NOTE_ID_ATTR}="${a.id}"]`, anchorAsLastSeen: undefined, replies: undefined, resolved: undefined }));
 }
 
 function filename(title?: string): string {

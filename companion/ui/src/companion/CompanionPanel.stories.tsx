@@ -4,6 +4,7 @@ import CompanionPanel from '@/companion/CompanionPanel';
 import { Mode, Note, Tab } from '@/companion/types';
 import { PanelOrientation } from '@/models/panelOrientation';
 import { noteSetTitle, sampleNotes } from '@/companion/fixtures';
+import { appendReply } from '@/companion/helpers';
 
 const noop = () => {};
 
@@ -25,6 +26,8 @@ const meta = {
         onEdit: noop,
         onDelete: noop,
         onReanchor: noop,
+        onReply: noop,
+        onToggleResolved: noop,
     },
     // Stage that works for both docks: right-aligned when vertical, bottom when horizontal.
     decorators: [(Story) => <div className="flex h-screen flex-col items-end justify-end bg-[#F5F6FB]">{Story()}</div>],
@@ -50,6 +53,9 @@ function Harness({
     const [tab, setTab] = useState<Tab>('page');
     const [selectedId, setSelectedId] = useState<string | null>('a4');
     const [orientation, setOrientation] = useState<PanelOrientation>(initialOrientation);
+    const [list, setList] = useState(notes);
+    const update = (id: string, change: (note: Note) => Note) =>
+        setList((prev) => prev.map((n) => (n.id === id ? change(n) : n)));
     return (
         <CompanionPanel
             title={noteSetTitle}
@@ -58,13 +64,15 @@ function Harness({
             tab={tab}
             onTabChange={setTab}
             onMinimize={noop}
-            countAll={notes.length}
-            notes={onPage(notes, tab)}
+            countAll={list.length}
+            notes={onPage(list, tab)}
             selectedId={selectedId}
             onSelect={(id) => setSelectedId((cur) => (cur === id ? null : id))}
             onEdit={noop}
             onDelete={noop}
             onReanchor={noop}
+            onReply={(id, text) => update(id, (n) => appendReply(n, text))}
+            onToggleResolved={(id) => update(id, (n) => ({ ...n, resolved: !n.resolved }))}
             onOpen={noop}
             onMoveUp={noop}
             onMoveDown={noop}

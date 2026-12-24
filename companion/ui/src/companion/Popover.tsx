@@ -1,8 +1,10 @@
-import { CSSProperties, forwardRef } from 'react';
+import { CSSProperties, forwardRef, useState } from 'react';
 import { Note, Placement } from '@/companion/types';
 import NumberCircle from '@/companion/NumberCircle';
 import NoteBody from '@/companion/NoteBody';
 import TextButton from '@/companion/TextButton';
+import ReplyCount from '@/companion/ReplyCount';
+import Replies from '@/companion/Replies';
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, EditIcon, TargetIcon } from '@/companion/icons';
 
 type Props = {
@@ -14,6 +16,8 @@ type Props = {
     onDelete: () => void;
     /** Start re-anchoring this note to a different element. */
     onReanchor: () => void;
+    onReply: (text: string) => void;
+    onToggleResolved: () => void;
     /** Select the previous / next on-page note; null disables at the list ends. */
     onPrev?: (() => void) | null;
     onNext?: (() => void) | null;
@@ -28,9 +32,11 @@ type Props = {
  * Positioning (x/y/placement) is owned by the host; this renders the card.
  */
 const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
-    { note, readOnly = false, onClose, onEdit, onDelete, onReanchor, onPrev, onNext, placement = 'below', style },
+    { note, readOnly = false, onClose, onEdit, onDelete, onReanchor, onReply, onToggleResolved, onPrev, onNext, placement = 'below', style },
     ref,
 ) {
+    const [repliesOpen, setRepliesOpen] = useState(false);
+    const replies = note.replies ?? [];
     const navBtn =
         'flex h-[26px] w-[22px] flex-none items-center justify-center rounded-dio-tab border-none bg-transparent ' +
         'text-dio-faint enabled:cursor-pointer enabled:hover:bg-dio-subtle disabled:opacity-30';
@@ -75,6 +81,11 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
                     <NoteBody note={note} />
                     {!readOnly && (
                         <div className="mt-[14px] flex gap-[14px] border-t border-dio-border-divider pt-3">
+                            <ReplyCount
+                                count={replies.length}
+                                open={repliesOpen}
+                                onToggle={() => setRepliesOpen((open) => !open)}
+                            />
                             <TextButton
                                 label="Edit"
                                 onClick={onEdit}
@@ -89,6 +100,15 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
                             />
                             <TextButton label="Delete" onClick={onDelete} className="text-dio-danger-muted hover:text-dio-danger" />
                         </div>
+                    )}
+                    {!readOnly && repliesOpen && (
+                        <Replies
+                            replies={replies}
+                            resolved={note.resolved}
+                            onReply={onReply}
+                            onToggleResolved={onToggleResolved}
+                            latest={2}
+                        />
                     )}
                 </div>
             </div>

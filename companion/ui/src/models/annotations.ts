@@ -6,6 +6,16 @@ export interface SourceRef {
     line?: number;
 }
 
+/** A message under a note, from you or from an agent over MCP. */
+export interface Reply {
+    id: string;
+    text: string;
+    by: 'you' | 'agent';
+    /** The agent's name, from its MCP client. */
+    client?: string;
+    created: Date | string;
+}
+
 export interface Annotation {
     id?: string;
     /** Short heading shown on cards/popovers. Optional for legacy notes — the
@@ -19,6 +29,8 @@ export interface Annotation {
     /** The fingerprint from the last sure placement; null once re-anchored by hand. */
     anchorAsLastSeen?: AnchorMeta | null;
     source?: SourceRef;
+    replies?: Reply[];
+    resolved?: boolean;
     /** Page the note was captured on (origin-independent path, plus the host's
      *  own query params — matching still compares paths). */
     url: string;

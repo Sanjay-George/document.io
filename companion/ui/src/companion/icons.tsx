@@ -159,6 +159,10 @@ export function FormatIcon(props: IconProps) {
     return <Icon {...props}><path d="M4 7V5h16v2M9 19h6M12 5v14" /></Icon>;
 }
 
+export function MessageIcon(props: IconProps) {
+    return <Icon {...props}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /></Icon>;
+}
+
 export function CheckIcon(props: IconProps) {
     return <Icon strokeWidth={3} {...props}><path d="M5 12l5 5L20 7" /></Icon>;
 }

@@ -308,6 +308,22 @@ export function safeUrl(
     }
 }
 
+/** The note with your reply added, kept in memory: for the demo companion and stories. */
+export function appendReply(note: Note, text: string): Note {
+    const reply = { id: `r${Date.now()}`, author: 'You', text, created: new Date() };
+    return { ...note, resolved: false, replies: [...(note.replies ?? []), reply] };
+}
+
+/** "just now", "5 min ago", "3 h ago", "2 d ago", then the date. */
+export function timeAgo(when: Date | string, now: number = Date.now()): string {
+    const minutes = Math.floor((now - new Date(when).getTime()) / 60000);
+    if (minutes < 1) return 'just now';
+    if (minutes < 60) return `${minutes} min ago`;
+    if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} h ago`;
+    if (minutes < 7 * 24 * 60) return `${Math.floor(minutes / (24 * 60))} d ago`;
+    return new Date(when).toLocaleDateString();
+}
+
 /** Size and edge classes for the docked panel: right (vertical) or bottom (horizontal). */
 export function dockClassName(orientation: PanelOrientation | undefined, fill: boolean): string {
     return orientation === PanelOrientation.HORIZONTAL

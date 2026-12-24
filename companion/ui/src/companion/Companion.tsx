@@ -5,6 +5,7 @@ import CompanionPanel from '@/companion/CompanionPanel';
 import MinimizedPill from '@/companion/MinimizedPill';
 import Composer from '@/companion/Composer';
 import Toast from '@/companion/Toast';
+import { appendReply } from '@/companion/helpers';
 
 /** A freshly picked anchor target, captured from a click on the host page. */
 export type PickedTarget = {
@@ -96,6 +97,12 @@ const Companion = forwardRef<CompanionHandle, Props>(function Companion(
         setComposer(null);
         showToast('Note deleted', 'ok');
     };
+
+    const replyToNote = (id: string, text: string) =>
+        setNotes((prev) => prev.map((a) => (a.id === id ? appendReply(a, text) : a)));
+
+    const toggleResolved = (id: string) =>
+        setNotes((prev) => prev.map((a) => (a.id === id ? { ...a, resolved: !a.resolved } : a)));
 
     const startReanchor = (id: string) => {
         setReanchorId(id);
@@ -192,6 +199,8 @@ const Companion = forwardRef<CompanionHandle, Props>(function Companion(
                     onEdit={editNote}
                     onDelete={deleteNote}
                     onReanchor={startReanchor}
+                    onReply={replyToNote}
+                    onToggleResolved={toggleResolved}
                     reanchoring={!!reanchorId}
                     reanchorTitle={reanchorTitle}
                     onCancelReanchor={cancelReanchor}

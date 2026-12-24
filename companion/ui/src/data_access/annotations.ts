@@ -79,6 +79,26 @@ export const saveAnchorAsLastSeen = async (annotationId: string, anchor: AnchorM
     });
 }
 
+export const addReply = async (annotationId: string, text: string) => {
+    await fetch(`${API_URL}/annotations/${annotationId}/replies`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ text, by: 'you' })
+    });
+}
+
+export const setResolved = async (annotationId: string, resolved: boolean) => {
+    await fetch(`${API_URL}/annotations/${annotationId}/resolved`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ resolved })
+    });
+}
+
 export const updateAnnotations = async (annotations: Annotation[]) => {
     await fetch(`${API_URL}/annotations/`, {
         method: 'PUT',

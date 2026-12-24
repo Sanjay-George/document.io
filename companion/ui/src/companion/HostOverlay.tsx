@@ -26,6 +26,8 @@ type Props = {
     onEditNote: (id: string) => void;
     onReanchorNote: (id: string) => void;
     onDeleteNote: (id: string) => void;
+    onReplyToNote: (id: string, text: string) => void;
+    onToggleResolved: (id: string) => void;
     onPickTarget: (target: PickedTarget) => void;
 };
 
@@ -117,6 +119,8 @@ export default function HostOverlay({
     onEditNote,
     onReanchorNote,
     onDeleteNote,
+    onReplyToNote,
+    onToggleResolved,
     onPickTarget,
 }: Props) {
     const [rects, setRects] = useState<Map<string, RectInfo | null>>(new Map());
@@ -215,7 +219,14 @@ export default function HostOverlay({
     const popoverRef = useRef<HTMLDivElement>(null);
     const [popoverHeight, setPopoverHeight] = useState(POPOVER_EST_H);
     useLayoutEffect(() => {
-        if (popoverRef.current) setPopoverHeight(popoverRef.current.offsetHeight);
+        const el = popoverRef.current;
+        if (!el) return;
+        setPopoverHeight(el.offsetHeight);
+        // Opening its replies grows the popover after it was placed.
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(() => setPopoverHeight(el.offsetHeight));
+        observer.observe(el);
+        return () => observer.disconnect();
     }, [selectedNote]);
 
     const popover = selectedRect ? computePopover(selectedRect, popoverHeight) : null;
@@ -258,6 +269,7 @@ export default function HostOverlay({
 
             {mode === 'view' && selectedNote && popover && (
                 <Popover
+                    key={selectedNote.id}
                     ref={popoverRef}
                     note={selectedNote}
                     readOnly={readOnly}
@@ -267,6 +279,8 @@ export default function HostOverlay({
                     onEdit={() => onEditNote(selectedNote.id)}
                     onReanchor={() => onReanchorNote(selectedNote.id)}
                     onDelete={() => onDeleteNote(selectedNote.id)}
+                    onReply={(text) => onReplyToNote(selectedNote.id, text)}
+                    onToggleResolved={() => onToggleResolved(selectedNote.id)}
                     onPrev={prevId ? () => onSelectNote(prevId) : null}
                     onNext={nextId ? () => onSelectNote(nextId) : null}
                 />
