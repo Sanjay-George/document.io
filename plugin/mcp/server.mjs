@@ -158,7 +158,7 @@ function getClientName() {
 }
 
 server.registerTool("reply", {
-    description: "Reply on a note, under its body. Use it to answer the user's note or reply, ask them something, or say what you changed. Only the user resolves a note.",
+    description: "Reply on a note, under its body. Use it to answer the user's note or reply, ask them something, or say what you changed. After acting on a note or a reply, always answer there too, not only in chat. Only the user resolves a note.",
     inputSchema: {
         id: z.string().describe("The note's id."),
         text: z.string().describe("Markdown."),
