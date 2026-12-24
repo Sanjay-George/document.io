@@ -96,5 +96,6 @@ ensureDependencies(ui);
 startDatabase();
 process.on("SIGINT", () => shutdown(0));
 process.on("SIGTERM", () => shutdown(0));
+process.on("SIGHUP", () => shutdown(0)); // terminal closed
 startService("server", "dev:server", root);
 startService("ui", "dev", ui);

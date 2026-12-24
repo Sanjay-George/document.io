@@ -56,6 +56,9 @@ app.listen(port, async () => {
         const swaggerDocs = await import('./swagger/swagger');
         swaggerDocs.default(app, port);
     }
+}).on('error', (err) => {
+    console.error(`Could not listen on port ${port}:`, err.message);
+    process.exit(1);
 });
 
 
