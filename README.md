@@ -36,3 +36,8 @@ Requires **Node.js 24+** and **Docker** (running).
 3. **Annotate a page**: open http://localhost:3000, create a project, add a documentation with the page URL, then click **Open**.
 
 `Ctrl+C` stops the dev servers and `make stop` stops MongoDB. To change ports or credentials, see [Configuration](docs/configuration.md).
+
+## Known limitations and risks
+
+- **Page text is stored locally.** Each note keeps up to 60 characters of the text on either side of its element, so a note on a table row stores that row's data (names, order numbers) in your local database.
+- **No notes inside iframes.** A note on framed content can only ring the whole frame.
