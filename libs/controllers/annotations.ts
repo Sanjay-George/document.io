@@ -154,6 +154,52 @@ router.post("/:id/replies", async (req, res) => {
 });
 
 /**
+ * Edits one of your own replies
+ * @param {string} req.params.id - The ID of the annotation
+ * @param {string} req.params.replyId - The ID of the reply; an agent's reply can't be edited
+ * @param {string} req.body.text
+ * @returns {boolean} True if the reply was saved
+ */
+router.put("/:id/replies/:replyId", async (req, res) => {
+    try {
+        const { text } = req.body;
+        if (typeof text !== "string" || !text.trim()) {
+            res.sendStatus(400);
+            return;
+        }
+        if (!await annotationDB.updateReply(req.params.id, req.params.replyId, text.trim())) {
+            res.sendStatus(404);
+            return;
+        }
+        res.send(true);
+    }
+    catch (ex) {
+        console.error(ex);
+        res.sendStatus(500);
+    }
+});
+
+/**
+ * Deletes a reply, yours or an agent's
+ * @param {string} req.params.id - The ID of the annotation
+ * @param {string} req.params.replyId - The ID of the reply
+ * @returns {boolean} True if the reply is gone
+ */
+router.delete("/:id/replies/:replyId", async (req, res) => {
+    try {
+        if (!await annotationDB.deleteReply(req.params.id, req.params.replyId)) {
+            res.sendStatus(404);
+            return;
+        }
+        res.send(true);
+    }
+    catch (ex) {
+        console.error(ex);
+        res.sendStatus(500);
+    }
+});
+
+/**
  * Resolves or reopens an annotation's replies
  * @param {string} req.params.id - The ID of the annotation
  * @param {boolean} req.body.resolved

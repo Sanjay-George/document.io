@@ -25,6 +25,8 @@ type Props = {
     onDelete: () => void;
     onReanchor: () => void;
     onReply: (text: string) => Promise<void> | void;
+    onEditReply: (replyId: string, text: string) => Promise<void> | void;
+    onDeleteReply: (replyId: string) => void;
     onToggleResolved: () => void;
     /** Navigate to the note's page (off-page notes only). */
     onOpen?: () => void;
@@ -51,6 +53,8 @@ export default function AnnotationCard({
     onDelete,
     onReanchor,
     onReply,
+    onEditReply,
+    onDeleteReply,
     onToggleResolved,
     onOpen,
     onMoveUp,
@@ -195,6 +199,8 @@ export default function AnnotationCard({
                             replies={replies}
                             resolved={note.resolved}
                             onReply={onReply}
+                            onEditReply={onEditReply}
+                            onDeleteReply={onDeleteReply}
                             onToggleResolved={onToggleResolved}
                         />
                     )}

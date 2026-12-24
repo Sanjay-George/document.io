@@ -1,13 +1,14 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Annotation, Reply } from '@/models/annotations';
-import { addReply, setResolved } from '@/data_access/annotations';
+import { addReply, deleteReply, setResolved, updateReply } from '@/data_access/annotations';
 import { mountCompanion, type CompanionHandle } from '../../support/companion';
 
 /**
  * Page type: a note's replies. They stay folded behind the message icon until
  * it's clicked; a reply goes out trimmed and blank ones never do; Resolve and
- * Reopen flip the note's state; the popover shows only the latest two.
+ * Reopen flip the note's state; the popover shows only the latest two. You can
+ * edit your own replies and delete any.
  */
 
 const { notes } = vi.hoisted(() => {
@@ -52,10 +53,12 @@ vi.mock('@/data_access/annotations', () => ({
     addAnnotation: vi.fn(),
     addReply: vi.fn(async () => {}),
     deleteAnnotation: vi.fn(),
+    deleteReply: vi.fn(async () => {}),
     setResolved: vi.fn(async () => {}),
     updateAnnotation: vi.fn(),
     saveAnchorAsLastSeen: vi.fn(async () => {}),
     updateAnnotations: vi.fn(),
+    updateReply: vi.fn(async () => {}),
     useAnnotations: () => ({ data: notes, isLoading: false, error: null }),
 }));
 
@@ -82,9 +85,10 @@ async function openReplies(handle: CompanionHandle, title: string) {
 
 const findReplyBox = (handle: CompanionHandle) => handle.shadow.querySelector<HTMLInputElement>('input[aria-label="Reply"]')!;
 
-/** Type into the reply box the way a browser does, then press Enter. */
-async function sendReply(handle: CompanionHandle, text: string) {
-    const input = findReplyBox(handle);
+const sendReply = (handle: CompanionHandle, text: string) => submit(findReplyBox(handle), text);
+
+/** Type into a box the way a browser does, then press Enter. */
+async function submit(input: HTMLInputElement, text: string) {
     await act(async () => {
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text);
         input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -92,6 +96,30 @@ async function sendReply(handle: CompanionHandle, text: string) {
     await act(async () => {
         input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     });
+}
+
+const findEditBox = (handle: CompanionHandle) => handle.shadow.querySelector<HTMLInputElement>('input[aria-label="Edit reply"]');
+
+/** The bubble showing a reply, with its Edit and Delete buttons. */
+function findReply(handle: CompanionHandle, text: string): HTMLElement {
+    const reply = [...handle.shadow.querySelectorAll<HTMLElement>('.group\\/reply')].find((e) => e.textContent?.includes(text));
+    if (!reply) throw new Error(`no reply reading “${text}”`);
+    return reply;
+}
+
+const findReplyButton = (handle: CompanionHandle, text: string, label: string) =>
+    [...findReply(handle, text).querySelectorAll('button')].find((b) => b.textContent === label);
+
+/** Open your own reply “The Excel one.” for editing. */
+async function openEdit(handle: CompanionHandle) {
+    await openReplies(handle, 'Export filter');
+    await act(async () => click(findReplyButton(handle, 'The Excel one.', 'Edit')!));
+}
+
+/** Click Delete on the agent's reply “Which export?”; the reply then asks. */
+async function askToDelete(handle: CompanionHandle) {
+    await openReplies(handle, 'Export filter');
+    await act(async () => click(findReplyButton(handle, 'Which export?', 'Delete')!));
 }
 
 /** Mount the companion on a page with both notes' elements. */
@@ -219,5 +247,91 @@ describe('Page: replies on a note', () => {
         await act(async () => click(find(handle, 'button', 'Show 2 earlier replies')));
 
         expect(getPopover(handle).textContent).toContain('Which export?');
+    });
+
+    it('saves an edited reply trimmed, then closes the box', async () => {
+        handle = await mountWithNotes();
+        await openEdit(handle);
+
+        await submit(findEditBox(handle)!, '  The CSV one.  ');
+
+        expect(updateReply).toHaveBeenCalledWith('open', 'r2', 'The CSV one.');
+        expect(findEditBox(handle)).toBeNull();
+    });
+
+    it('never saves a blank edit', async () => {
+        handle = await mountWithNotes();
+        await openEdit(handle);
+
+        await submit(findEditBox(handle)!, '   ');
+
+        expect(updateReply).not.toHaveBeenCalled();
+    });
+
+    it('keeps an edit that failed to save, and says so', async () => {
+        vi.mocked(updateReply).mockRejectedValueOnce(new Error('offline'));
+        handle = await mountWithNotes();
+        await openEdit(handle);
+
+        await submit(findEditBox(handle)!, 'The CSV one.');
+
+        expect(findEditBox(handle)!.value).toBe('The CSV one.');
+        expect(handle.shadow.textContent).toContain("Couldn't save your reply");
+    });
+
+    it('drops the edit on Esc', async () => {
+        handle = await mountWithNotes();
+        await openEdit(handle);
+
+        await act(async () => findEditBox(handle)!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+
+        expect(findEditBox(handle)).toBeNull();
+        expect(updateReply).not.toHaveBeenCalled();
+    });
+
+    it("offers no Edit on an agent's reply", async () => {
+        handle = await mountWithNotes();
+
+        await openReplies(handle, 'Export filter');
+
+        expect(findReplyButton(handle, 'Which export?', 'Edit')).toBeUndefined();
+    });
+
+    it('asks before deleting a reply', async () => {
+        handle = await mountWithNotes();
+
+        await askToDelete(handle);
+
+        expect(findReply(handle, 'Which export?').textContent).toContain('Delete?');
+        expect(deleteReply).not.toHaveBeenCalled();
+    });
+
+    it('deletes the reply once confirmed', async () => {
+        handle = await mountWithNotes();
+        await askToDelete(handle);
+
+        await act(async () => click(findReplyButton(handle, 'Which export?', 'Yes')!));
+
+        expect(deleteReply).toHaveBeenCalledWith('open', 'r1');
+    });
+
+    it('keeps the reply on No', async () => {
+        handle = await mountWithNotes();
+        await askToDelete(handle);
+
+        await act(async () => click(findReplyButton(handle, 'Which export?', 'No')!));
+
+        expect(findReply(handle, 'Which export?').textContent).not.toContain('Delete?');
+        expect(deleteReply).not.toHaveBeenCalled();
+    });
+
+    it('says so when deleting a reply fails', async () => {
+        vi.mocked(deleteReply).mockRejectedValueOnce(new Error('offline'));
+        handle = await mountWithNotes();
+        await askToDelete(handle);
+
+        await act(async () => click(findReplyButton(handle, 'Which export?', 'Yes')!));
+
+        expect(handle.shadow.textContent).toContain("Couldn't delete the reply");
     });
 });

@@ -11,6 +11,8 @@ export const API_ROUTES = [
     ["PUT", /^\/annotations\/[\w-]+\/?$/],
     ["PUT", /^\/annotations\/[\w-]+\/anchor-as-last-seen$/],
     ["POST", /^\/annotations\/[\w-]+\/replies$/],
+    ["PUT", /^\/annotations\/[\w-]+\/replies\/[\w-]+$/],
+    ["DELETE", /^\/annotations\/[\w-]+\/replies\/[\w-]+$/],
     ["PUT", /^\/annotations\/[\w-]+\/resolved$/],
     ["DELETE", /^\/annotations\/[\w-]+$/],
 ];

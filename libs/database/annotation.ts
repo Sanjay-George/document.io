@@ -96,6 +96,24 @@ export default class AnnotationDB {
         return result.matchedCount > 0 ? saved : null;
     }
 
+    /** Change the text of your own reply; false when there is no such reply. */
+    async updateReply(id: string, replyId: string, text: string) {
+        const result = await this.replies.updateOne(
+            { _id: new ObjectId(id), replies: { $elemMatch: { id: replyId, by: 'you' } } },
+            { $set: { 'replies.$.text': text } }
+        );
+        return result.matchedCount > 0;
+    }
+
+    /** False when the note doesn't exist; a reply that's already gone is fine. */
+    async deleteReply(id: string, replyId: string) {
+        const result = await this.replies.updateOne(
+            { _id: new ObjectId(id) },
+            { $pull: { replies: { id: replyId } } }
+        );
+        return result.matchedCount > 0;
+    }
+
     async setResolved(id: string, resolved: boolean) {
         const result = await this.collection.updateOne(
             { _id: new ObjectId(id) },

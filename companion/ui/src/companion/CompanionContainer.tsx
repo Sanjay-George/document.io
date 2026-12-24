@@ -10,10 +10,12 @@ import {
     addAnnotation,
     addReply,
     deleteAnnotation,
+    deleteReply,
     saveAnchorAsLastSeen,
     setResolved,
     updateAnnotation,
     updateAnnotations,
+    updateReply,
     useAnnotations,
 } from '@/data_access/annotations';
 import { NoteFlags, draftFromAnnotation, draftToAnnotationInput, toNotes, countDocumentationNotes, includeDocumentation } from '@/companion/adapter';
@@ -356,13 +358,27 @@ export default function CompanionContainer() {
         showToast('Note deleted', 'ok');
     };
 
-    const replyToNote = async (id: string, text: string) => {
+    /** Run a reply's save and refetch; on failure say so and rethrow, so the draft is kept. */
+    const saveReply = async (save: () => Promise<void>) => {
         if (!documentationId) return;
         try {
-            await addReply(id, text);
+            await save();
         } catch (err) {
             showToast("Couldn't save your reply", 'warn');
             throw err;
+        }
+        await mutate(ALL_ANNOTATIONS_KEY(documentationId));
+    };
+    const replyToNote = (id: string, text: string) => saveReply(() => addReply(id, text));
+    const editReply = (id: string, replyId: string, text: string) => saveReply(() => updateReply(id, replyId, text));
+
+    const removeReply = async (noteId: string, replyId: string) => {
+        if (!documentationId) return;
+        try {
+            await deleteReply(noteId, replyId);
+        } catch {
+            showToast("Couldn't delete the reply", 'warn');
+            return;
         }
         await mutate(ALL_ANNOTATIONS_KEY(documentationId));
     };
@@ -586,6 +602,8 @@ export default function CompanionContainer() {
                 onDelete={deleteNote}
                 onReanchor={startReanchor}
                 onReply={replyToNote}
+                onEditReply={editReply}
+                onDeleteReply={removeReply}
                 onToggleResolved={toggleResolved}
                 onOpen={openNote}
                 onMoveUp={(id) => moveNote(id, 'up')}
@@ -665,6 +683,8 @@ export default function CompanionContainer() {
                 onReanchorNote={startReanchor}
                 onDeleteNote={deleteNote}
                 onReplyToNote={replyToNote}
+                onEditReply={editReply}
+                onDeleteReply={removeReply}
                 onToggleResolved={toggleResolved}
                 onPickTarget={handlePickTarget}
             />

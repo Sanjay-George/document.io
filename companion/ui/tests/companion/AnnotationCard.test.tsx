@@ -17,7 +17,7 @@ function renderCard(note: Note) {
     const noop = vi.fn();
     act(() =>
         createRoot(host).render(
-            <AnnotationCard note={note} selected onSelect={noop} onEdit={noop} onDelete={noop} onReanchor={noop} onReply={noop} onToggleResolved={noop} onOpen={noop} />,
+            <AnnotationCard note={note} selected onSelect={noop} onEdit={noop} onDelete={noop} onReanchor={noop} onReply={noop} onEditReply={noop} onDeleteReply={noop} onToggleResolved={noop} onOpen={noop} />,
         ),
     );
     return host;

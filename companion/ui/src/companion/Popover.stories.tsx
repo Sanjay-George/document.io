@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import Popover from '@/companion/Popover';
 import { sampleNotes } from '@/companion/fixtures';
-import { appendReply } from '@/companion/helpers';
+import { appendReply, editReply, removeReply } from '@/companion/helpers';
 import { Note } from '@/companion/types';
 
 const noop = () => {};
@@ -17,6 +17,8 @@ const meta = {
         onReanchor: noop,
         onDelete: noop,
         onReply: noop,
+        onEditReply: noop,
+        onDeleteReply: noop,
         onToggleResolved: noop,
         onPrev: noop,
         onNext: noop,
@@ -38,6 +40,8 @@ export const Default: Story = {
                 {...args}
                 note={note}
                 onReply={(text) => setNote((n) => appendReply(n, text))}
+                onEditReply={(replyId, text) => setNote((n) => editReply(n, replyId, text))}
+                onDeleteReply={(replyId) => setNote((n) => removeReply(n, replyId))}
                 onToggleResolved={() => setNote((n) => ({ ...n, resolved: !n.resolved }))}
             />
         );

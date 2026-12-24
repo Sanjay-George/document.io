@@ -10,12 +10,12 @@ import { resetDom } from '../support/dom';
 afterEach(resetDom);
 
 const buildReplies = (count: number): NoteReply[] =>
-    Array.from({ length: count }, (_, i) => ({ id: `r${i}`, author: 'You', text: `Reply ${i}`, created: new Date() }));
+    Array.from({ length: count }, (_, i) => ({ id: `r${i}`, by: 'you', author: 'You', text: `Reply ${i}`, created: new Date() }));
 
 function renderReplies(replies: NoteReply[], onReply = vi.fn()) {
     const host = document.createElement('div');
     document.body.appendChild(host);
-    act(() => createRoot(host).render(<Replies replies={replies} onReply={onReply} onToggleResolved={vi.fn()} visibleCount={2} />));
+    act(() => createRoot(host).render(<Replies replies={replies} onReply={onReply} onEditReply={vi.fn()} onDeleteReply={vi.fn()} onToggleResolved={vi.fn()} visibleCount={2} />));
     return host;
 }
 

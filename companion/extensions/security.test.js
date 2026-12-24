@@ -29,6 +29,8 @@ const NOTE_ROUTES = [
     ["PUT", "/annotations/abc123"],
     ["PUT", "/annotations/abc123/anchor-as-last-seen"],
     ["POST", "/annotations/abc123/replies"],
+    ["PUT", "/annotations/abc123/replies/def456"],
+    ["DELETE", "/annotations/abc123/replies/def456"],
     ["PUT", "/annotations/abc123/resolved"],
 ];
 for (const [method, path] of NOTE_ROUTES) {
@@ -39,7 +41,7 @@ for (const [method, path] of NOTE_ROUTES) {
     });
 }
 
-test("buildApiRequest: a page can't delete a note's replies", () => {
+test("buildApiRequest: a page can't delete all of a note's replies at once", () => {
     const act = () => buildApiRequest("/annotations/abc123/replies", { method: "DELETE" }, API);
 
     assert.throws(act, /not allowed/);

@@ -2,7 +2,7 @@ import { ComponentProps, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import AnnotationCard from '@/companion/AnnotationCard';
 import { sampleNotes } from '@/companion/fixtures';
-import { appendReply } from '@/companion/helpers';
+import { appendReply, editReply, removeReply } from '@/companion/helpers';
 
 const noop = () => {};
 
@@ -22,6 +22,8 @@ const meta = {
         onDelete: noop,
         onReanchor: noop,
         onReply: noop,
+        onEditReply: noop,
+        onDeleteReply: noop,
         onToggleResolved: noop,
         onOpen: noop,
         onMoveUp: noop,
@@ -47,6 +49,8 @@ function Expandable(args: ComponentProps<typeof AnnotationCard>) {
             selected={selected}
             onSelect={() => setSelected((v) => !v)}
             onReply={(text) => setNote((n) => appendReply(n, text))}
+            onEditReply={(replyId, text) => setNote((n) => editReply(n, replyId, text))}
+            onDeleteReply={(replyId) => setNote((n) => removeReply(n, replyId))}
             onToggleResolved={() => setNote((n) => ({ ...n, resolved: !n.resolved }))}
         />
     );

@@ -4,7 +4,7 @@ import CompanionPanel from '@/companion/CompanionPanel';
 import { Mode, Note, Tab } from '@/companion/types';
 import { PanelOrientation } from '@/models/panelOrientation';
 import { noteSetTitle, sampleNotes } from '@/companion/fixtures';
-import { appendReply } from '@/companion/helpers';
+import { appendReply, editReply, removeReply } from '@/companion/helpers';
 
 const noop = () => {};
 
@@ -27,6 +27,8 @@ const meta = {
         onDelete: noop,
         onReanchor: noop,
         onReply: noop,
+        onEditReply: noop,
+        onDeleteReply: noop,
         onToggleResolved: noop,
     },
     // Stage that works for both docks: right-aligned when vertical, bottom when horizontal.
@@ -70,6 +72,8 @@ function Harness({
             onDelete={noop}
             onReanchor={noop}
             onReply={(id, text) => update(id, (n) => appendReply(n, text))}
+            onEditReply={(id, replyId, text) => update(id, (n) => editReply(n, replyId, text))}
+            onDeleteReply={(id, replyId) => update(id, (n) => removeReply(n, replyId))}
             onToggleResolved={(id) => update(id, (n) => ({ ...n, resolved: !n.resolved }))}
             onOpen={noop}
             onMoveUp={noop}

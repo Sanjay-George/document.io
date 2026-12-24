@@ -15,6 +15,8 @@ type Props = {
     /** Start re-anchoring this note to a different element. */
     onReanchor: () => void;
     onReply: (text: string) => Promise<void> | void;
+    onEditReply: (replyId: string, text: string) => Promise<void> | void;
+    onDeleteReply: (replyId: string) => void;
     onToggleResolved: () => void;
     /** Select the previous / next on-page note; null disables at the list ends. */
     onPrev?: (() => void) | null;
@@ -30,7 +32,7 @@ type Props = {
  * Positioning (x/y/placement) is owned by the host; this renders the card.
  */
 const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
-    { note, onClose, onEdit, onDelete, onReanchor, onReply, onToggleResolved, onPrev, onNext, placement = 'below', style },
+    { note, onClose, onEdit, onDelete, onReanchor, onReply, onEditReply, onDeleteReply, onToggleResolved, onPrev, onNext, placement = 'below', style },
     ref,
 ) {
     const [repliesOpen, setRepliesOpen] = useState(false);
@@ -102,6 +104,8 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
                             replies={replies}
                             resolved={note.resolved}
                             onReply={onReply}
+                            onEditReply={onEditReply}
+                            onDeleteReply={onDeleteReply}
                             onToggleResolved={onToggleResolved}
                             visibleCount={2}
                         />

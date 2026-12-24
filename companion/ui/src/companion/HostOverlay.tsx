@@ -25,6 +25,8 @@ type Props = {
     onReanchorNote: (id: string) => void;
     onDeleteNote: (id: string) => void;
     onReplyToNote: (id: string, text: string) => Promise<void> | void;
+    onEditReply: (id: string, replyId: string, text: string) => Promise<void> | void;
+    onDeleteReply: (id: string, replyId: string) => void;
     onToggleResolved: (id: string) => void;
     onPickTarget: (target: PickedTarget) => void;
 };
@@ -117,6 +119,8 @@ export default function HostOverlay({
     onReanchorNote,
     onDeleteNote,
     onReplyToNote,
+    onEditReply,
+    onDeleteReply,
     onToggleResolved,
     onPickTarget,
 }: Props) {
@@ -276,6 +280,8 @@ export default function HostOverlay({
                     onReanchor={() => onReanchorNote(selectedNote.id)}
                     onDelete={() => onDeleteNote(selectedNote.id)}
                     onReply={(text) => onReplyToNote(selectedNote.id, text)}
+                    onEditReply={(replyId, text) => onEditReply(selectedNote.id, replyId, text)}
+                    onDeleteReply={(replyId) => onDeleteReply(selectedNote.id, replyId)}
                     onToggleResolved={() => onToggleResolved(selectedNote.id)}
                     onPrev={prevId ? () => onSelectNote(prevId) : null}
                     onNext={nextId ? () => onSelectNote(nextId) : null}

@@ -1,5 +1,5 @@
 import { AnchorMeta } from '@/utils/anchor';
-import { SourceRef } from '@/models/annotations';
+import { Reply, SourceRef } from '@/models/annotations';
 
 /**
  * Types for the document.io in-context annotation companion.
@@ -53,6 +53,7 @@ export interface Note {
 /** A reply under a note, ready to show. */
 export interface NoteReply {
     id: string;
+    by: Reply['by'];
     /** "You", or the agent's name. */
     author: string;
     text: string;

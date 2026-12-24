@@ -22,6 +22,8 @@ type Props = {
     onDelete: (id: string) => void;
     onReanchor: (id: string) => void;
     onReply: (id: string, text: string) => Promise<void> | void;
+    onEditReply: (id: string, replyId: string, text: string) => Promise<void> | void;
+    onDeleteReply: (id: string, replyId: string) => void;
     onToggleResolved: (id: string) => void;
     /** Navigate to an off-page note's page. */
     onOpen?: (id: string) => void;
@@ -69,6 +71,8 @@ export default function CompanionPanel({
     onDelete,
     onReanchor,
     onReply,
+    onEditReply,
+    onDeleteReply,
     onToggleResolved,
     onOpen,
     onMoveUp,
@@ -128,6 +132,8 @@ export default function CompanionPanel({
                                 onDelete={() => onDelete(note.id)}
                                 onReanchor={() => onReanchor(note.id)}
                                 onReply={(text) => onReply(note.id, text)}
+                                onEditReply={(replyId, text) => onEditReply(note.id, replyId, text)}
+                                onDeleteReply={(replyId) => onDeleteReply(note.id, replyId)}
                                 onToggleResolved={() => onToggleResolved(note.id)}
                                 onOpen={onOpen ? () => onOpen(note.id) : undefined}
                                 onMoveUp={onMoveUp ? () => onMoveUp(note.id) : undefined}

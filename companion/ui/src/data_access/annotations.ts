@@ -64,6 +64,22 @@ export const addReply = async (annotationId: string, text: string) => {
     });
 }
 
+export const updateReply = async (annotationId: string, replyId: string, text: string) => {
+    await fetch(`${API_URL}/annotations/${annotationId}/replies/${replyId}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ text })
+    });
+}
+
+export const deleteReply = async (annotationId: string, replyId: string) => {
+    await fetch(`${API_URL}/annotations/${annotationId}/replies/${replyId}`, {
+        method: 'DELETE'
+    });
+}
+
 export const setResolved = async (annotationId: string, resolved: boolean) => {
     await fetch(`${API_URL}/annotations/${annotationId}/resolved`, {
         method: 'PUT',

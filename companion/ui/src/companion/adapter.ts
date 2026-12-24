@@ -36,7 +36,7 @@ export function includeDocumentation(list: SiteDocumentation[], current: SiteDoc
 export type NoteFlags = { onPage?: boolean; broken?: boolean };
 
 export function toNoteReply({ id, text, by, client, created }: Reply): NoteReply {
-    return { id, text, created, author: by === 'you' ? 'You' : client || 'Agent' };
+    return { id, text, by, created, author: by === 'you' ? 'You' : client || 'Agent' };
 }
 
 /** Map one persisted annotation to a numbered Note. */

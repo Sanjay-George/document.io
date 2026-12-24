@@ -309,8 +309,18 @@ export function safeUrl(
 
 /** The note with your reply added, kept in memory: for the demo companion and stories. */
 export function appendReply(note: Note, text: string): Note {
-    const reply = { id: `r${Date.now()}`, author: 'You', text, created: new Date() };
+    const reply = { id: `r${Date.now()}`, by: 'you' as const, author: 'You', text, created: new Date() };
     return { ...note, resolved: false, replies: [...(note.replies ?? []), reply] };
+}
+
+/** The note with one reply's text changed, in memory. */
+export function editReply(note: Note, replyId: string, text: string): Note {
+    return { ...note, replies: note.replies?.map((r) => (r.id === replyId ? { ...r, text } : r)) };
+}
+
+/** The note without one reply, in memory. */
+export function removeReply(note: Note, replyId: string): Note {
+    return { ...note, replies: note.replies?.filter((r) => r.id !== replyId) };
 }
 
 /** "just now", "5 min ago", "3 h ago", "2 d ago", then the date. */
