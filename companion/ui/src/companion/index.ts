@@ -22,6 +22,8 @@ export { default as NumberCircle } from '@/companion/NumberCircle';
 export { default as NoteBody } from '@/companion/NoteBody';
 export { default as BrandGlyph } from '@/companion/BrandGlyph';
 export { default as TextButton } from '@/companion/TextButton';
+export { default as IconButton } from '@/companion/IconButton';
+export { default as PanelHeader } from '@/companion/PanelHeader';
 export { default as Replies } from '@/companion/Replies';
 export { default as ReplyCount } from '@/companion/ReplyCount';
 export { renderMarkdown, snippet } from '@/companion/markdown';

@@ -36,7 +36,7 @@ webfonts (Instrument Sans + JetBrains Mono) are imported from
 | `Toast` | Success / warn toast (§9) |
 | `EmptyState` | "Nothing here yet" (§10) |
 | `AnnotationBanner` | Annotate / re-anchor prompt banner |
-| `NoteBody`, `NumberCircle`, `BrandGlyph`, `TextButton` | Shared primitives |
+| `NoteBody`, `NumberCircle`, `BrandGlyph`, `TextButton`, `IconButton`, `PanelHeader` | Shared primitives |
 | `renderMarkdown`, `snippet` | Note-body Markdown rendering |
 
 Everything is re-exported from [`index.ts`](./index.ts).
