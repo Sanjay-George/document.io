@@ -26,7 +26,7 @@ type Props = {
     onEditNote: (id: string) => void;
     onReanchorNote: (id: string) => void;
     onDeleteNote: (id: string) => void;
-    onReplyToNote: (id: string, text: string) => void;
+    onReplyToNote: (id: string, text: string) => Promise<void> | void;
     onToggleResolved: (id: string) => void;
     onPickTarget: (target: PickedTarget) => void;
 };

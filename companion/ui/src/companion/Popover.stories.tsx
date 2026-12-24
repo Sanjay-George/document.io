@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import Popover from '@/companion/Popover';
 import { sampleNotes } from '@/companion/fixtures';
+import { appendReply } from '@/companion/helpers';
+import { Note } from '@/companion/types';
 
 const noop = () => {};
 
@@ -26,8 +29,20 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Clear `onPrev`/`onNext` to hide the prev/next stepper in the header. */
-export const Default: Story = {};
+/** Reply and Resolve update the note. Clear `onPrev`/`onNext` to hide the prev/next stepper in the header. */
+export const Default: Story = {
+    render: function Conversation(args) {
+        const [note, setNote] = useState<Note>(args.note);
+        return (
+            <Popover
+                {...args}
+                note={note}
+                onReply={(text) => setNote((n) => appendReply(n, text))}
+                onToggleResolved={() => setNote((n) => ({ ...n, resolved: !n.resolved }))}
+            />
+        );
+    },
+};
 
 /** Read-only (exported file) — the Edit / Re-anchor / Delete action row is hidden. */
 export const ReadOnly: Story = { args: { readOnly: true } };

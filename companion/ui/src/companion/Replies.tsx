@@ -1,30 +1,39 @@
 import { useState } from 'react';
 import { NoteReply } from '@/companion/types';
 import { renderMarkdown } from '@/companion/markdown';
-import { timeAgo } from '@/companion/helpers';
+import { formatTimeAgo } from '@/companion/helpers';
 import { CheckIcon } from '@/companion/icons';
 import TextButton from '@/companion/TextButton';
 
 type Props = {
     replies: NoteReply[];
     resolved?: boolean;
-    onReply: (text: string) => void;
+    /** Rejects when the reply wasn't saved, so the draft is kept. */
+    onReply: (text: string) => Promise<void> | void;
     onToggleResolved: () => void;
     /** Show only the latest this many; the rest fold behind "Show N earlier". */
-    latest?: number;
+    visibleCount?: number;
 };
 
 /** A note's replies under a divider, with a box to add one. */
-export default function Replies({ replies, resolved = false, onReply, onToggleResolved, latest }: Props) {
+export default function Replies({ replies, resolved = false, onReply, onToggleResolved, visibleCount }: Props) {
     const [showAll, setShowAll] = useState(false);
     const [draft, setDraft] = useState('');
-    const folded = showAll || latest === undefined ? 0 : Math.max(0, replies.length - latest);
+    const [sending, setSending] = useState(false);
+    const foldedCount = showAll || visibleCount === undefined ? 0 : Math.max(0, replies.length - visibleCount);
 
-    const send = () => {
+    const send = async () => {
         const text = draft.trim();
-        if (!text) return;
-        onReply(text);
-        setDraft('');
+        if (!text || sending) return;
+        setSending(true);
+        try {
+            await onReply(text);
+            setDraft('');
+        } catch {
+            // The caller reports the failure; the draft stays for a retry.
+        } finally {
+            setSending(false);
+        }
     };
 
     return (
@@ -42,20 +51,20 @@ export default function Replies({ replies, resolved = false, onReply, onToggleRe
                 </div>
             )}
 
-            {folded > 0 && (
+            {foldedCount > 0 && (
                 <button
                     type="button"
                     onClick={() => setShowAll(true)}
                     className="cursor-pointer self-start border-none bg-transparent p-0 font-dio-ui text-[12px] font-semibold text-dio-accent-ink hover:text-dio-primary"
                 >
-                    Show {folded} earlier {folded === 1 ? 'reply' : 'replies'}
+                    Show {foldedCount} earlier {foldedCount === 1 ? 'reply' : 'replies'}
                 </button>
             )}
 
-            {replies.slice(folded).map((reply) => (
+            {replies.slice(foldedCount).map((reply) => (
                 <div key={reply.id} className="rounded-dio-button bg-dio-subtle px-[11px] py-[9px]">
                     <div className="text-[12px] text-dio-secondary">
-                        <b className="font-semibold text-dio-body">{reply.author}</b> · {timeAgo(reply.created)}
+                        <b className="font-semibold text-dio-body">{reply.author}</b> · {formatTimeAgo(reply.created)}
                     </div>
                     <div className="mt-[3px] text-[13px] leading-[1.45] text-dio-primary [&>*:last-child]:mb-0">
                         {renderMarkdown(reply.text)}

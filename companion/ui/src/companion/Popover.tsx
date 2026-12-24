@@ -16,7 +16,7 @@ type Props = {
     onDelete: () => void;
     /** Start re-anchoring this note to a different element. */
     onReanchor: () => void;
-    onReply: (text: string) => void;
+    onReply: (text: string) => Promise<void> | void;
     onToggleResolved: () => void;
     /** Select the previous / next on-page note; null disables at the list ends. */
     onPrev?: (() => void) | null;
@@ -107,7 +107,7 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
                             resolved={note.resolved}
                             onReply={onReply}
                             onToggleResolved={onToggleResolved}
-                            latest={2}
+                            visibleCount={2}
                         />
                     )}
                 </div>

@@ -191,7 +191,10 @@ export default function CompanionContainer() {
             refreshedIds.current.add(a.id);
             const seen = buildAnchor(el);
             if (JSON.stringify(seen) === JSON.stringify(a.anchorAsLastSeen)) continue;
-            saveAnchorAsLastSeen(a.id, seen).then(() => mutate(ALL_ANNOTATIONS_KEY(documentationId)));
+            saveAnchorAsLastSeen(a.id, seen)
+                .then(() => mutate(ALL_ANNOTATIONS_KEY(documentationId)))
+                // Best effort: the next page load tries again.
+                .catch(() => {});
         }
         // eslint-disable-next-line
     }, [annotations, tick]);
@@ -360,13 +363,23 @@ export default function CompanionContainer() {
 
     const replyToNote = async (id: string, text: string) => {
         if (!documentationId) return;
-        await addReply(id, text);
+        try {
+            await addReply(id, text);
+        } catch (err) {
+            showToast("Couldn't save your reply", 'warn');
+            throw err;
+        }
         await mutate(ALL_ANNOTATIONS_KEY(documentationId));
     };
 
     const toggleResolved = async (id: string) => {
         if (!documentationId) return;
-        await setResolved(id, !annotations.find((a) => a.id === id)?.resolved);
+        try {
+            await setResolved(id, !annotations.find((a) => a.id === id)?.resolved);
+        } catch {
+            showToast("Couldn't update the note", 'warn');
+            return;
+        }
         await mutate(ALL_ANNOTATIONS_KEY(documentationId));
     };
 

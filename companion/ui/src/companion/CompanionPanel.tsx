@@ -22,7 +22,7 @@ type Props = {
     onEdit: (id: string) => void;
     onDelete: (id: string) => void;
     onReanchor: (id: string) => void;
-    onReply: (id: string, text: string) => void;
+    onReply: (id: string, text: string) => Promise<void> | void;
     onToggleResolved: (id: string) => void;
     /** Navigate to an off-page note's page. */
     onOpen?: (id: string) => void;

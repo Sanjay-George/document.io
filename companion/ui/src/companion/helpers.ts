@@ -314,7 +314,7 @@ export function appendReply(note: Note, text: string): Note {
 }
 
 /** "just now", "5 min ago", "3 h ago", "2 d ago", then the date. */
-export function timeAgo(when: Date | string, now: number = Date.now()): string {
+export function formatTimeAgo(when: Date | string, now: number = Date.now()): string {
     const minutes = Math.floor((now - new Date(when).getTime()) / 60000);
     if (minutes < 1) return 'just now';
     if (minutes < 60) return `${minutes} min ago`;
