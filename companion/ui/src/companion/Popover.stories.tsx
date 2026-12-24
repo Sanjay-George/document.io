@@ -43,6 +43,3 @@ export const Default: Story = {
         );
     },
 };
-
-/** Read-only (exported file) — the Edit / Re-anchor / Delete action row is hidden. */
-export const ReadOnly: Story = { args: { readOnly: true } };

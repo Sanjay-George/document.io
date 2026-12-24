@@ -27,8 +27,8 @@ const fetchSiteDocumentations = (): Promise<SiteDocumentationData[]> =>
         : window.fetch(`${API_URL}/documentations?site=${encodeURIComponent(window.location.origin)}`).then((res) => res.json());
 
 /** Documentations on this page's site, for the panel's picker. Pass false to skip the fetch. */
-export const useSiteDocumentations = (enabled: boolean) =>
-    useSWR<SiteDocumentationData[]>(enabled ? SITE_DOCUMENTATIONS_KEY : null, fetchSiteDocumentations);
+export const useSiteDocumentations = () =>
+    useSWR<SiteDocumentationData[]>(SITE_DOCUMENTATIONS_KEY, fetchSiteDocumentations);
 
 /** Keep showing this documentation in the tab as you move between pages. */
 export const rememberDocumentation = (id: string) => window.documentioAPI?.setDocumentation?.(id);

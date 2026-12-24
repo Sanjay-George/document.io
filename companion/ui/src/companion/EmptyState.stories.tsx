@@ -13,5 +13,4 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Clear `onAddNote` for the read-only export view, which drops the call-to-action. */
 export const Default: Story = {};

@@ -7,8 +7,6 @@ globalThis.DOCIO_MESSAGES = (() => {
     const PAGE_REQUEST = {
         // Fetch data from the document.io backend.
         fetchData: "DOCIO_FETCH",
-        // Fetch any asset (CORS-bypassed) as { contentType, base64 } for the exporter.
-        fetchAsset: "DOCIO_ASSET_FETCH",
         // List the documentations on this page's site, for the picker.
         listDocumentations: "DOCIO_LIST_DOCS",
         // Show another documentation in this tab, from now on.
@@ -20,8 +18,6 @@ globalThis.DOCIO_MESSAGES = (() => {
     const PAGE_RESPONSE = {
         // Response for PAGE_REQUEST.fetchData.
         fetchData: "DOCIO_FETCH_RESPONSE",
-        // Response for PAGE_REQUEST.fetchAsset.
-        fetchAsset: "DOCIO_ASSET_FETCH_RESPONSE",
         listDocumentations: "DOCIO_LIST_DOCS_RESPONSE",
         setDocumentation: "DOCIO_SET_DOC_RESPONSE"
     };
@@ -39,8 +35,6 @@ globalThis.DOCIO_MESSAGES = (() => {
         openCompanion: "OPEN_COMPANION",
         // Fetch data from the document.io backend (CORS-bypassed).
         fetchData: "API_FETCH",
-        // Fetch any asset (CORS-bypassed) as { contentType, base64 } for the exporter.
-        fetchAsset: "ASSET_FETCH",
         // Get the configured API host for the backend.
         getApiHost: "GET_API_HOST",
         // Set the API host for the backend.

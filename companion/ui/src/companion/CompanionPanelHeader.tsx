@@ -17,8 +17,6 @@ type Props = {
     tab: Tab;
     onTabChange: (tab: Tab) => void;
     countAll: number;
-    /** Read-only export view: hide the mode toggle and scope tabs. */
-    readOnly?: boolean;
     /** Current dock orientation; omit to hide the orientation toggle. */
     orientation?: PanelOrientation;
     onOrientationChange?: (orientation: PanelOrientation) => void;
@@ -40,15 +38,13 @@ export default function CompanionPanelHeader({
     tab,
     onTabChange,
     countAll,
-    readOnly = false,
     orientation,
     onOrientationChange,
     choice,
     onOpenSettings,
 }: Props) {
     const [switching, setSwitching] = useState(false);
-    const switchChoice = readOnly ? undefined : choice;
-    const heading = switchChoice ? (
+    const heading = choice ? (
         <button
             type="button"
             onClick={() => setSwitching((open) => !open)}
@@ -105,7 +101,7 @@ export default function CompanionPanelHeader({
                 </>
             }
         >
-            {switchChoice && switching && (
+            {choice && switching && (
                 <>
                     <button
                         type="button"
@@ -115,22 +111,20 @@ export default function CompanionPanelHeader({
                     />
                     <div className="absolute inset-x-3 top-full z-20 -mt-1.5 max-h-[420px] overflow-y-auto rounded-dio-container border border-dio-border-panel bg-white p-2.5 shadow-dio-popover">
                         <DocumentationList
-                            {...switchChoice}
+                            {...choice}
                             onPick={(id) => {
                                 setSwitching(false);
-                                switchChoice.onPick(id);
+                                choice.onPick(id);
                             }}
                         />
                     </div>
                 </>
             )}
 
-            {!readOnly && (
-                <div className="mt-[14px] flex items-center justify-between">
-                    <SegmentedControl value={mode} onChange={onModeChange} />
-                    {mode === 'view' && <ScopeTabs value={tab} onChange={onTabChange} countAll={countAll} />}
-                </div>
-            )}
+            <div className="mt-[14px] flex items-center justify-between">
+                <SegmentedControl value={mode} onChange={onModeChange} />
+                {mode === 'view' && <ScopeTabs value={tab} onChange={onTabChange} countAll={countAll} />}
+            </div>
         </PanelHeader>
     );
 }

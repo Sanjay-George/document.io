@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { COMPANION_URL } from "@/lib/utils";
 import GuestBadge from "./GuestBadge";
-
-const COMPANION_URL = "https://github.com/Sanjay-George/document.io-companion";
 
 export default function HubTopBar() {
     return (

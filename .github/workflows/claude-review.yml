@@ -8,7 +8,6 @@ on:
         description: PR number to review
         required: true
         type: number
-  pull_request:
 
 permissions:
   contents: read
@@ -23,12 +22,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0 # the skill diffs against the merge base
       - uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
             REPO: ${{ github.repository }}
-            PR NUMBER: ${{ github.event.inputs.pr_number }}
+            PR NUMBER: ${{ inputs.pr_number }}
 
-            Review this PR for bugs, security issues, and style problems.
-            Post your findings as review comments on the PR.
+            Read .claude/skills/review-pr/SKILL.md and follow it in PR mode for this PR number.
+            If that file is missing, stop and say so.
+
+            Two differences from the skill, because this runs in CI:
+            - Post the final report as one PR comment with `gh pr comment`. Post nothing else to GitHub.
+            - Link files as https://github.com/${{ github.repository }}/blob/<PR head SHA>/<path>#L<line>.
+          claude_args: |
+            --allowedTools "Read,Grep,Glob,Agent,Bash(gh pr view:*),Bash(gh pr comment:*),Bash(git fetch:*),Bash(git diff:*),Bash(git show:*),Bash(git grep:*),Bash(git log:*)"

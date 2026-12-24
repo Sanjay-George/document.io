@@ -7,7 +7,6 @@ const { PAGE_REQUEST, PAGE_RESPONSE, RUNTIME_REQUEST } = globalThis.DOCIO_MESSAG
     // Page request -> [response type, background message]. Anything else from the page is ignored.
     const PAGE_HANDLERS = {
         [PAGE_REQUEST.fetchData]: [PAGE_RESPONSE.fetchData, (msg) => ({ type: RUNTIME_REQUEST.fetchData, url: msg.url, options: msg.options })],
-        [PAGE_REQUEST.fetchAsset]: [PAGE_RESPONSE.fetchAsset, (msg) => ({ type: RUNTIME_REQUEST.fetchAsset, url: msg.url })],
         [PAGE_REQUEST.listDocumentations]: [PAGE_RESPONSE.listDocumentations, () => ({ type: RUNTIME_REQUEST.listSiteDocumentations })],
         [PAGE_REQUEST.setDocumentation]: [PAGE_RESPONSE.setDocumentation, (msg) => ({ type: RUNTIME_REQUEST.setDocumentationId, documentationId: msg.documentationId })],
     };
@@ -23,7 +22,6 @@ const { PAGE_REQUEST, PAGE_RESPONSE, RUNTIME_REQUEST } = globalThis.DOCIO_MESSAG
     function inject(docId) {
         if (document.getElementById(ROOT_ID)) return;
         injectRoot(docId);
-        injectAssets();
         injectBridge();
         setupMessageListener();
     }
@@ -32,9 +30,6 @@ const { PAGE_REQUEST, PAGE_RESPONSE, RUNTIME_REQUEST } = globalThis.DOCIO_MESSAG
         const root = document.createElement("div");
         root.id = ROOT_ID;
         root.dataset.documentationId = docId;
-        // Expose the companion bundle URLs so the export serializer can inline them.
-        root.dataset.assetJs = chrome.runtime.getURL("dist/assets/index.js");
-        root.dataset.assetCss = chrome.runtime.getURL("dist/assets/index.css");
         root.dataset.settingsUrl = chrome.runtime.getURL("settings/settings.html");
         document.body.appendChild(root);
     }
@@ -53,6 +48,7 @@ const { PAGE_REQUEST, PAGE_RESPONSE, RUNTIME_REQUEST } = globalThis.DOCIO_MESSAG
     function injectBridge() {
         const bridge = document.createElement("script");
         bridge.src = chrome.runtime.getURL("scripts/bridge.js");
+        bridge.onload = injectAssets; // bundle reads documentioAPI at load
         (document.head || document.documentElement).appendChild(bridge);
     }
 

@@ -37,7 +37,6 @@ Mongo Express (a database browser) runs at http://localhost:8081.
 | `MONGO_HOST` / `MONGO_PORT` | `localhost` / `27017` | MongoDB address |
 | `MONGO_DB` | `documenter` | Database name |
 | `MONGO_USER` / `MONGO_PASSWORD` | `root` / `example` | MongoDB credentials |
-| `ALLOWED_ORIGINS` | `http://localhost:3000,*` | CORS allow-list, comma-separated |
 
 ### `ui/.env` (Hub)
 

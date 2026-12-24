@@ -43,11 +43,9 @@ const onPage = (notes: Note[], tab: Tab) =>
 function Harness({
     notes = sampleNotes,
     initialOrientation = PanelOrientation.VERTICAL,
-    readOnly = false,
 }: {
     notes?: Note[];
     initialOrientation?: PanelOrientation;
-    readOnly?: boolean;
 }) {
     const [mode, setMode] = useState<Mode>('view');
     const [tab, setTab] = useState<Tab>('page');
@@ -78,8 +76,6 @@ function Harness({
             onMoveDown={noop}
             firstNoteId={notes[0]?.id}
             lastNoteId={notes[notes.length - 1]?.id}
-            readOnly={readOnly}
-            onExport={readOnly ? undefined : noop}
             orientation={orientation}
             onOrientationChange={setOrientation}
         />
@@ -93,6 +89,3 @@ export const Default: Story = { render: () => <Harness /> };
 export const HorizontalDock: Story = {
     render: () => <Harness initialOrientation={PanelOrientation.HORIZONTAL} />,
 };
-
-/** Read-only export view — no mode toggle, tabs, or per-note editing actions. */
-export const ReadOnly: Story = { render: () => <Harness readOnly /> };

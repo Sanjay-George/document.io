@@ -171,26 +171,7 @@
 .hub-empty-body { margin: 7px auto 0; max-width: 300px; font-size: 13.5px; line-height: 1.5; color: var(--dio-text-muted); }
 .hub-empty-action { margin-top: 20px; display: flex; justify-content: center; }
 
-/* ---------- Upload / assets ---------- */
-.hub-dropzone {
-    width: 100%; min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 10px; border: 1.5px dashed var(--dio-border-field); border-radius: 15px; background: var(--dio-surface-subtle);
-    cursor: pointer; user-select: none; text-align: center; padding: 32px; transition: border-color .15s ease, background .15s ease;
-}
-.hub-dropzone:hover { border-color: hsl(var(--sand-650)); }
-.hub-dropzone.is-drag { border-color: var(--dio-accent); background: var(--dio-tint-orange); }
-.hub-dropzone-icon { color: var(--dio-accent); }
-.hub-dropzone-title { font-size: 15px; font-weight: 600; color: var(--dio-ink); }
-.hub-dropzone-hint { font-size: 13px; color: var(--dio-text-muted); }
-
-.hub-file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 22px; }
-.hub-file-card { background: hsl(var(--white)); border: 1px solid var(--dio-border); border-radius: 13px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.hub-file-thumb { width: 100%; height: 108px; display: flex; align-items: center; justify-content: center; border: 1px solid hsl(var(--sand-250)); border-radius: 9px; overflow: hidden; background: var(--dio-surface-subtle); }
-.hub-file-thumb img { max-width: 100%; max-height: 108px; object-fit: contain; }
-.hub-file-thumb .empty { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--dio-text-faint); font-size: 11px; }
-.hub-file-name { width: 100%; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--dio-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hub-file-size { font-family: var(--dio-mono); font-size: 11px; color: var(--dio-text-muted); }
-
+/* ---------- Import ---------- */
 .hub-import-textarea {
     width: 100%; min-height: 300px; border: 1px solid hsl(var(--gray-150)); border-radius: 11px; padding: 13px;
     font-family: var(--dio-mono); font-size: 12.5px; line-height: 1.55; color: var(--dio-text-body);
@@ -284,14 +265,6 @@
 .hub-btn-cancel:hover { background: hsl(var(--gray-50)); }
 .hub-btn-save { height: 40px; padding: 0 20px; background: var(--dio-accent); color: hsl(var(--white)); border: none; border-radius: 11px; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; }
 .hub-btn-save:hover { background: var(--dio-accent-hover); }
-
-/* ---------- Export confirm warning ---------- */
-.hub-warn-lead { font-size: 14px; line-height: 1.55; color: var(--dio-text-body); }
-.hub-warn-callout {
-    display: flex; gap: 10px; margin-top: 12px; padding: 12px 14px; border-radius: 11px;
-    font-size: 13px; line-height: 1.5; color: var(--dio-danger-text); background: var(--dio-danger-bg);
-}
-.hub-warn-callout svg { flex: none; margin-top: 1px; }
 
 /* ---------- Install modal ---------- */
 .hub-install {

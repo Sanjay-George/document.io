@@ -15,7 +15,7 @@
     "setup": "node scripts/dev.mjs --setup-only",
     "dev": "node scripts/dev.mjs",
     "companion": "npm --prefix companion run build",
-    "dev:server": "npm run prestart && node dist/swagger/swagger.js && node dist/server.js",
+    "dev:server": "npm run prestart && node dist/server.js",
     "stop": "docker compose stop mongo mongo-express"
   },
   "author": "Sanjay George",
@@ -24,8 +24,6 @@
   "devDependencies": {
     "@types/node": "^22.5.1",
     "rimraf": "^6.0.1",
-    "swagger-autogen": "^2.23.7",
-    "swagger-ui-express": "^5.0.1",
     "typescript": "^5.5.4"
   },
   "dependencies": {
@@ -33,10 +31,5 @@
     "dotenv": "^16.4.5",
     "express": "^4.22.3",
     "mongodb": "^7.10.1"
-  },
-  "overrides": {
-    "swagger-autogen": {
-      "glob": "^14.0.8"
-    }
   }
 }

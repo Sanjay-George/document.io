@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Instrument_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import { Providers } from './providers';
 
 const inter = Inter({ subsets: ["latin"] });
 const instrumentSans = Instrument_Sans({
@@ -28,9 +27,7 @@ export default function RootLayout({
     return (
         <html lang="en" className={`${instrumentSans.variable} ${jetbrainsMono.variable}`}>
             <body className={inter.className}>
-                <Providers>
-                    {children}
-                </Providers>
+                {children}
             </body>
         </html>
     );

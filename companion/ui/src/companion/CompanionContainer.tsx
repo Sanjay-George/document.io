@@ -7,7 +7,6 @@ import { Annotation } from '@/models/annotations';
 import { rememberDocumentation, useDocumentation, useSiteDocumentations } from '@/data_access/documentations';
 import {
     ALL_ANNOTATIONS_KEY,
-    SINGLE_ANNOTATION_KEY,
     addAnnotation,
     addReply,
     deleteAnnotation,
@@ -29,10 +28,6 @@ import HostOverlay from '@/companion/HostOverlay';
 import { debounce } from '@/utils';
 import { AnchorMeta, buildAnchor, findSureElement, resolveNoteElement } from '@/utils/anchor';
 import { pageMatches, reanchorScope, safeUrl, toRelativeUrl } from '@/companion/helpers';
-import { exportCurrentPage } from '@/export/serializePage';
-
-/** True inside an exported HTML file: data is inlined, all editing is hidden. */
-const READ_ONLY = typeof window !== 'undefined' && !!window.__DOCIO_EXPORT__;
 
 /** A freshly picked anchor target, captured from a click on the host page. */
 export type PickedTarget = {
@@ -128,7 +123,7 @@ export default function CompanionContainer() {
 
     const title = documentation?.title || 'Notes';
 
-    const { data: siteData, isLoading: siteLoading, error: siteError } = useSiteDocumentations(!READ_ONLY);
+    const { data: siteData, isLoading: siteLoading, error: siteError } = useSiteDocumentations();
     const here = window.location.href;
     const current = documentationId ? countDocumentationNotes([{ id: documentationId, title, notes: annotations }], here)[0] : null;
 
@@ -137,7 +132,7 @@ export default function CompanionContainer() {
         // The API host may have changed: refetch everything.
         mutate(() => true);
     };
-    const openSettings = settingsUrl && !READ_ONLY ? () => setSettingsOpen(true) : undefined;
+    const openSettings = settingsUrl ? () => setSettingsOpen(true) : undefined;
 
     const pickDocumentation = (id: string) => {
         setDocumentationId(id);
@@ -154,15 +149,6 @@ export default function CompanionContainer() {
         // Pass the full href: a note's pattern may also require query params.
         const here = window.location.href;
         const flagsFor = (a: Annotation): NoteFlags => {
-            // In an export the payload is already scoped to this page and anchors are
-            // baked to a unique attribute, so skip page matching and just resolve.
-            if (READ_ONLY) {
-                try {
-                    return { onPage: true, broken: resolveNoteElement(a.target, a.anchor, a.anchorAsLastSeen) === null };
-                } catch {
-                    return { onPage: true, broken: true };
-                }
-            }
             // A note belongs to the page(s) it was captured on. By default that's
             // the exact path; an optional `urlPattern` with `*` wildcards lets one
             // note cover a family of pages (e.g. the same report across document
@@ -191,7 +177,7 @@ export default function CompanionContainer() {
     // Refresh each note's last-seen fingerprint once per page load, only from a sure placement.
     const refreshedIds = useRef(new Set<string>());
     useEffect(() => {
-        if (READ_ONLY || !documentationId) return;
+        if (!documentationId) return;
         const here = window.location.href;
         for (const a of annotations) {
             if (!a.id || refreshedIds.current.has(a.id) || !pageMatches(here, a.url, a.urlPattern)) continue;
@@ -469,7 +455,6 @@ export default function CompanionContainer() {
                 updated: new Date(),
             });
             await mutate(ALL_ANNOTATIONS_KEY(documentationId));
-            await mutate(SINGLE_ANNOTATION_KEY(editingId));
             setSelectedId(editingId);
             showToast('Note updated', 'ok');
         } else {
@@ -511,7 +496,6 @@ export default function CompanionContainer() {
                 updated: new Date(),
             });
             await mutate(ALL_ANNOTATIONS_KEY(documentationId));
-            await mutate(SINGLE_ANNOTATION_KEY(id));
         }
         setPendingReanchor(null);
         setSelectedId(id);
@@ -551,20 +535,6 @@ export default function CompanionContainer() {
         });
     };
 
-    // ---- Export the active page as a self-contained, read-only HTML file ----
-    const handleExport = async () => {
-        showToast('Preparing export…', 'warn');
-        const result = await exportCurrentPage(
-            { id: documentationId ?? undefined, title: documentation?.title },
-            annotations,
-        );
-        if (result.ok) {
-            showToast(`Exported ${result.notes} note${result.notes === 1 ? '' : 's'}`, 'ok');
-        } else {
-            showToast(`Export failed: ${result.error}`, 'warn');
-        }
-    };
-
     // ---- Resizable dock handle highlight (from App.tsx) ----
     const handlePanelResize = (size: number) => setHighlightResizeHandle(size < 10);
     const debouncedHandlePanelResize = useRef(debounce(handlePanelResize, 100)).current;
@@ -574,8 +544,6 @@ export default function CompanionContainer() {
     const lastNoteId = displayed[displayed.length - 1]?.id ?? null;
     const isVertical = orientation === PanelOrientation.VERTICAL;
     const handleHighlight = highlightResizeHandle ? 'pulsing-animation' : '';
-
-    if (READ_ONLY && !documentationId) return null;
 
     const choice = {
         documentations: includeDocumentation(countDocumentationNotes(siteData ?? [], here), current),
@@ -604,10 +572,8 @@ export default function CompanionContainer() {
         return (
             <CompanionPanel
                 fill
-                readOnly={READ_ONLY}
-                onExport={READ_ONLY || !documentation?.exportEnabled ? undefined : handleExport}
                 title={title}
-                mode={READ_ONLY ? 'view' : mode}
+                mode={mode}
                 onModeChange={changeMode}
                 tab={tab}
                 onTabChange={setTab}
@@ -631,7 +597,7 @@ export default function CompanionContainer() {
                 onCancelReanchor={cancelReanchor}
                 orientation={orientation}
                 onOrientationChange={setOrientation}
-                choice={READ_ONLY ? undefined : choice}
+                choice={choice}
                 onOpenSettings={openSettings}
             />
         );
@@ -691,8 +657,7 @@ export default function CompanionContainer() {
             <HostOverlay
                 notes={onPageHealthy}
                 selectedId={selectedId}
-                mode={READ_ONLY ? 'view' : mode}
-                readOnly={READ_ONLY}
+                mode={mode}
                 reanchoring={!!reanchorId}
                 onSelectNote={selectNote}
                 onCloseSelected={() => setSelectedId(null)}
