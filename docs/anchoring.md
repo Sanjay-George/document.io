@@ -1,6 +1,6 @@
 # ⚓ How note anchoring works
 
-> **TL;DR** — a CSS selector alone is a liar: `th:nth-of-type(1)` matches many elements and silently re-points a note at the wrong one. So every note stores a **selector + identity fingerprint** (`AnchorMeta`). Resolution uses the selector to *find* candidates and the fingerprint to *verify* the right one — and when the selector rots, to *recover* by scoring nearby elements. Resolution is deliberately **page-agnostic**; page scoping is a separate gate. See [`anchor.ts`](anchor.ts).
+> **TL;DR** — a CSS selector alone is a liar: `th:nth-of-type(1)` matches many elements and silently re-points a note at the wrong one. So every note stores a **selector + identity fingerprint** (`AnchorMeta`). Resolution uses the selector to *find* candidates and the fingerprint to *verify* the right one — and when the selector rots, to *recover* by scoring nearby elements. Resolution is deliberately **page-agnostic**; page scoping is a separate gate. See [`anchor.ts`](../companion/ui/src/utils/anchor.ts).
 
 ---
 
@@ -17,7 +17,7 @@ Anchoring has exactly two entry points, and everything else is a helper for one 
 
 ## 🏗️ Capture — `buildAnchor(el)`
 
-Records three layers of signal, strongest kept for scoring later ([`anchor.ts:123`](anchor.ts:123)):
+Records three layers of signal, strongest kept for scoring later ([`anchor.ts`](../companion/ui/src/utils/anchor.ts)):
 
 ```mermaid
 flowchart LR
@@ -52,14 +52,14 @@ Say the user pins the **Start Analysis** button, which sits inside an analysis t
 | `ariaLabel` | accessible name — `aria-label`, else resolved `aria-labelledby` text | `"Start Analysis"` | survives text/icon changes |
 | `text` | normalized visible text, capped at `TEXT_MAX = 120` | `"📈 Start Analysis"` | whitespace collapsed |
 
-**② Stable attributes** — the `STABLE_ATTRS` allow-list (test ids, `name`, `placeholder`, `href`, `for`, …) **plus any `data-*`**, since apps use those as identifiers ([`anchor.ts:51`](anchor.ts:51), [`:130`](anchor.ts:130)):
+**② Stable attributes** — the `STABLE_ATTRS` allow-list (test ids, `name`, `placeholder`, `href`, `for`, …) **plus any `data-*`**, since apps use those as identifiers ([`anchor.ts`](../companion/ui/src/utils/anchor.ts)):
 
 | From the example | Kept? | Why |
 |---|---|---|
 | `data-testid="analysis-btn"` | ✅ `{ "data-testid": "analysis-btn" }` | test id → near-unique handle (+40) |
 | `class="flex gap-2"` | 🚫 dropped | styling, not identity — not in the allow-list |
 
-**③ Context** — the twin-breaker: up to `MAX_CONTEXT = 3` ancestors, nearest-first, but *only* ones we can re-identify (id, test id, accessible name, or a sectioning `role`). Walking up from the button ([`buildContext`, `anchor.ts:111`](anchor.ts:111)):
+**③ Context** — the twin-breaker: up to `MAX_CONTEXT = 3` ancestors, nearest-first, but *only* ones we can re-identify (id, test id, accessible name, or a sectioning `role`). Walking up from the button ([`buildContext` in `anchor.ts`](../companion/ui/src/utils/anchor.ts)):
 
 | Ancestor | Recorded? | Why |
 |---|---|---|
@@ -88,7 +88,7 @@ Put together, `buildAnchor` stores:
 
 ## 🔍 Resolve — `resolveAnchoredElement(target, anchor)`
 
-Two tiers — verify a live selector match, else recover ([`anchor.ts:273`](anchor.ts:273)):
+Two tiers — verify a live selector match, else recover ([`anchor.ts`](../companion/ui/src/utils/anchor.ts)):
 
 ```mermaid
 flowchart TD
@@ -118,14 +118,14 @@ flowchart TD
 
 ## 🔁 Two copies: `anchor` and `anchorAsLastSeen`
 
-- **`anchor`** is the fingerprint as pinned. **`anchorAsLastSeen`** is overwritten on each page load where the note is placed surely: exactly one element fits its selector and description (`findSureElement`). A scored recovery never refreshes it, so a wrong element is never locked in.
+- **`anchor`** is the fingerprint as pinned. **`anchorAsLastSeen`** is overwritten on each page load where the note is placed surely: exactly one element fits its selector and matches its id, accessible name, strong attr or full text exactly (`findSureElement`). A scored recovery never refreshes it, so a wrong element is never locked in.
 - **Placing** tries `anchorAsLastSeen` first, then `anchor` (`resolveNoteElement`).
 - **Re-anchoring by hand** sets `anchor` to the new element and clears `anchorAsLastSeen`.
-- **Notes the harness writes** start with a description only and get a full fingerprint on their first sure placement.
+- **Notes the harness writes** start with a description only and get a full fingerprint on their first sure placement, so their text must match the rendered text exactly. A prefix match still places them, through recovery, but is never sure: it could lock in a longer lookalike ("Save" → "Save as draft").
 
 ## 🎲 The scoring formula — `scoreCandidate`
 
-Higher = better fit. Weights favour signals apps rarely reuse across unrelated elements ([`anchor.ts:188`](anchor.ts:188)):
+Higher = better fit. Weights favour signals apps rarely reuse across unrelated elements ([`anchor.ts`](../companion/ui/src/utils/anchor.ts)):
 
 | Signal | Points | Why that weight |
 |---|---|---|
@@ -157,7 +157,7 @@ flowchart LR
     note["a note"] --> p -.->|"on this page?"| r
 ```
 
-- **Resolution has no idea what page it's on.** `gatherCandidates` will happily match a lookalike element anywhere in the document ([`anchor.ts:244`](anchor.ts:244)).
+- **Resolution has no idea what page it's on.** `gatherCandidates` will happily match a lookalike element anywhere in the document ([`anchor.ts`](../companion/ui/src/utils/anchor.ts)).
 - **Page identity is enforced upstream**, by `pageMatches` in [`CompanionContainer.tsx`](../companion/CompanionContainer.tsx) — *not* here.
 - **Scope widens by pattern, never by accident.** With no `urlPattern` a note matches one exact path. `urlPattern` (built by clicking chips in `PageScopeEditor`) generalises it:
 
@@ -174,7 +174,7 @@ flowchart LR
 
 ---
 
-## 🔧 Tuning knobs (all in [`anchor.ts`](anchor.ts))
+## 🔧 Tuning knobs (all in [`anchor.ts`](../companion/ui/src/utils/anchor.ts))
 
 | Const | Value | Effect if raised |
 |---|---|---|

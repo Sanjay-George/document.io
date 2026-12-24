@@ -147,7 +147,7 @@ function buildContext(el: HTMLElement): AncestorRef[] {
 }
 
 /** The element's class names, minus generated and state ones. */
-function handWrittenClasses(el: HTMLElement): string[] {
+function getHandWrittenClasses(el: HTMLElement): string[] {
     return Array.from(el.classList).filter(
         (name) => !GENERATED_CLASS.test(name) && !HASH_LIKE_CLASS.test(name) && !STATE_CLASS.test(name),
     );
@@ -196,7 +196,7 @@ export function buildAnchor(el: HTMLElement): AnchorMeta {
 
     const text = normalizeText(el.textContent);
     const context = buildContext(el);
-    const classes = handWrittenClasses(el);
+    const classes = getHandWrittenClasses(el);
 
     return {
         selector: getQuerySelector(el),
@@ -352,6 +352,14 @@ function hasDiscriminatingIdentity(anchor: AnchorMeta): boolean {
  * corroborate (e.g. `"Start Analysis"` ↔ `"Start Analysis (beta)"`).
  */
 function sharesDiscriminatingSignal(el: HTMLElement, anchor: AnchorMeta): boolean {
+    if (sharesExactSignal(el, anchor)) return true;
+    if (!anchor.text) return false;
+    const text = normalizeText(el.textContent).slice(0, TEXT_MAX);
+    return Boolean(text) && (text.startsWith(anchor.text) || anchor.text.startsWith(text));
+}
+
+/** True when `el` has the anchor's exact id, accessible name, strong attribute or full text. */
+function sharesExactSignal(el: HTMLElement, anchor: AnchorMeta): boolean {
     if (anchor.id && el.id === anchor.id) return true;
     if (anchor.ariaLabel && ariaLabelOf(el) === anchor.ariaLabel) return true;
     if (anchor.attributes) {
@@ -359,12 +367,7 @@ function sharesDiscriminatingSignal(el: HTMLElement, anchor: AnchorMeta): boolea
             if (STRONG_ATTR.test(name) && el.getAttribute(name) === value) return true;
         }
     }
-    if (anchor.text) {
-        const text = normalizeText(el.textContent).slice(0, TEXT_MAX);
-        if (text === anchor.text) return true;
-        if (text && (text.startsWith(anchor.text) || anchor.text.startsWith(text))) return true;
-    }
-    return false;
+    return Boolean(anchor.text) && normalizeText(el.textContent).slice(0, TEXT_MAX) === anchor.text;
 }
 
 /**
@@ -407,7 +410,7 @@ export function resolveAnchoredElement(target: string, anchor?: AnchorMeta): HTM
 /** The one element that fits both `target` and the anchor's description; null when none or several do. */
 function findOnlyFit(target: string, anchor?: AnchorMeta): HTMLElement | null {
     if (!anchor || !hasDiscriminatingIdentity(anchor)) return null;
-    const fits = queryAll(target).filter((el) => sharesDiscriminatingSignal(el, anchor));
+    const fits = queryAll(target).filter((el) => sharesExactSignal(el, anchor));
     return fits.length === 1 ? fits[0] : null;
 }
 
@@ -416,11 +419,7 @@ export function resolveNoteElement(target: string, anchor?: AnchorMeta, anchorAs
     return (anchorAsLastSeen && resolveAnchoredElement(anchorAsLastSeen.selector, anchorAsLastSeen)) || resolveAnchoredElement(target, anchor);
 }
 
-/**
- * A note's element only when its placement is certain: exactly one element fits
- * the selector and the description. Never a scored recovery, so a refreshed
- * fingerprint can't lock in a wrong element.
- */
+/** A note's element only when exactly one element fits exactly; never a scored recovery. */
 export function findSureElement(target: string, anchor?: AnchorMeta, anchorAsLastSeen?: AnchorMeta | null): HTMLElement | null {
     return (anchorAsLastSeen && findOnlyFit(anchorAsLastSeen.selector, anchorAsLastSeen)) || findOnlyFit(target, anchor);
 }
