@@ -424,9 +424,10 @@ export default function CompanionContainer() {
 
         const byId = new Map(annotations.map((a) => [a.id, a]));
         const reindexed = ordered
-            .map((n, idx) => {
+            .map((n, idx): Annotation | null => {
                 const a = byId.get(n.id);
-                return a ? { ...a, index: idx } : null;
+                // The server keeps fingerprints and replies when left out; sending them can exceed its request limit.
+                return a ? { ...a, index: idx, anchor: undefined, anchorAsLastSeen: undefined, replies: undefined } : null;
             })
             .filter((a): a is Annotation => a !== null);
 
@@ -459,6 +460,8 @@ export default function CompanionContainer() {
             if (!existing) return;
             await updateAnnotation(editingId, {
                 ...existing,
+                anchorAsLastSeen: undefined,
+                replies: undefined,
                 title: noteTitle,
                 value: input.value,
                 type: input.type,
@@ -501,6 +504,7 @@ export default function CompanionContainer() {
                 target: target.selector,
                 anchor: target.anchor,
                 anchorAsLastSeen: null,
+                replies: undefined,
                 url,
                 urlPattern,
                 type: target.type,

@@ -33,6 +33,7 @@ const { annotation } = vi.hoisted(() => ({
         updated: new Date(),
         type: 'component',
         index: 0,
+        replies: [{ id: 'r1', text: 'A reply', by: 'agent', created: '2026-01-05T09:00:00Z' }],
     } as Annotation,
 }));
 
@@ -131,6 +132,8 @@ describe('re-anchoring a scoped note', () => {
             urlPattern: '/en/report/*',
             // The new element becomes the pinned fingerprint; the old last seen goes.
             anchorAsLastSeen: null,
+            // The server keeps replies; sending them can exceed its request limit.
+            replies: undefined,
         });
     });
 
