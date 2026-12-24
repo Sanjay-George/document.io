@@ -5,7 +5,7 @@ import AnnotationBanner from '@/companion/AnnotationBanner';
 import AnnotationCard from '@/companion/AnnotationCard';
 import EmptyState from '@/companion/EmptyState';
 import { DownloadIcon } from '@/companion/icons';
-import { dockClassName } from '@/companion/helpers';
+import { getDockClassName } from '@/companion/helpers';
 
 type Props = {
     title: string;
@@ -94,7 +94,7 @@ export default function CompanionPanel({
 
     return (
         <aside
-            className={`z-40 flex flex-none flex-col border-dio-border-panel bg-white font-dio-ui ${dockClassName(orientation, fill)}`}
+            className={`z-40 flex flex-none flex-col border-dio-border-panel bg-white font-dio-ui ${getDockClassName(orientation, fill)}`}
         >
             <CompanionPanelHeader
                 title={title}

@@ -1,7 +1,7 @@
 import { PanelOrientation } from '@/models/panelOrientation';
 import BrandGlyph from '@/companion/BrandGlyph';
 import { CloseIcon } from '@/companion/icons';
-import { dockClassName } from '@/companion/helpers';
+import { getDockClassName } from '@/companion/helpers';
 
 type Props = {
     /** The extension's settings page, from the root's data-settings-url. */
@@ -17,7 +17,7 @@ type Props = {
  */
 export default function SettingsPanel({ url, onClose, orientation, fill = false }: Props) {
     return (
-        <aside className={`z-40 flex flex-none flex-col border-dio-border-panel bg-white font-dio-ui ${dockClassName(orientation, fill)}`}>
+        <aside className={`z-40 flex flex-none flex-col border-dio-border-panel bg-white font-dio-ui ${getDockClassName(orientation, fill)}`}>
             <div className="flex items-start justify-between gap-[10px] px-[18px] pb-[13px] pt-4">
                 <div>
                     <div className="mb-[7px] flex items-center gap-[7px]">

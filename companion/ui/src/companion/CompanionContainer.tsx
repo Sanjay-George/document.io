@@ -585,51 +585,57 @@ export default function CompanionContainer() {
         loadFailed: !!siteError,
     };
 
-    const panel = settingsOpen && settingsUrl ? (
-        <SettingsPanel fill url={settingsUrl} onClose={closeSettings} orientation={orientation} />
-    ) : !documentationId ? (
-        <DocumentationPicker
-            fill
-            choice={choice}
-            loading={siteLoading}
-            onMinimize={() => setMinimized(true)}
-            onOpenSettings={openSettings}
-            orientation={orientation}
-        />
-    ) : (
-        <CompanionPanel
-            fill
-            readOnly={READ_ONLY}
-            onExport={READ_ONLY || !documentation?.exportEnabled ? undefined : handleExport}
-            title={title}
-            mode={READ_ONLY ? 'view' : mode}
-            onModeChange={changeMode}
-            tab={tab}
-            onTabChange={setTab}
-            onMinimize={() => setMinimized(true)}
-            countAll={notes.length}
-            notes={displayed}
-            selectedId={selectedId}
-            onSelect={selectNote}
-            onEdit={editNote}
-            onDelete={deleteNote}
-            onReanchor={startReanchor}
-            onReply={replyToNote}
-            onToggleResolved={toggleResolved}
-            onOpen={openNote}
-            onMoveUp={(id) => moveNote(id, 'up')}
-            onMoveDown={(id) => moveNote(id, 'down')}
-            firstNoteId={firstNoteId}
-            lastNoteId={lastNoteId}
-            reanchoring={!!reanchorId}
-            reanchorTitle={reanchorTitle}
-            onCancelReanchor={cancelReanchor}
-            orientation={orientation}
-            onOrientationChange={setOrientation}
-            choice={READ_ONLY ? undefined : choice}
-            onOpenSettings={openSettings}
-        />
-    );
+    const renderPanel = () => {
+        if (settingsOpen && settingsUrl) {
+            return <SettingsPanel fill url={settingsUrl} onClose={closeSettings} orientation={orientation} />;
+        }
+        if (!documentationId) {
+            return (
+                <DocumentationPicker
+                    fill
+                    choice={choice}
+                    loading={siteLoading}
+                    onMinimize={() => setMinimized(true)}
+                    onOpenSettings={openSettings}
+                    orientation={orientation}
+                />
+            );
+        }
+        return (
+            <CompanionPanel
+                fill
+                readOnly={READ_ONLY}
+                onExport={READ_ONLY || !documentation?.exportEnabled ? undefined : handleExport}
+                title={title}
+                mode={READ_ONLY ? 'view' : mode}
+                onModeChange={changeMode}
+                tab={tab}
+                onTabChange={setTab}
+                onMinimize={() => setMinimized(true)}
+                countAll={notes.length}
+                notes={displayed}
+                selectedId={selectedId}
+                onSelect={selectNote}
+                onEdit={editNote}
+                onDelete={deleteNote}
+                onReanchor={startReanchor}
+                onReply={replyToNote}
+                onToggleResolved={toggleResolved}
+                onOpen={openNote}
+                onMoveUp={(id) => moveNote(id, 'up')}
+                onMoveDown={(id) => moveNote(id, 'down')}
+                firstNoteId={firstNoteId}
+                lastNoteId={lastNoteId}
+                reanchoring={!!reanchorId}
+                reanchorTitle={reanchorTitle}
+                onCancelReanchor={cancelReanchor}
+                orientation={orientation}
+                onOrientationChange={setOrientation}
+                choice={READ_ONLY ? undefined : choice}
+                onOpenSettings={openSettings}
+            />
+        );
+    };
 
     return (
         <>
@@ -669,7 +675,7 @@ export default function CompanionContainer() {
                         defaultSize={isVertical ? 25 : 60}
                         onResize={debouncedHandlePanelResize}
                     >
-                        {panel}
+                        {renderPanel()}
                     </Panel>
                 </PanelGroup>
             </div>

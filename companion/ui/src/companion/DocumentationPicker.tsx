@@ -3,7 +3,7 @@ import { PanelOrientation } from '@/models/panelOrientation';
 import BrandGlyph from '@/companion/BrandGlyph';
 import DocumentationList from '@/companion/DocumentationList';
 import { MinimizeIcon, SettingsIcon } from '@/companion/icons';
-import { dockClassName } from '@/companion/helpers';
+import { getDockClassName } from '@/companion/helpers';
 
 type Props = {
     choice: DocumentationChoice;
@@ -26,7 +26,7 @@ export default function DocumentationPicker({ choice, loading = false, onMinimiz
         'flex h-[30px] w-[30px] flex-none cursor-pointer items-center justify-center rounded-dio-chip border-none bg-transparent text-dio-muted hover:bg-dio-subtle';
 
     return (
-        <aside className={`z-40 flex flex-none flex-col border-dio-border-panel bg-white font-dio-ui ${dockClassName(orientation, fill)}`}>
+        <aside className={`z-40 flex flex-none flex-col border-dio-border-panel bg-white font-dio-ui ${getDockClassName(orientation, fill)}`}>
             <div className="flex items-start justify-between gap-[10px] px-[18px] pb-[13px] pt-4">
                 <div>
                     <div className="mb-[7px] flex items-center gap-[7px]">

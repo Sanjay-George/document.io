@@ -324,8 +324,9 @@ export function formatTimeAgo(when: Date | string, now: number = Date.now()): st
 }
 
 /** Size and edge classes for the docked panel: right (vertical) or bottom (horizontal). */
-export function dockClassName(orientation: PanelOrientation | undefined, fill: boolean): string {
-    return orientation === PanelOrientation.HORIZONTAL
-        ? `${fill ? 'h-full w-full' : 'h-[340px] w-full'} border-t shadow-dio-panel-h`
-        : `${fill ? 'h-full w-full' : 'h-full w-[376px]'} border-l shadow-dio-panel`;
+export function getDockClassName(orientation: PanelOrientation | undefined, fill: boolean): string {
+    if (orientation === PanelOrientation.HORIZONTAL) {
+        return `${fill ? 'h-full w-full' : 'h-[340px] w-full'} border-t shadow-dio-panel-h`;
+    }
+    return `${fill ? 'h-full w-full' : 'h-full w-[376px]'} border-l shadow-dio-panel`;
 }
