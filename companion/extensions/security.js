@@ -1,4 +1,4 @@
-// Security guards for the export asset proxy. Pure, dependency-free so they can
+// Security guards for the export asset proxy and the API proxy. Pure, dependency-free so they can
 // be unit-tested outside the extension runtime (see security.test.js).
 
 // True for private/loopback/link-local/metadata hosts we must never proxy to

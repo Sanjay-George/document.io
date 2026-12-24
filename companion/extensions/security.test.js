@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isPrivateHost, assertAllowedAssetUrl, buildApiRequest, parseApiHost } from "./security.js";
+import { isPrivateHost, assertAllowedAssetUrl, buildApiRequest, parseApiHost, SITE_DOCUMENTATIONS_ROUTES } from "./security.js";
 
 test("isPrivateHost: loopback / localhost", () => {
     for (const h of ["localhost", "app.localhost", "127.0.0.1", "127.255.255.254", "0.0.0.0", "::1", "::"]) {
@@ -80,9 +80,6 @@ test("buildApiRequest: allows the companion's calls, relative or absolute", () =
     assert.equal(buildApiRequest("/annotations/", { method: "post", body: "{}" }, API).init.method, "POST");
     assert.equal(buildApiRequest("/annotations/", { method: "PUT", body: "[]" }, API).init.method, "PUT");
     assert.equal(buildApiRequest("/annotations/abc123", { method: "DELETE" }, API).init.method, "DELETE");
-    assert.equal(buildApiRequest("/annotations/abc123/anchor-as-last-seen", { method: "PUT", body: "{}" }, API).init.method, "PUT");
-    assert.equal(buildApiRequest("/annotations/abc123/replies", { method: "POST", body: "{}" }, API).init.method, "POST");
-    assert.equal(buildApiRequest("/annotations/abc123/resolved", { method: "PUT", body: "{}" }, API).init.method, "PUT");
 });
 
 test("buildApiRequest: refuses other hosts, including ones that parse as a host change", () => {
@@ -96,7 +93,37 @@ test("buildApiRequest: refuses calls the companion never makes", () => {
     assert.throws(() => buildApiRequest("/documentations/abc123", { method: "PUT", body: "{}" }, API), /not allowed/);
     assert.throws(() => buildApiRequest("/projects/abc123/import", { method: "POST", body: "{}" }, API), /not allowed/);
     assert.throws(() => buildApiRequest("/annotations/../projects", {}, API), /not allowed/);
-    assert.throws(() => buildApiRequest("/annotations/abc123/replies", { method: "DELETE" }, API), /not allowed/);
+});
+
+const NOTE_ROUTES = [
+    ["PUT", "/annotations/abc123/anchor-as-last-seen"],
+    ["POST", "/annotations/abc123/replies"],
+    ["PUT", "/annotations/abc123/resolved"],
+];
+for (const [method, path] of NOTE_ROUTES) {
+    test(`buildApiRequest: allows ${method} ${path}`, () => {
+        const { init } = buildApiRequest(path, { method, body: "{}" }, API);
+
+        assert.equal(init.method, method);
+    });
+}
+
+test("buildApiRequest: a page can't delete a note's replies", () => {
+    const act = () => buildApiRequest("/annotations/abc123/replies", { method: "DELETE" }, API);
+
+    assert.throws(act, /not allowed/);
+});
+
+test("buildApiRequest: a page can't list a site's documentations itself", () => {
+    const act = () => buildApiRequest("/documentations?site=http://other", {}, API);
+
+    assert.throws(act, /not allowed/);
+});
+
+test("buildApiRequest: the extension lists the tab's own site's documentations", () => {
+    const { init } = buildApiRequest("/documentations?site=http://other", {}, API, SITE_DOCUMENTATIONS_ROUTES);
+
+    assert.equal(init.method, "GET");
 });
 
 test("buildApiRequest: forwards only a JSON body; the page can't set credentials, headers or redirects", () => {
