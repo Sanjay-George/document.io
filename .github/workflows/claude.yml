@@ -42,7 +42,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          fetch-depth: 0 # the review-pr skill diffs against the merge base
 
       - name: Run Claude Code
         id: claude
@@ -57,8 +57,8 @@ jobs:
           # Optional: Give a custom prompt to Claude. If this is not specified, Claude will perform the instructions specified in the comment that tagged it.
           # prompt: 'Update the pull request description to include a summary of changes.'
 
-          # Optional: Add claude_args to customize behavior and configuration
-          # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
-          # or https://code.claude.com/docs/en/cli-reference for available options
-          # claude_args: '--allowed-tools Bash(gh pr *)'
-
+          # `@claude review` follows the review-pr skill; any other request is handled as usual.
+          claude_args: |
+            --model opus
+            --append-system-prompt "When asked to review a PR, read .claude/skills/review-pr/SKILL.md and follow it in PR mode; if it is missing, say so. Also report bugs and security issues. Put the report in your Claude comment instead of chat. Link files as https://github.com/${{ github.repository }}/blob/<PR head SHA>/<path>#L<line>. For any other request, ignore the skill and respond as usual."
+            --allowedTools "Agent,Bash(gh pr view:*),Bash(git fetch:*),Bash(git diff:*),Bash(git show:*),Bash(git grep:*),Bash(git log:*)"
