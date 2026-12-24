@@ -49,6 +49,14 @@ const MAX_Z = 2147483647;
 /** How long to keep watching the DOM after each burst of activity (load/scroll). */
 const WATCH_WINDOW = 4000;
 
+/** Drop the Hub link's `documentation-id`, so a reload keeps the documentation picked since. */
+function removeDocumentationParam() {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('documentation-id')) return;
+    url.searchParams.delete('documentation-id');
+    history.replaceState(history.state, '', url);
+}
+
 /**
  * Data-connected root of the companion. Replaces the legacy routed App + views:
  * derives the panel's notes from persisted annotations (SWR + adapter), owns
@@ -136,6 +144,7 @@ export default function CompanionContainer() {
         setSelectedId(null);
         setTab('page');
         rememberDocumentation(id);
+        removeDocumentationParam();
     };
 
     // ---- Notes derived from annotations + live-DOM flags ----
