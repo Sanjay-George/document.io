@@ -1,4 +1,4 @@
-import { MouseEvent, useEffect, useRef } from 'react';
+import { MouseEvent, useEffect, useRef, useState } from 'react';
 import { Note } from '@/companion/types';
 import { snippet } from '@/companion/markdown';
 import NumberCircle from '@/companion/NumberCircle';
@@ -6,6 +6,7 @@ import NoteBody from '@/companion/NoteBody';
 import TextButton from '@/companion/TextButton';
 import ReplyCount from '@/companion/ReplyCount';
 import Replies from '@/companion/Replies';
+import ConfirmDelete from '@/companion/ConfirmDelete';
 import {
     AlertTriangleIcon,
     CheckIcon,
@@ -74,6 +75,9 @@ export default function AnnotationCard({
     const expanded = selected;
     const collapsed = !selected;
     const replies = note.replies ?? [];
+    const [deleting, setDeleting] = useState(false);
+    // Closing the card drops the question.
+    if (collapsed && deleting) setDeleting(false);
 
     // A card opened from the popup may be out of view in the list.
     const cardRef = useRef<HTMLDivElement>(null);
@@ -176,11 +180,15 @@ export default function AnnotationCard({
                             // Re-anchoring is the fix for a broken note, so it leads in the danger tone.
                             className={broken ? 'text-dio-danger-2' : 'text-dio-tertiary hover:text-dio-primary'}
                         />
-                        <TextButton
-                            label="Delete"
-                            onClick={stop(onDelete)}
-                            className="text-dio-danger-muted hover:text-dio-danger"
-                        />
+                        {deleting ? (
+                            <ConfirmDelete onConfirm={onDelete} onCancel={() => setDeleting(false)} />
+                        ) : (
+                            <TextButton
+                                label="Delete"
+                                onClick={stop(() => setDeleting(true))}
+                                className="text-dio-danger-muted hover:text-dio-danger"
+                            />
+                        )}
 
                         <div className="ml-auto flex items-center gap-0.5">
                             {otherPage && onOpen && !note.url.includes('*') && (

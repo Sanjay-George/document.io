@@ -4,6 +4,7 @@ import { renderMarkdown } from '@/companion/markdown';
 import { formatTimeAgo } from '@/companion/helpers';
 import { CheckIcon } from '@/companion/icons';
 import TextButton from '@/companion/TextButton';
+import ConfirmDelete from '@/companion/ConfirmDelete';
 
 type Props = {
     replies: NoteReply[];
@@ -126,23 +127,14 @@ export default function Replies({
                                 <b className="font-semibold text-dio-body">{reply.author}</b> · {formatTimeAgo(reply.created)}
                             </span>
                             {reply.id === deletingId ? (
-                                <span className="flex flex-none gap-2.5">
-                                    <span className="font-semibold text-dio-primary">Delete?</span>
-                                    <TextButton
-                                        label="Yes"
-                                        onClick={() => {
-                                            setDeletingId(null);
-                                            onDeleteReply(reply.id);
-                                        }}
-                                        className="!text-[11px] text-dio-danger-muted hover:text-dio-danger"
-                                    />
-                                    {/* Last, where Delete was, so a double-click cancels. */}
-                                    <TextButton
-                                        label="No"
-                                        onClick={() => setDeletingId(null)}
-                                        className="!text-[11px] text-dio-tertiary hover:text-dio-primary"
-                                    />
-                                </span>
+                                <ConfirmDelete
+                                    compact
+                                    onConfirm={() => {
+                                        setDeletingId(null);
+                                        onDeleteReply(reply.id);
+                                    }}
+                                    onCancel={() => setDeletingId(null)}
+                                />
                             ) : (
                                 <span className="flex flex-none gap-2.5 opacity-0 transition-opacity group-focus-within/reply:opacity-100 group-hover/reply:opacity-100">
                                     {reply.by === 'you' && (

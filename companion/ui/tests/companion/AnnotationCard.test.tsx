@@ -12,21 +12,24 @@ afterEach(resetDom);
 
 const offPage: Note = { id: 'n1', n: 1, title: 'Orders', body: 'Body', type: 'component', selector: '#n1', url: '/orders/12', onPage: false };
 
-function renderCard(note: Note, { selected = true, onSelect = vi.fn() } = {}) {
+function renderCard(note: Note, { selected = true, onSelect = vi.fn(), onDelete = vi.fn() } = {}) {
     const host = document.createElement('div');
     document.body.appendChild(host);
+    const root = createRoot(host);
     const noop = vi.fn();
-    act(() =>
-        createRoot(host).render(
-            <AnnotationCard note={note} selected={selected} onSelect={onSelect} onToggleReplies={noop} onOpenPopup={noop} onEdit={noop} onDelete={noop} onReanchor={noop} onReply={noop} onEditReply={noop} onDeleteReply={noop} onToggleResolved={noop} onOpen={noop} />,
-        ),
-    );
-    return host;
+    const setSelected = (isSelected: boolean) =>
+        act(() =>
+            root.render(
+                <AnnotationCard note={note} selected={isSelected} onSelect={onSelect} onToggleReplies={noop} onOpenPopup={noop} onEdit={noop} onDelete={onDelete} onReanchor={noop} onReply={noop} onEditReply={noop} onDeleteReply={noop} onToggleResolved={noop} onOpen={noop} />,
+            ),
+        );
+    setSelected(selected);
+    return { host, setSelected };
 }
 
 describe('AnnotationCard "Go to page"', () => {
     it('is offered for a note on another page', () => {
-        const host = renderCard(offPage);
+        const { host } = renderCard(offPage);
 
         const button = host.querySelector('button[title="Go to page"]');
 
@@ -34,7 +37,7 @@ describe('AnnotationCard "Go to page"', () => {
     });
 
     it('is not offered when the page is a wildcard', () => {
-        const host = renderCard({ ...offPage, url: '/orders/*' });
+        const { host } = renderCard({ ...offPage, url: '/orders/*' });
 
         const button = host.querySelector('button[title="Go to page"]');
 
@@ -47,7 +50,7 @@ describe('AnnotationCard "Open on page"', () => {
         ['on another page', offPage],
         ['whose element is gone', { ...offPage, onPage: true, broken: true }],
     ])('is not offered for a note %s', (_, note) => {
-        const host = renderCard(note);
+        const { host } = renderCard(note);
 
         const button = host.querySelector('button[title="Open on page"]');
 
@@ -63,7 +66,7 @@ describe('AnnotationCard open and close', () => {
 
     it('opens a closed card from its body text', () => {
         const onSelect = vi.fn();
-        const host = renderCard(offPage, { selected: false, onSelect });
+        const { host } = renderCard(offPage, { selected: false, onSelect });
 
         click(host, offPage.body);
 
@@ -72,7 +75,7 @@ describe('AnnotationCard open and close', () => {
 
     it('stays open when its body is clicked', () => {
         const onSelect = vi.fn();
-        const host = renderCard(offPage, { onSelect });
+        const { host } = renderCard(offPage, { onSelect });
 
         click(host, offPage.body);
 
@@ -81,10 +84,56 @@ describe('AnnotationCard open and close', () => {
 
     it('closes from its title row', () => {
         const onSelect = vi.fn();
-        const host = renderCard(offPage, { onSelect });
+        const { host } = renderCard(offPage, { onSelect });
 
         click(host, offPage.title);
 
         expect(onSelect).toHaveBeenCalledOnce();
+    });
+});
+
+describe('AnnotationCard Delete', () => {
+    const findButton = (host: Element, label: string) => [...host.querySelectorAll('button')].find((b) => b.textContent === label);
+    const click = (button: Element) => act(() => button.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+
+    it('asks before deleting', () => {
+        const onDelete = vi.fn();
+        const { host } = renderCard(offPage, { onDelete });
+
+        click(findButton(host, 'Delete')!);
+
+        expect(onDelete).not.toHaveBeenCalled();
+        expect(host.textContent).toContain('Delete?');
+    });
+
+    it('deletes on Yes', () => {
+        const onDelete = vi.fn();
+        const { host } = renderCard(offPage, { onDelete });
+        click(findButton(host, 'Delete')!);
+
+        click(findButton(host, 'Yes')!);
+
+        expect(onDelete).toHaveBeenCalledOnce();
+    });
+
+    it('keeps the note on No', () => {
+        const onDelete = vi.fn();
+        const { host } = renderCard(offPage, { onDelete });
+        click(findButton(host, 'Delete')!);
+
+        click(findButton(host, 'No')!);
+
+        expect(onDelete).not.toHaveBeenCalled();
+        expect(findButton(host, 'Delete')).toBeDefined();
+    });
+
+    it('drops the question when the card closes', () => {
+        const { host, setSelected } = renderCard(offPage);
+        click(findButton(host, 'Delete')!);
+        setSelected(false);
+
+        setSelected(true);
+
+        expect(findButton(host, 'Delete')).toBeDefined();
     });
 });

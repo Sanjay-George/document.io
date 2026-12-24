@@ -1,4 +1,4 @@
-import { CSSProperties, forwardRef } from 'react';
+import { CSSProperties, forwardRef, useState } from 'react';
 import { PanelOrientation } from '@/models/panelOrientation';
 import { Note, Placement } from '@/companion/types';
 import NumberCircle from '@/companion/NumberCircle';
@@ -6,6 +6,7 @@ import NoteBody from '@/companion/NoteBody';
 import TextButton from '@/companion/TextButton';
 import ReplyCount from '@/companion/ReplyCount';
 import Replies from '@/companion/Replies';
+import ConfirmDelete from '@/companion/ConfirmDelete';
 import {
     ChevronLeftIcon,
     ChevronRightIcon,
@@ -70,6 +71,7 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
 ) {
     const PanelIcon = orientation === PanelOrientation.VERTICAL ? LayoutVerticalIcon : LayoutHorizontalIcon;
     const replies = note.replies ?? [];
+    const [deleting, setDeleting] = useState(false);
     const navBtn =
         'flex h-[26px] w-[22px] flex-none items-center justify-center rounded-dio-tab border-none bg-transparent ' +
         'text-dio-faint enabled:cursor-pointer enabled:hover:bg-dio-subtle disabled:opacity-30';
@@ -115,7 +117,7 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
                 </div>
                 <div className="max-h-[320px] overflow-y-auto px-[15px] pb-[14px]">
                     <NoteBody note={note} />
-                    <div className="mt-[14px] flex gap-[14px] border-t border-dio-border-divider pt-3">
+                    <div className="mt-[14px] flex flex-wrap gap-x-[14px] gap-y-2 border-t border-dio-border-divider pt-3">
                         <ReplyCount
                             count={replies.length}
                             open={repliesOpen}
@@ -133,7 +135,11 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
                             icon={<TargetIcon size={13} />}
                             className="text-dio-tertiary hover:text-dio-primary"
                         />
-                        <TextButton label="Delete" onClick={onDelete} className="text-dio-danger-muted hover:text-dio-danger" />
+                        {deleting ? (
+                            <ConfirmDelete onConfirm={onDelete} onCancel={() => setDeleting(false)} />
+                        ) : (
+                            <TextButton label="Delete" onClick={() => setDeleting(true)} className="text-dio-danger-muted hover:text-dio-danger" />
+                        )}
                     </div>
                     {repliesOpen && (
                         <Replies
