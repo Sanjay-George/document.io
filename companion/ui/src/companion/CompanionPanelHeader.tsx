@@ -47,8 +47,8 @@ export default function CompanionPanelHeader({
     onOpenSettings,
 }: Props) {
     const [switching, setSwitching] = useState(false);
-    const canSwitch = !readOnly && !!choice;
-    const heading = canSwitch ? (
+    const switchChoice = readOnly ? undefined : choice;
+    const heading = switchChoice ? (
         <button
             type="button"
             onClick={() => setSwitching((open) => !open)}
@@ -105,7 +105,7 @@ export default function CompanionPanelHeader({
                 </>
             }
         >
-            {canSwitch && switching && (
+            {switchChoice && switching && (
                 <>
                     <button
                         type="button"
@@ -115,10 +115,10 @@ export default function CompanionPanelHeader({
                     />
                     <div className="absolute inset-x-3 top-full z-20 -mt-1.5 max-h-[420px] overflow-y-auto rounded-dio-container border border-dio-border-panel bg-white p-2.5 shadow-dio-popover">
                         <DocumentationList
-                            {...choice!}
+                            {...switchChoice}
                             onPick={(id) => {
                                 setSwitching(false);
-                                choice!.onPick(id);
+                                switchChoice.onPick(id);
                             }}
                         />
                     </div>

@@ -3,7 +3,7 @@ interface Window {
         fetch: (url: string, options?: RequestInit) => Promise<any>;
         onNavigationUpdate: (callback: () => void) => void;
     };
-    documentioAPI: {
+    documentioAPI?: {
         fetch: (url: string, options?: RequestInit) => Promise<any>;
         /** Fetch an arbitrary asset (CORS-bypassed via the extension) as base64. */
         fetchAssetForExport?: (url: string) => Promise<{ contentType: string; base64: string }>;

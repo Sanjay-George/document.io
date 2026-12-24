@@ -1,3 +1,4 @@
+/* global chrome */
 const { RUNTIME_REQUEST } = globalThis.DOCIO_MESSAGES;
 
 const input = document.getElementById("host");

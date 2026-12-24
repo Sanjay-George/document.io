@@ -96,6 +96,7 @@ test("buildApiRequest: refuses calls the companion never makes", () => {
 });
 
 const NOTE_ROUTES = [
+    ["PUT", "/annotations/abc123"],
     ["PUT", "/annotations/abc123/anchor-as-last-seen"],
     ["POST", "/annotations/abc123/replies"],
     ["PUT", "/annotations/abc123/resolved"],

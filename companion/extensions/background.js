@@ -1,3 +1,4 @@
+/* global chrome */
 import { assertAllowedAssetUrl, buildApiRequest, parseApiHost, API_ROUTES, SITE_DOCUMENTATIONS_ROUTES } from "./security.js";
 import "./messages.js"; // populates globalThis.DOCIO_MESSAGES
 
@@ -90,8 +91,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             const urlObj = new URL(sender.tab.url);
             const key = makeKey(sender.tab.id, urlObj.hostname);
 
-            chrome.storage.session.get(key).then((data) => {
-                sendResponse({ open: key in data, documentationId: data[key] || null });
+            chrome.storage.session.get(key).then(({ [key]: stored }) => {
+                sendResponse({ open: stored !== undefined, documentationId: stored || null });
             });
         } catch (err) {
             console.warn("[Document.io Companion] Failed extracting domain:", err);

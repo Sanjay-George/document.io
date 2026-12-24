@@ -1,3 +1,4 @@
+/* global chrome */
 const { PAGE_REQUEST, PAGE_RESPONSE, RUNTIME_REQUEST } = globalThis.DOCIO_MESSAGES;
 
 (async function () {

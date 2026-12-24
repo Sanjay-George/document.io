@@ -62,7 +62,7 @@ export function capturePageUrl(href: string = window.location.href): string {
     try {
         const parsed = new URL(href);
         COMPANION_PARAMS.forEach((p) => parsed.searchParams.delete(p));
-        const query = parsed.searchParams.toString() ? `?${parsed.searchParams}` : '';
+        const query = parsed.searchParams.toString() ? `?${parsed.searchParams.toString()}` : '';
         return parsed.pathname + query + parseHashRoute(parsed.hash);
     } catch {
         return href;

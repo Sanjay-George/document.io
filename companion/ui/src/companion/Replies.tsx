@@ -76,7 +76,7 @@ export default function Replies({ replies, resolved = false, onReply, onToggleRe
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) send();
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) void send();
                 }}
                 placeholder="Reply…"
                 aria-label="Reply"
