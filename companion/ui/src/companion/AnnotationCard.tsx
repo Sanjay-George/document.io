@@ -159,7 +159,7 @@ export default function AnnotationCard({
                             />
 
                             <div className="ml-auto flex items-center gap-0.5">
-                                {otherPage && onOpen && (
+                                {otherPage && onOpen && !note.url.includes('*') && (
                                     <button
                                         type="button"
                                         title="Go to page"
