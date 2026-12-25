@@ -1,4 +1,5 @@
 import { Note } from '@/companion/types';
+import { PanelOrientation } from '@/models/panelOrientation';
 
 /**
  * Context line shown on expanded cards and popovers: a human-friendly handle for
@@ -29,35 +30,40 @@ function lastSelectorTag(selector: string): string {
 
 /**
  * Reduce any URL (absolute or already-relative) to its origin-independent
- * identity: the pathname only. Absolute URLs have their origin stripped;
- * relative URLs resolve against `base` (defaults to the current page).
+ * identity: the pathname, plus the hash route on hash-routed apps (`/#/orders`).
+ * Absolute URLs have their origin stripped; relative URLs resolve against `base`
+ * (defaults to the current page).
  *
- * Both the query string and the hash are intentionally dropped
+ * The query string and plain `#anchor` hashes are intentionally dropped.
  */
 export function toRelativeUrl(url: string, base?: string): string {
     const resolvedBase = base ?? (typeof window !== 'undefined' ? window.location.href : undefined);
     try {
         const parsed = new URL(url, resolvedBase);
-        return parsed.pathname;
+        const route = parseHashRoute(parsed.hash);
+        return parsed.pathname + (route === HASH_ROUTE ? '' : route);
     } catch {
         return url; // unparseable — compare as-is
     }
 }
 
+const HASH_ROUTE = '#/';
+
+/** `#/orders?x=1` → `#/orders`; plain anchors → ''. */
+function parseHashRoute(hash: string): string {
+    return hash.startsWith(HASH_ROUTE) ? hash.split('?')[0] : '';
+}
+
 /** Query params the companion injects into host URLs — never part of page identity. */
 export const COMPANION_PARAMS = ['documentation-id', 'api-host'];
 
-/**
- * The current page as stored on a new note: path plus the host's own query
- * params. The query is kept only so the scope editor can offer them as opt-in
- * chips — matching still compares paths (see `pageMatches`), so this does not
- * narrow where a note appears.
- */
+/** The page as stored on a new note: path, host query (scope-editor chips only) and hash route. */
 export function capturePageUrl(href: string = window.location.href): string {
     try {
         const parsed = new URL(href);
         COMPANION_PARAMS.forEach((p) => parsed.searchParams.delete(p));
-        return parsed.pathname + (parsed.searchParams.toString() ? `?${parsed.searchParams}` : '');
+        const query = parsed.searchParams.toString() ? `?${parsed.searchParams.toString()}` : '';
+        return parsed.pathname + query + parseHashRoute(parsed.hash);
     } catch {
         return href;
     }
@@ -112,7 +118,9 @@ function splitPattern(pattern: string): { path: string; params: URLSearchParams 
  * ignored, so `?tab=repositories&q=x` still matches.
  */
 export function pageMatches(here: string, url: string, urlPattern?: string): boolean {
-    const herePath = toRelativeUrl(here);
+    // Notes saved before hash routes counted (no `#/` stored) still match on path alone.
+    const noteHasRoute = (urlPattern?.trim() || url).includes(HASH_ROUTE);
+    const herePath = noteHasRoute ? toRelativeUrl(here) : toRelativeUrl(here).split(HASH_ROUTE)[0];
     if (!urlPattern || !urlPattern.trim()) return toRelativeUrl(url) === herePath;
 
     const { path, params } = splitPattern(urlPattern.trim());
@@ -154,12 +162,15 @@ export type PageScope = {
     params: { key: string; value: string; required: boolean }[];
 };
 
-/** Split a relative URL (already stripped of search/hash) into path segments. */
+/** Split a relative URL (already stripped of search) into segments; `/app#/orders` → app, #, orders. */
 function splitPath(relative: string): string[] {
-    return relative.split('/').filter((s) => s.length > 0);
+    return relative.replace(HASH_ROUTE, `/${HASH_ROUTE}`).split('/').filter((s) => s.length > 0);
 }
 
 const GLYPH: Record<SegmentState, string> = { exact: '', any: '*', deep: '**' };
+
+/** A hash route's `#` is part of the page, so it is never widened. */
+export const HASH_SEGMENT = '#';
 
 /**
  * Read the editor's chip states back out of a stored pattern. The captured `url`
@@ -220,13 +231,15 @@ export function buildPageScope({ segments, states, params }: PageScope): string 
     const required = params.filter((p) => p.required);
     if (states.every((s) => s === 'exact') && required.length === 0) return undefined;
 
-    const parts = segments.map((seg, i) => GLYPH[states[i]] || seg);
+    const parts = segments.map((seg, i) => (seg === HASH_SEGMENT ? seg : GLYPH[states[i]] || seg));
     while (parts.length > 1 && parts[parts.length - 1] === '**' && parts[parts.length - 2] === '**') {
         parts.pop();
     }
 
     const query = new URLSearchParams(required.map((p) => [p.key, p.value])).toString();
-    return '/' + parts.join('/') + (query ? `?${query}` : '');
+    // Re-join `/app/#/orders` to `/app#/orders`; a leading `/#/` is already right.
+    const path = ('/' + parts.join('/')).replace(/(.)\/#\//, '$1#/');
+    return path + (query ? `?${query}` : '');
 }
 
 /**
@@ -292,4 +305,38 @@ export function safeUrl(
         // Malformed URL (e.g. a bare relative path with no base) — treat as unsafe.
         return null;
     }
+}
+
+/** The note with your reply added, kept in memory: for the demo companion and stories. */
+export function appendReply(note: Note, text: string): Note {
+    const reply = { id: `r${Date.now()}`, by: 'you' as const, author: 'You', text, created: new Date() };
+    return { ...note, resolved: false, replies: [...(note.replies ?? []), reply] };
+}
+
+/** The note with one reply's text changed, in memory. */
+export function editReply(note: Note, replyId: string, text: string): Note {
+    return { ...note, replies: note.replies?.map((r) => (r.id === replyId ? { ...r, text } : r)) };
+}
+
+/** The note without one reply, in memory. */
+export function removeReply(note: Note, replyId: string): Note {
+    return { ...note, replies: note.replies?.filter((r) => r.id !== replyId) };
+}
+
+/** "just now", "5 min ago", "3 h ago", "2 d ago", then the date. */
+export function formatTimeAgo(when: Date | string, now: number = Date.now()): string {
+    const minutes = Math.floor((now - new Date(when).getTime()) / 60000);
+    if (minutes < 1) return 'just now';
+    if (minutes < 60) return `${minutes} min ago`;
+    if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} h ago`;
+    if (minutes < 7 * 24 * 60) return `${Math.floor(minutes / (24 * 60))} d ago`;
+    return new Date(when).toLocaleDateString();
+}
+
+/** Size and edge classes for the docked panel: right (vertical) or bottom (horizontal). */
+export function getDockClassName(orientation: PanelOrientation | undefined, fill: boolean): string {
+    if (orientation === PanelOrientation.HORIZONTAL) {
+        return `${fill ? 'h-full w-full' : 'h-[340px] w-full'} border-t shadow-dio-panel-h`;
+    }
+    return `${fill ? 'h-full w-full' : 'h-full w-[376px]'} border-l shadow-dio-panel`;
 }

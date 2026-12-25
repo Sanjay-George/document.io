@@ -35,6 +35,13 @@ export default class DocumentationDB {
         return docs as any as Documentation[];
     }
 
+    /** Documentations whose url is on the given origin, e.g. http://localhost:8080. */
+    async getBySite(origin: string): Promise<Documentation[]> {
+        const escaped = origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const docs = await this.collection.find({ url: { $regex: `^${escaped}(/|$|\\?|#)` } }).toArray();
+        return docs as any as Documentation[];
+    }
+
     async update(id: string, data: any) {
         const result = await this.collection.updateOne(
             { _id: new ObjectId(id) },

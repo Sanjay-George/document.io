@@ -1,5 +1,5 @@
 import express from "express";
-import { Annotation } from "../models/annotation";
+import { AnchorMeta, Annotation, Reply } from "../models/annotation";
 import AnnotationDB from "../database/annotation";
 
 const annotationDB = new AnnotationDB();
@@ -99,6 +99,120 @@ router.put("/", async (req, res) => {
             resultArr.push(await annotationDB.update(annotation.id, annotation));
         }
         res.send(resultArr);
+    }
+    catch (ex) {
+        console.error(ex);
+        res.sendStatus(500);
+    }
+});
+
+/**
+ * Stores the fingerprint the companion saw at a note's last sure placement
+ * @param {string} req.params.id - The ID of the annotation
+ * @param {AnchorMeta} req.body - The fingerprint
+ * @returns {boolean} True if the annotation exists
+ */
+router.put("/:id/anchor-as-last-seen", async (req, res) => {
+    try {
+        const anchor = req.body as AnchorMeta;
+        if (!anchor?.selector || !anchor.tag) {
+            res.sendStatus(400);
+            return;
+        }
+        res.send(await annotationDB.setAnchorAsLastSeen(req.params.id, anchor));
+    }
+    catch (ex) {
+        console.error(ex);
+        res.sendStatus(500);
+    }
+});
+
+/**
+ * Adds a reply to an annotation
+ * @param {string} req.params.id - The ID of the annotation
+ * @param {Reply} req.body - text, by ('you' or 'agent') and, for an agent, its client name
+ * @returns {Reply} The saved reply
+ */
+router.post("/:id/replies", async (req, res) => {
+    try {
+        const { text, by, client } = req.body as Reply;
+        if (!text?.trim() || (by !== "you" && by !== "agent")) {
+            res.sendStatus(400);
+            return;
+        }
+        const reply = await annotationDB.addReply(req.params.id, { text: text.trim(), by, client });
+        if (!reply) {
+            res.sendStatus(404);
+            return;
+        }
+        res.send(reply);
+    }
+    catch (ex) {
+        console.error(ex);
+        res.sendStatus(500);
+    }
+});
+
+/**
+ * Edits one of your own replies
+ * @param {string} req.params.id - The ID of the annotation
+ * @param {string} req.params.replyId - The ID of the reply; an agent's reply can't be edited
+ * @param {string} req.body.text
+ * @returns {boolean} True if the reply was saved
+ */
+router.put("/:id/replies/:replyId", async (req, res) => {
+    try {
+        const { text } = req.body;
+        if (typeof text !== "string" || !text.trim()) {
+            res.sendStatus(400);
+            return;
+        }
+        if (!await annotationDB.updateReply(req.params.id, req.params.replyId, text.trim())) {
+            res.sendStatus(404);
+            return;
+        }
+        res.send(true);
+    }
+    catch (ex) {
+        console.error(ex);
+        res.sendStatus(500);
+    }
+});
+
+/**
+ * Deletes a reply, yours or an agent's
+ * @param {string} req.params.id - The ID of the annotation
+ * @param {string} req.params.replyId - The ID of the reply
+ * @returns {boolean} True if the reply is gone
+ */
+router.delete("/:id/replies/:replyId", async (req, res) => {
+    try {
+        if (!await annotationDB.deleteReply(req.params.id, req.params.replyId)) {
+            res.sendStatus(404);
+            return;
+        }
+        res.send(true);
+    }
+    catch (ex) {
+        console.error(ex);
+        res.sendStatus(500);
+    }
+});
+
+/**
+ * Resolves or reopens an annotation's replies
+ * @param {string} req.params.id - The ID of the annotation
+ * @param {boolean} req.body.resolved
+ * @returns {boolean} True if the annotation exists
+ */
+router.put("/:id/resolved", async (req, res) => {
+    try {
+        const { resolved } = req.body;
+        if (typeof resolved !== "boolean") {
+            res.sendStatus(400);
+            return;
+        }
+        res.send(await annotationDB.setResolved(req.params.id, resolved));
     }
     catch (ex) {
         console.error(ex);

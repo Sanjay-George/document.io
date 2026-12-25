@@ -42,6 +42,15 @@ export function ExpandIcon(props: IconProps) {
     return <Icon {...props}><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></Icon>;
 }
 
+export function SettingsIcon(props: IconProps) {
+    return (
+        <Icon {...props}>
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </Icon>
+    );
+}
+
 export function CloseIcon(props: IconProps) {
     return <Icon {...props}><path d="M18 6L6 18M6 6l12 12" /></Icon>;
 }
@@ -130,6 +139,24 @@ export function CodeIcon(props: IconProps) {
 
 export function FormatIcon(props: IconProps) {
     return <Icon {...props}><path d="M4 7V5h16v2M9 19h6M12 5v14" /></Icon>;
+}
+
+export function MessageIcon(props: IconProps) {
+    return <Icon {...props}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></Icon>;
+}
+
+export function CheckIcon(props: IconProps) {
+    return <Icon strokeWidth={3} {...props}><path d="M5 12l5 5L20 7" /></Icon>;
+}
+
+/** A small window over a page: the note's popup. */
+export function PopupIcon(props: IconProps) {
+    return (
+        <Icon {...props}>
+            <path d="M21 9V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4" />
+            <rect x="12" y="13" width="10" height="7" rx="2" />
+        </Icon>
+    );
 }
 
 /** Dock-right / vertical orientation — panel filled on the right edge. */

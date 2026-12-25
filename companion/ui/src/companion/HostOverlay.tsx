@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Mode, Note, Placement } from '@/companion/types';
+import { PanelOrientation } from '@/models/panelOrientation';
 import Badge from '@/companion/Badge';
 import HighlightRing from '@/companion/HighlightRing';
 import Popover from '@/companion/Popover';
 import { capturePageUrl } from '@/companion/helpers';
-import { buildAnchor, resolveAnchoredElement } from '@/utils/anchor';
+import { buildAnchor, resolveNoteElement } from '@/utils/anchor';
 import { isHighlightable } from '@/utils/annotations';
 import { HOVERED_ELEMENT_CLASS, MODAL_ROOT_ID } from '@/utils/constants';
 import type { PickedTarget } from '@/companion/CompanionContainer';
@@ -16,6 +17,13 @@ type Props = {
     /** On-page, resolvable notes to pin (host resolves rects live). */
     notes: Note[];
     selectedId: string | null;
+    /** False when the selected note is open in the panel; its pin still shows as selected. */
+    popoverOpen: boolean;
+    repliesOpen: boolean;
+    onToggleReplies: () => void;
+    /** Move the selected note to the panel. */
+    onOpenPanel: () => void;
+    orientation: PanelOrientation;
     mode: Mode;
     /** A re-anchor pick is in progress — the next element click completes it. */
     reanchoring: boolean;
@@ -24,6 +32,10 @@ type Props = {
     onEditNote: (id: string) => void;
     onReanchorNote: (id: string) => void;
     onDeleteNote: (id: string) => void;
+    onReplyToNote: (id: string, text: string) => Promise<void> | void;
+    onEditReply: (id: string, replyId: string, text: string) => Promise<void> | void;
+    onDeleteReply: (id: string, replyId: string) => void;
+    onToggleResolved: (id: string) => void;
     onPickTarget: (target: PickedTarget) => void;
 };
 
@@ -31,7 +43,7 @@ type RectInfo = { top: number; left: number; width: number; height: number; radi
 
 /** Measure a note's anchor against the live DOM in viewport (fixed) coordinates. */
 function measure(note: Note): RectInfo | null {
-    const el = resolveAnchoredElement(note.selector, note.anchor);
+    const el = resolveNoteElement(note.selector, note.anchor, note.anchorAsLastSeen);
     if (!el) return null;
     const r = el.getBoundingClientRect();
     if (r.width === 0 && r.height === 0) return null;
@@ -107,6 +119,11 @@ function computeBadgeOffset(rect: RectInfo): { top: number; left: number } {
 export default function HostOverlay({
     notes,
     selectedId,
+    popoverOpen,
+    repliesOpen,
+    onToggleReplies,
+    onOpenPanel,
+    orientation,
     mode,
     reanchoring,
     onSelectNote,
@@ -114,6 +131,10 @@ export default function HostOverlay({
     onEditNote,
     onReanchorNote,
     onDeleteNote,
+    onReplyToNote,
+    onEditReply,
+    onDeleteReply,
+    onToggleResolved,
     onPickTarget,
 }: Props) {
     const [rects, setRects] = useState<Map<string, RectInfo | null>>(new Map());
@@ -152,8 +173,8 @@ export default function HostOverlay({
         if (mode !== 'view' || !selectedId) return;
         const note = notes.find((n) => n.id === selectedId);
         if (!note) return;
-        resolveAnchoredElement(note.selector, note.anchor)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, [selectedId, mode, notes]);
+        resolveNoteElement(note.selector, note.anchor, note.anchorAsLastSeen)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, [selectedId, popoverOpen, mode, notes]);
 
     // Annotate mode: hover-highlight pickable elements + click to pick a target.
     // The same click completes an in-progress re-anchor. Ported from App.tsx.
@@ -212,8 +233,15 @@ export default function HostOverlay({
     const popoverRef = useRef<HTMLDivElement>(null);
     const [popoverHeight, setPopoverHeight] = useState(POPOVER_EST_H);
     useLayoutEffect(() => {
-        if (popoverRef.current) setPopoverHeight(popoverRef.current.offsetHeight);
-    }, [selectedNote]);
+        const el = popoverRef.current;
+        if (!el) return;
+        setPopoverHeight(el.offsetHeight);
+        // Opening its replies grows the popover after it was placed.
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(() => setPopoverHeight(el.offsetHeight));
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [selectedNote, popoverOpen]);
 
     const popover = selectedRect ? computePopover(selectedRect, popoverHeight) : null;
 
@@ -253,16 +281,25 @@ export default function HostOverlay({
                 );
             })}
 
-            {mode === 'view' && selectedNote && popover && (
+            {mode === 'view' && popoverOpen && selectedNote && popover && (
                 <Popover
+                    key={selectedNote.id}
                     ref={popoverRef}
                     note={selectedNote}
                     placement={popover.placement}
                     style={{ left: popover.left, top: popover.top, zIndex: Z_OVERLAY + 1 }}
                     onClose={onCloseSelected}
+                    repliesOpen={repliesOpen}
+                    onToggleReplies={onToggleReplies}
+                    onOpenPanel={onOpenPanel}
+                    orientation={orientation}
                     onEdit={() => onEditNote(selectedNote.id)}
                     onReanchor={() => onReanchorNote(selectedNote.id)}
                     onDelete={() => onDeleteNote(selectedNote.id)}
+                    onReply={(text) => onReplyToNote(selectedNote.id, text)}
+                    onEditReply={(replyId, text) => onEditReply(selectedNote.id, replyId, text)}
+                    onDeleteReply={(replyId) => onDeleteReply(selectedNote.id, replyId)}
+                    onToggleResolved={() => onToggleResolved(selectedNote.id)}
                     onPrev={prevId ? () => onSelectNote(prevId) : null}
                     onNext={nextId ? () => onSelectNote(nextId) : null}
                 />

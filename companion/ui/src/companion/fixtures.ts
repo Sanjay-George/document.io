@@ -1,4 +1,4 @@
-import { Note } from '@/companion/types';
+import { Note, SiteDocumentation } from '@/companion/types';
 
 /**
  * Sample notes used by Storybook stories. Adapted from the design prototype's
@@ -34,7 +34,12 @@ export const sampleNotes: Note[] = [
         selector: '#build-4210 .status',
         url: 'halyard.app/deployments',
         title: 'Check it is healthy',
+        source: { file: '/repo/src/builds/BuildStatus.tsx', line: 42 },
         body: 'Wait until the status reads **Passed**. A build still *Building* cannot be promoted.\n\n- Green — healthy\n- Amber — in progress\n- Red — failed',
+        replies: [
+            { id: 'r1', by: 'agent', author: 'Claude Code', text: 'Amber also covers *Queued*; added it to the list.', created: '2026-01-04T10:00:00Z' },
+        ],
+        resolved: true,
     },
     {
         id: 'a4',
@@ -44,6 +49,12 @@ export const sampleNotes: Note[] = [
         url: 'halyard.app/deployments',
         title: 'Promote the build',
         body: 'Click **Promote** to open the target picker. This stages the promotion — it does not deploy yet.',
+        replies: [
+            { id: 'r2', by: 'agent', author: 'Claude Code', text: 'Which picker: the modal, or the inline one on the build row?', created: '2026-01-05T09:00:00Z' },
+            { id: 'r3', by: 'you', author: 'You', text: 'The modal. The inline one is going away.', created: '2026-01-05T09:20:00Z' },
+            { id: 'r4', by: 'agent', author: 'Claude Code', text: 'Updated the note and removed the inline picker in `BuildRow.tsx`.', created: '2026-01-05T10:05:00Z' },
+            { id: 'r5', by: 'you', author: 'You', text: 'Works. Can the modal remember the last target?', created: '2026-01-05T10:30:00Z' },
+        ],
     },
     {
         id: 'a6',
@@ -68,3 +79,11 @@ export const sampleNotes: Note[] = [
 ];
 
 export const noteSetTitle = 'Promoting a build to Production';
+
+/** Documentations on the demo site, for the picker and the title switcher. */
+export const sampleDocumentations: SiteDocumentation[] = [
+    { id: 'd1', title: noteSetTitle, projectTitle: 'Halyard', notesHere: 4 },
+    { id: 'd2', title: 'Rolling back a release', projectTitle: 'Halyard', notesHere: 2 },
+    { id: 'd3', title: 'Setting up a new service', projectTitle: 'Halyard', notesHere: 0 },
+    { id: 'd4', title: 'Release checklist (UAT)', projectTitle: 'Halyard QA', notesHere: 0 },
+];

@@ -11,7 +11,7 @@ const port = process.env.PORT || 5000;
 const app = express();
 app.use(express.json());
 
-// TODO: restrict origins (docs/security-hardening.md, Phase 1)
+// TODO: restrict origins
 app.use(cors());
 
 // Routes
@@ -22,6 +22,9 @@ app.use('/annotations', annotationRouter);
 
 app.listen(port, () => {
     console.log(`Node server listening on port: ${port}`);
+}).on('error', (err) => {
+    console.error(`Could not listen on port ${port}:`, err.message);
+    process.exit(1);
 });
 
 

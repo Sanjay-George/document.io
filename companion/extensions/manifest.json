@@ -15,7 +15,7 @@
         "extension_pages": "script-src 'self'; object-src 'self'"
     },
     "action": {
-        "default_popup": "popup/popup.html"
+        "default_title": "Open document.io on this page"
     },
     "background": {
         "service_worker": "background.js",
@@ -41,7 +41,8 @@
         {
             "resources": [
                 "dist/assets/*",
-                "scripts/bridge.js"
+                "scripts/bridge.js",
+                "settings/settings.html"
             ],
             "matches": [
                 "<all_urls>"

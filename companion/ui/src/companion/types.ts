@@ -1,4 +1,5 @@
 import { AnchorMeta } from '@/utils/anchor';
+import { Reply, SourceRef } from '@/models/annotations';
 
 /**
  * Types for the document.io in-context annotation companion.
@@ -32,15 +33,50 @@ export interface Note {
     selector: string;
     /** Resilient anchor descriptor used to resolve the element robustly. */
     anchor?: AnchorMeta;
+    /** Fingerprint from the last sure placement; tried before `anchor`. */
+    anchorAsLastSeen?: AnchorMeta | null;
     /** Page URL/path the note was captured on. */
     url: string;
     title: string;
     /** Markdown body. */
     body: string;
+    /** Code behind the note; shown as a link that opens the editor. */
+    source?: SourceRef;
+    replies?: NoteReply[];
+    resolved?: boolean;
     /** False when the note belongs to a different page than the one shown. */
     onPage?: boolean;
     /** True when the anchored element can no longer be found (stale). */
     broken?: boolean;
+}
+
+/** A reply under a note, ready to show. */
+export interface NoteReply {
+    id: string;
+    by: Reply['by'];
+    /** "You", or the agent's name. */
+    author: string;
+    text: string;
+    created: Date | string;
+}
+
+/** A documentation the panel can switch to, with how many of its notes are on this page. */
+export interface SiteDocumentation {
+    id: string;
+    title: string;
+    projectTitle?: string;
+    notesHere: number;
+}
+
+/** What the panel needs to list this site's documentations and switch between them. */
+export interface DocumentationChoice {
+    documentations: SiteDocumentation[];
+    /** The documentation shown now, if any. */
+    currentId?: string | null;
+    onPick: (id: string) => void;
+    /** Shown in the list's labels, e.g. 127.0.0.1:8000. */
+    site: string;
+    loadFailed?: boolean;
 }
 
 /** The in-progress note being written in the composer. */

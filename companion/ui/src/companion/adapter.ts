@@ -1,5 +1,7 @@
-import { Annotation } from '@/models/annotations';
-import { Draft, Note } from '@/companion/types';
+import { Annotation, Reply } from '@/models/annotations';
+import { Draft, Note, NoteReply, SiteDocumentation } from '@/companion/types';
+import { SiteDocumentationData } from '@/data_access/documentations';
+import { pageMatches } from '@/companion/helpers';
 
 /**
  * Bridge between the persisted `Annotation` model (data_access / models) and the
@@ -15,8 +17,27 @@ import { Draft, Note } from '@/companion/types';
  * (list order + live-DOM matching), not stored on the annotation.
  */
 
+/** Count each documentation's notes on the page at `here` (a full href). */
+export function countDocumentationNotes(data: SiteDocumentationData[], here: string): SiteDocumentation[] {
+    return data.map(({ id, title, projectTitle, notes }) => ({
+        id,
+        title,
+        projectTitle,
+        notesHere: notes.filter((note) => pageMatches(here, note.url, note.urlPattern)).length,
+    }));
+}
+
+/** Put `current` first when the site's list left it out (failed load, or saved for another host). */
+export function includeDocumentation(list: SiteDocumentation[], current: SiteDocumentation | null): SiteDocumentation[] {
+    return !current || list.some((d) => d.id === current.id) ? list : [current, ...list];
+}
+
 /** Runtime state the container resolves per annotation against the live page. */
 export type NoteFlags = { onPage?: boolean; broken?: boolean };
+
+export function toNoteReply({ id, text, by, client, created }: Reply): NoteReply {
+    return { id, text, by, created, author: by === 'you' ? 'You' : client || 'Agent' };
+}
 
 /** Map one persisted annotation to a numbered Note. */
 export function toNote(annotation: Annotation, n: number, flags: NoteFlags = {}): Note {
@@ -26,9 +47,13 @@ export function toNote(annotation: Annotation, n: number, flags: NoteFlags = {})
         type: annotation.type,
         selector: annotation.target,
         anchor: annotation.anchor,
+        anchorAsLastSeen: annotation.anchorAsLastSeen,
         url: annotation.url,
         title: annotation.title || 'No title',
         body: annotation.value,
+        source: annotation.source,
+        replies: (annotation.replies ?? []).map(toNoteReply),
+        resolved: annotation.resolved,
         onPage: flags.onPage,
         broken: flags.broken,
     };

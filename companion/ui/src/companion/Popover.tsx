@@ -1,17 +1,39 @@
-import { CSSProperties, forwardRef } from 'react';
+import { CSSProperties, forwardRef, useState } from 'react';
+import { PanelOrientation } from '@/models/panelOrientation';
 import { Note, Placement } from '@/companion/types';
 import NumberCircle from '@/companion/NumberCircle';
 import NoteBody from '@/companion/NoteBody';
 import TextButton from '@/companion/TextButton';
-import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, EditIcon, TargetIcon } from '@/companion/icons';
+import ReplyCount from '@/companion/ReplyCount';
+import Replies from '@/companion/Replies';
+import ConfirmDelete from '@/companion/ConfirmDelete';
+import {
+    ChevronLeftIcon,
+    ChevronRightIcon,
+    CloseIcon,
+    EditIcon,
+    LayoutHorizontalIcon,
+    LayoutVerticalIcon,
+    TargetIcon,
+} from '@/companion/icons';
 
 type Props = {
     note: Note;
     onClose: () => void;
+    repliesOpen?: boolean;
+    onToggleReplies: () => void;
+    /** Move the note to the docked panel. */
+    onOpenPanel: () => void;
+    /** Where the panel is docked; picks the matching icon. */
+    orientation?: PanelOrientation;
     onEdit: () => void;
     onDelete: () => void;
     /** Start re-anchoring this note to a different element. */
     onReanchor: () => void;
+    onReply: (text: string) => Promise<void> | void;
+    onEditReply: (replyId: string, text: string) => Promise<void> | void;
+    onDeleteReply: (replyId: string) => void;
+    onToggleResolved: () => void;
     /** Select the previous / next on-page note; null disables at the list ends. */
     onPrev?: (() => void) | null;
     onNext?: (() => void) | null;
@@ -26,9 +48,30 @@ type Props = {
  * Positioning (x/y/placement) is owned by the host; this renders the card.
  */
 const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
-    { note, onClose, onEdit, onDelete, onReanchor, onPrev, onNext, placement = 'below', style },
+    {
+        note,
+        onClose,
+        repliesOpen = false,
+        onToggleReplies,
+        onOpenPanel,
+        orientation = PanelOrientation.VERTICAL,
+        onEdit,
+        onDelete,
+        onReanchor,
+        onReply,
+        onEditReply,
+        onDeleteReply,
+        onToggleResolved,
+        onPrev,
+        onNext,
+        placement = 'below',
+        style,
+    },
     ref,
 ) {
+    const PanelIcon = orientation === PanelOrientation.VERTICAL ? LayoutVerticalIcon : LayoutHorizontalIcon;
+    const replies = note.replies ?? [];
+    const [deleting, setDeleting] = useState(false);
     const navBtn =
         'flex h-[26px] w-[22px] flex-none items-center justify-center rounded-dio-tab border-none bg-transparent ' +
         'text-dio-faint enabled:cursor-pointer enabled:hover:bg-dio-subtle disabled:opacity-30';
@@ -61,6 +104,9 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
                     >
                         <ChevronRightIcon size={16} />
                     </button>
+                    <button type="button" title="Open in panel" onClick={onOpenPanel} className={navBtn}>
+                        <PanelIcon size={15} />
+                    </button>
                     <button
                         type="button"
                         onClick={onClose}
@@ -71,7 +117,12 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
                 </div>
                 <div className="max-h-[320px] overflow-y-auto px-[15px] pb-[14px]">
                     <NoteBody note={note} />
-                    <div className="mt-[14px] flex gap-[14px] border-t border-dio-border-divider pt-3">
+                    <div className="mt-[14px] flex flex-wrap gap-x-[14px] gap-y-2 border-t border-dio-border-divider pt-3">
+                        <ReplyCount
+                            count={replies.length}
+                            open={repliesOpen}
+                            onToggle={onToggleReplies}
+                        />
                         <TextButton
                             label="Edit"
                             onClick={onEdit}
@@ -84,8 +135,23 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
                             icon={<TargetIcon size={13} />}
                             className="text-dio-tertiary hover:text-dio-primary"
                         />
-                        <TextButton label="Delete" onClick={onDelete} className="text-dio-danger-muted hover:text-dio-danger" />
+                        {deleting ? (
+                            <ConfirmDelete onConfirm={onDelete} onCancel={() => setDeleting(false)} />
+                        ) : (
+                            <TextButton label="Delete" onClick={() => setDeleting(true)} className="text-dio-danger-muted hover:text-dio-danger" />
+                        )}
                     </div>
+                    {repliesOpen && (
+                        <Replies
+                            replies={replies}
+                            resolved={note.resolved}
+                            onReply={onReply}
+                            onEditReply={onEditReply}
+                            onDeleteReply={onDeleteReply}
+                            onToggleResolved={onToggleResolved}
+                            visibleCount={2}
+                        />
+                    )}
                 </div>
             </div>
         </div>

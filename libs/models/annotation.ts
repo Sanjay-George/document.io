@@ -13,6 +13,9 @@ export interface AnchorMeta {
     text?: string;
     attributes?: Record<string, string>;
     context?: AncestorRef[];
+    classes?: string[];
+    textBefore?: string;
+    textAfter?: string;
 }
 
 export interface AncestorRef {
@@ -23,12 +26,33 @@ export interface AncestorRef {
     testid?: string;
 }
 
+/** Where the code behind a note lives (absolute path for now). */
+export interface SourceRef {
+    file: string;
+    line?: number;
+}
+
+/** A message under a note, from you or from an agent over MCP. */
+export interface Reply {
+    id: string;
+    text: string;
+    by: 'you' | 'agent';
+    /** The agent's name, from its MCP client. */
+    client?: string;
+    created: Date;
+}
+
 export interface Annotation {
     id: string;
     title?: string;
     value: string;
     target: string;
     anchor?: AnchorMeta;
+    /** The fingerprint from the last sure placement; null once re-anchored by hand. */
+    anchorAsLastSeen?: AnchorMeta | null;
+    source?: SourceRef;
+    replies?: Reply[];
+    resolved?: boolean;
     url: string;
     urlPattern?: string;
     documentationId: string;

@@ -1,4 +1,5 @@
 import { getQuerySelector } from '@/utils';
+import { MODAL_ROOT_ID } from '@/utils/constants';
 
 /**
  * A resilient descriptor of the element a note is anchored to.
@@ -25,8 +26,14 @@ export interface AnchorMeta {
     ariaLabel?: string;
     /** Normalised, truncated visible text. */
     text?: string;
-    /** Stable, identifying attributes (test ids, name, placeholder, data-*, …). */
+    /** Stable, identifying attributes (test ids, name, placeholder, data-*, event handlers, …). */
     attributes?: Record<string, string>;
+    /** Hand-written class names; generated and state classes are dropped. */
+    classes?: string[];
+    /** Page text just before the element, up to `TEXT_AROUND_MAX` characters. */
+    textBefore?: string;
+    /** Page text just after the element, up to `TEXT_AROUND_MAX` characters. */
+    textAfter?: string;
     /**
      * Identifying ancestors (nearest-first), each carrying a strong signal. This
      * is what distinguishes two *visually identical* widgets that share the same
@@ -53,7 +60,19 @@ const STABLE_ATTRS = [
     'name', 'placeholder', 'title', 'alt', 'type', 'value', 'href', 'for',
 ];
 
+/** Inline handlers and framework event bindings, which name the code they run. */
+const HANDLER_ATTR = /^(on[a-z]+|ng-[a-z]+|x-on:.+|@.+|v-on:.+|hx-[a-z-]+|wire:.+)$/;
+/** Class names a build tool generated (CSS modules, CSS-in-JS, scoped styles). */
+const GENERATED_CLASS = /^(_|sc-|css-|jsx-|svelte-|makeStyles-|ng-tns-|ng-star-inserted$)/;
+/** A 5+ character run mixing letters and digits, e.g. a hash like `x7f3a`. */
+const HASH_LIKE_CLASS = /(?=[a-z0-9]*\d)(?=[a-z0-9]*[a-z])[a-z0-9]{5,}/i;
+/** Classes that come and go with UI state, plus the companion's own. */
+const STATE_CLASS = /^(active|selected|open|disabled|checked|hidden|show|focus(ed)?|hover|(is|has)-.+|ng-(touched|untouched|pristine|dirty|valid|invalid|pending)|document-io-.+)$/;
+/** Text inside these is never page text. */
+const NON_TEXT = `script, style, noscript, #${MODAL_ROOT_ID}`;
+
 const TEXT_MAX = 120;
+const TEXT_AROUND_MAX = 60;
 /** Minimum score for a *recovered* match (selector no longer resolves). Tuned so
  *  a single strong signal — id, a test id, or exact text — is enough, but tag or
  *  role alone is not, to avoid re-anchoring onto an unrelated element. */
@@ -127,6 +146,39 @@ function buildContext(el: HTMLElement): AncestorRef[] {
     return refs;
 }
 
+/** The element's class names, minus generated and state ones. */
+function getHandWrittenClasses(el: HTMLElement): string[] {
+    return Array.from(el.classList).filter(
+        (name) => !GENERATED_CLASS.test(name) && !HASH_LIKE_CLASS.test(name) && !STATE_CLASS.test(name),
+    );
+}
+
+/** Up to `TEXT_AROUND_MAX` characters of page text right before or after `el`. */
+function collectTextAround(el: HTMLElement, side: 'before' | 'after'): string | undefined {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode: (node) => (node.parentElement?.closest(NON_TEXT) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    // Walking forward from the element's last descendant skips its own text.
+    let start: Node = el;
+    if (side === 'after') while (start.lastChild) start = start.lastChild;
+    walker.currentNode = start;
+
+    const parts: string[] = [];
+    let length = 0;
+    while (length < TEXT_AROUND_MAX) {
+        const node = side === 'before' ? walker.previousNode() : walker.nextNode();
+        if (!node) break;
+        const text = normalizeText(node.textContent);
+        if (!text) continue;
+        if (side === 'before') parts.unshift(text);
+        else parts.push(text);
+        length += text.length + 1;
+    }
+    const text = parts.join(' ');
+    const cut = side === 'before' ? text.slice(-TEXT_AROUND_MAX) : text.slice(0, TEXT_AROUND_MAX);
+    return cut.trim() || undefined;
+}
+
 /** Capture a resilient anchor descriptor for `el` at annotation time. */
 export function buildAnchor(el: HTMLElement): AnchorMeta {
     const attributes: Record<string, string> = {};
@@ -134,15 +186,17 @@ export function buildAnchor(el: HTMLElement): AnchorMeta {
         const value = el.getAttribute(name);
         if (value && value.trim()) attributes[name] = value.trim();
     }
-    // Any remaining data-* attributes are usually app-assigned identifiers too.
+    // Remaining data-* attributes are usually app-assigned identifiers; handlers name the code.
     for (const attr of Array.from(el.attributes)) {
-        if (attr.name.startsWith('data-') && attr.value.trim() && !(attr.name in attributes)) {
+        const kept = attr.name.startsWith('data-') || HANDLER_ATTR.test(attr.name);
+        if (kept && attr.value.trim() && !(attr.name in attributes)) {
             attributes[attr.name] = attr.value.trim();
         }
     }
 
     const text = normalizeText(el.textContent);
     const context = buildContext(el);
+    const classes = getHandWrittenClasses(el);
 
     return {
         selector: getQuerySelector(el),
@@ -153,6 +207,9 @@ export function buildAnchor(el: HTMLElement): AnchorMeta {
         text: text ? text.slice(0, TEXT_MAX) : undefined,
         attributes: Object.keys(attributes).length ? attributes : undefined,
         context: context.length ? context : undefined,
+        classes: classes.length ? classes : undefined,
+        textBefore: collectTextAround(el, 'before'),
+        textAfter: collectTextAround(el, 'after'),
     };
 }
 
@@ -295,6 +352,14 @@ function hasDiscriminatingIdentity(anchor: AnchorMeta): boolean {
  * corroborate (e.g. `"Start Analysis"` ↔ `"Start Analysis (beta)"`).
  */
 function sharesDiscriminatingSignal(el: HTMLElement, anchor: AnchorMeta): boolean {
+    if (sharesExactSignal(el, anchor)) return true;
+    if (!anchor.text) return false;
+    const text = normalizeText(el.textContent).slice(0, TEXT_MAX);
+    return Boolean(text) && (text.startsWith(anchor.text) || anchor.text.startsWith(text));
+}
+
+/** True when `el` has the anchor's exact id, accessible name, strong attribute or full text. */
+function sharesExactSignal(el: HTMLElement, anchor: AnchorMeta): boolean {
     if (anchor.id && el.id === anchor.id) return true;
     if (anchor.ariaLabel && ariaLabelOf(el) === anchor.ariaLabel) return true;
     if (anchor.attributes) {
@@ -302,12 +367,7 @@ function sharesDiscriminatingSignal(el: HTMLElement, anchor: AnchorMeta): boolea
             if (STRONG_ATTR.test(name) && el.getAttribute(name) === value) return true;
         }
     }
-    if (anchor.text) {
-        const text = normalizeText(el.textContent).slice(0, TEXT_MAX);
-        if (text === anchor.text) return true;
-        if (text && (text.startsWith(anchor.text) || anchor.text.startsWith(text))) return true;
-    }
-    return false;
+    return Boolean(anchor.text) && normalizeText(el.textContent).slice(0, TEXT_MAX) === anchor.text;
 }
 
 /**
@@ -345,4 +405,21 @@ export function resolveAnchoredElement(target: string, anchor?: AnchorMeta): HTM
     if (direct.length) return bestByScore(direct, anchor);
 
     return bestByScore(gate(gatherCandidates(anchor)), anchor, MIN_RECOVERY_SCORE);
+}
+
+/** The one element that fits both `target` and the anchor's description; null when none or several do. */
+function findOnlyFit(target: string, anchor?: AnchorMeta): HTMLElement | null {
+    if (!anchor || !hasDiscriminatingIdentity(anchor)) return null;
+    const fits = queryAll(target).filter((el) => sharesExactSignal(el, anchor));
+    return fits.length === 1 ? fits[0] : null;
+}
+
+/** Resolve a note from its last-seen fingerprint, falling back to the one it was pinned with. */
+export function resolveNoteElement(target: string, anchor?: AnchorMeta, anchorAsLastSeen?: AnchorMeta | null): HTMLElement | null {
+    return (anchorAsLastSeen && resolveAnchoredElement(anchorAsLastSeen.selector, anchorAsLastSeen)) || resolveAnchoredElement(target, anchor);
+}
+
+/** A note's element only when exactly one element fits exactly; never a scored recovery. */
+export function findSureElement(target: string, anchor?: AnchorMeta, anchorAsLastSeen?: AnchorMeta | null): HTMLElement | null {
+    return (anchorAsLastSeen && findOnlyFit(anchorAsLastSeen.selector, anchorAsLastSeen)) || findOnlyFit(target, anchor);
 }

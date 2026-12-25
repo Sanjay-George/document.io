@@ -1,16 +1,20 @@
-import { MouseEvent } from 'react';
+import { MouseEvent, useEffect, useRef, useState } from 'react';
 import { Note } from '@/companion/types';
 import { snippet } from '@/companion/markdown';
 import NumberCircle from '@/companion/NumberCircle';
 import NoteBody from '@/companion/NoteBody';
 import TextButton from '@/companion/TextButton';
+import ReplyCount from '@/companion/ReplyCount';
+import Replies from '@/companion/Replies';
+import ConfirmDelete from '@/companion/ConfirmDelete';
 import {
     AlertTriangleIcon,
+    CheckIcon,
     ChevronDownIcon,
-    ChevronRightIcon,
     ChevronUpIcon,
     EditIcon,
     ExternalLinkIcon,
+    PopupIcon,
     TargetIcon,
 } from '@/companion/icons';
 
@@ -18,9 +22,17 @@ type Props = {
     note: Note;
     selected: boolean;
     onSelect: () => void;
+    repliesOpen?: boolean;
+    onToggleReplies: () => void;
+    /** Move the note to its popup; hidden when its element isn't on this page. */
+    onOpenPopup?: () => void;
     onEdit: () => void;
     onDelete: () => void;
     onReanchor: () => void;
+    onReply: (text: string) => Promise<void> | void;
+    onEditReply: (replyId: string, text: string) => Promise<void> | void;
+    onDeleteReply: (replyId: string) => void;
+    onToggleResolved: () => void;
     /** Navigate to the note's page (off-page notes only). */
     onOpen?: () => void;
     /** Reorder controls — shown on the expanded card when provided. */
@@ -31,7 +43,7 @@ type Props = {
 };
 
 /**
- * A note in the docked list (README §5). Collapses/expands on click.
+ * A note in the docked list (README §5). A click opens it; once open, only its title row closes it.
  *
  * Every variant (normal / off-page / broken) renders the same control set —
  * Edit, Re-anchor, Delete, Move up/down — and differs only in appearance plus
@@ -42,9 +54,16 @@ export default function AnnotationCard({
     note,
     selected,
     onSelect,
+    repliesOpen = false,
+    onToggleReplies,
+    onOpenPopup,
     onEdit,
     onDelete,
     onReanchor,
+    onReply,
+    onEditReply,
+    onDeleteReply,
+    onToggleResolved,
     onOpen,
     onMoveUp,
     onMoveDown,
@@ -55,6 +74,16 @@ export default function AnnotationCard({
     const otherPage = !broken && note.onPage === false;
     const expanded = selected;
     const collapsed = !selected;
+    const replies = note.replies ?? [];
+    const [deleting, setDeleting] = useState(false);
+    // Closing the card drops the question.
+    if (collapsed && deleting) setDeleting(false);
+
+    // A card opened from the popup may be out of view in the list.
+    const cardRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (selected) cardRef.current?.scrollIntoView({ block: 'nearest' });
+    }, [selected]);
 
     const numVariant = broken ? 'broken' : otherPage ? 'other' : selected ? 'selected' : 'idle';
 
@@ -76,13 +105,32 @@ export default function AnnotationCard({
 
     return (
         <div
-            onClick={onSelect}
-            className={`cursor-pointer rounded-dio-card p-3 transition-[background-color,border-color] duration-150 ${container}`}
+            ref={cardRef}
+            onClick={collapsed ? onSelect : undefined}
+            className={`${collapsed ? 'cursor-pointer ' : ''}rounded-dio-card p-3 transition-[background-color,border-color] duration-150 ${container}`}
         >
-            <div className="flex items-center gap-3">
+            {/* Bleeds into the card's padding, so the whole top strip closes an open card. */}
+            <div
+                onClick={expanded ? onSelect : undefined}
+                className={`flex items-center gap-3 ${expanded ? '-m-3 cursor-pointer p-3' : ''}`}
+            >
                 <NumberCircle number={note.n} variant={numVariant} />
                 <span className="flex-1 text-[14px] font-semibold leading-[1.3] text-dio-primary">{note.title}</span>
-                {collapsed && <ChevronRightIcon size={16} className="flex-none text-dio-chevron" />}
+                {collapsed && replies.length > 0 && <ReplyCount count={replies.length} />}
+                {collapsed && note.resolved && (
+                    <span className="inline-flex flex-none items-center gap-1 text-[12px] font-medium text-dio-tertiary">
+                        <CheckIcon size={11} />
+                        Resolved
+                    </span>
+                )}
+                {expanded && onOpenPopup && !broken && !otherPage && (
+                    <button type="button" title="Open on page" onClick={stop(onOpenPopup)} className={`${moveBtn} flex-none`}>
+                        <PopupIcon size={15} />
+                    </button>
+                )}
+                <span title={expanded ? 'Collapse' : 'Expand'} className="flex-none text-dio-chevron">
+                    {expanded ? <ChevronUpIcon size={16} /> : <ChevronDownIcon size={16} />}
+                </span>
             </div>
 
             {collapsed && (
@@ -114,6 +162,11 @@ export default function AnnotationCard({
                     {/* Wraps so the trailing icon group drops to its own row in a
                         narrow (right-docked) panel instead of overflowing the card. */}
                     <div className="mt-[14px] flex flex-wrap items-center gap-x-[14px] gap-y-2">
+                        <ReplyCount
+                            count={replies.length}
+                            open={repliesOpen}
+                            onToggle={onToggleReplies}
+                        />
                         <TextButton
                             label="Edit"
                             onClick={stop(onEdit)}
@@ -127,14 +180,18 @@ export default function AnnotationCard({
                             // Re-anchoring is the fix for a broken note, so it leads in the danger tone.
                             className={broken ? 'text-dio-danger-2' : 'text-dio-tertiary hover:text-dio-primary'}
                         />
-                        <TextButton
-                            label="Delete"
-                            onClick={stop(onDelete)}
-                            className="text-dio-danger-muted hover:text-dio-danger"
-                        />
+                        {deleting ? (
+                            <ConfirmDelete onConfirm={onDelete} onCancel={() => setDeleting(false)} />
+                        ) : (
+                            <TextButton
+                                label="Delete"
+                                onClick={stop(() => setDeleting(true))}
+                                className="text-dio-danger-muted hover:text-dio-danger"
+                            />
+                        )}
 
                         <div className="ml-auto flex items-center gap-0.5">
-                            {otherPage && onOpen && (
+                            {otherPage && onOpen && !note.url.includes('*') && (
                                 <button
                                     type="button"
                                     title="Go to page"
@@ -168,6 +225,17 @@ export default function AnnotationCard({
                             )}
                         </div>
                     </div>
+
+                    {repliesOpen && (
+                        <Replies
+                            replies={replies}
+                            resolved={note.resolved}
+                            onReply={onReply}
+                            onEditReply={onEditReply}
+                            onDeleteReply={onDeleteReply}
+                            onToggleResolved={onToggleResolved}
+                        />
+                    )}
                 </div>
             )}
         </div>

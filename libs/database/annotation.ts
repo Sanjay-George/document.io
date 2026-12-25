@@ -1,6 +1,6 @@
 import { ObjectId } from "mongodb";
 import { dbName, getClient, uri } from "./db_client";
-import { Annotation } from "../models/annotation";
+import { AnchorMeta, Annotation, Reply } from "../models/annotation";
 import { AnnotationFilters } from "../filters/annotation_filters";
 
 const client = getClient();
@@ -9,6 +9,8 @@ export default class AnnotationDB {
 
     private db = client.db(dbName);
     private collection = this.db.collection('annotations');
+    /** The same collection, typed for the reply fields so `$push` type-checks. */
+    private replies = this.db.collection<Pick<Annotation, 'replies' | 'resolved'>>('annotations');
 
     constructor() {
         client.connect();
@@ -65,11 +67,59 @@ export default class AnnotationDB {
         if (data.anchor !== undefined) {
             changes.anchor = data.anchor;
         }
+        if (data.anchorAsLastSeen !== undefined) {
+            changes.anchorAsLastSeen = data.anchorAsLastSeen;
+        }
         const result = await this.collection.updateOne(
             { _id: new ObjectId(id) },
             { $set: changes }
         );
         return result.modifiedCount > 0;
+    }
+
+    /** Store the fingerprint seen at the last sure placement; leaves `updated` alone. */
+    async setAnchorAsLastSeen(id: string, anchor: AnchorMeta) {
+        const result = await this.collection.updateOne(
+            { _id: new ObjectId(id) },
+            { $set: { anchorAsLastSeen: anchor } }
+        );
+        return result.matchedCount > 0;
+    }
+
+    /** Append a reply; a reply reopens a resolved note. Null when the note doesn't exist. */
+    async addReply(id: string, reply: Pick<Reply, 'text' | 'by' | 'client'>): Promise<Reply | null> {
+        const saved: Reply = { ...reply, id: new ObjectId().toString(), created: new Date() };
+        const result = await this.replies.updateOne(
+            { _id: new ObjectId(id) },
+            { $push: { replies: saved }, $set: { resolved: false } }
+        );
+        return result.matchedCount > 0 ? saved : null;
+    }
+
+    /** Change the text of your own reply; false when there is no such reply. */
+    async updateReply(id: string, replyId: string, text: string) {
+        const result = await this.replies.updateOne(
+            { _id: new ObjectId(id), replies: { $elemMatch: { id: replyId, by: 'you' } } },
+            { $set: { 'replies.$.text': text } }
+        );
+        return result.matchedCount > 0;
+    }
+
+    /** False when the note doesn't exist; a reply that's already gone is fine. */
+    async deleteReply(id: string, replyId: string) {
+        const result = await this.replies.updateOne(
+            { _id: new ObjectId(id) },
+            { $pull: { replies: { id: replyId } } }
+        );
+        return result.matchedCount > 0;
+    }
+
+    async setResolved(id: string, resolved: boolean) {
+        const result = await this.collection.updateOne(
+            { _id: new ObjectId(id) },
+            { $set: { resolved } }
+        );
+        return result.matchedCount > 0;
     }
 
     async delete(id: string) {
