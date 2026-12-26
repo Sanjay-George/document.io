@@ -122,6 +122,15 @@ describe('findElement — finds the pinned element', () => {
         expect(found).toBe(first('aside'));
     });
 
+    it('finds a box, not the heading row inside it with the same first words', () => {
+        const roadmap = (done: string) =>
+            `<div class="box"><div><h3>Roadmap</h3><button>Base</button></div><p>Done ${done}</p></div>`;
+
+        const found = pinThenFind(roadmap('Mar 19'), () => first('.box'), roadmap('Mar 8, 9 days earlier'));
+
+        expect(found).toBe(first('.box'));
+    });
+
     it('finds an element by its real id after its text changed', () => {
         const found = pinThenFind(`<button id="btnSave">Save</button>`, () => first('#btnSave'), `<button id="btnSave">Speichern</button>`);
 

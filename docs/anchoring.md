@@ -9,6 +9,8 @@ Stores as little as it takes to be the only fit, in `anchor.match`:
 2. **Name.** Otherwise: tag, label, `name` attribute and first two texts, in the same labelled section. No text at all: its markup.
 3. **Surroundings.** Only when several elements share that: the first two texts of the nearest box that sets this one apart ("the row that starts with Max"). Still several: the whole text, then its numbers too.
 
+A box often starts with the same words as its heading row. The search finds the innermost one, so a pinned box also stores how many levels above it sits (`levelsUp`).
+
 Numbers count as `#` ("Issues 5" is still "Issues 20"), except in that last step.
 
 Nothing sets it apart, such as a menu that is on the page twice: `match` is `null`. The composer warns before saving and offers the nearest parent that can be found.
@@ -21,7 +23,7 @@ Nothing sets it apart, such as a menu that is on the page twice: `match` is `nul
 | `match: null` | nothing |
 | no `match` (old notes, harness notes) | the only match of `target` with the described text and label; an id or test id decides alone |
 
-If one element contains another that fits too, the inner one counts. **Re-anchor** outlines the elements with the same name, else the one at the saved spot (`findCandidates`).
+If one element contains another that fits too, the inner one counts, then `levelsUp` leads to the pinned box. **Re-anchor** outlines the elements with the same name, else the one at the saved spot (`findCandidates`).
 
 ## 🤖 For the harness
 The rest of `anchor` describes the element for `get_note`; it doesn't place notes that have a `match`. `anchorAsLastSeen` is the same description, saved again on each page load where the note is placed.
@@ -41,3 +43,4 @@ The rest of `anchor` describes the element for `get_note`; it doesn't place note
 ## ⚠️ Known limits
 - Lost until re-anchored: a renamed button or row, and a "Save" while an unlabelled dialog with another "Save" is open.
 - Wrong element: an unlabelled tab replaced by one with the same button.
+- One box too far in or out: a wrapper added or removed between a pinned box and its heading row.

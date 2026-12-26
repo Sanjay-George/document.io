@@ -36,7 +36,11 @@ export interface AnchorMeta {
 export type AnchorMatch =
     /** Selector for a test id or real id that only this element had. */
     | { idSelector: string }
-    | LookAlikes & { surroundings?: Surroundings };
+    | LookAlikes & {
+        surroundings?: Surroundings;
+        /** How far the pinned box is above the innermost element with its name. */
+        levelsUp?: number;
+    };
 
 /** Elements with the same tag and name in the same labelled section. */
 interface LookAlikes {
@@ -280,10 +284,15 @@ function findLookAlikes({ tag, name, section, compare }: LookAlikes): HTMLElemen
     return keepInnermost(queryAll(tag).filter((el) => getName(el, compare) === name && getSection(el) === section));
 }
 
+function getAncestor(el: HTMLElement, levels: number): HTMLElement | null {
+    let node: HTMLElement | null = el;
+    for (let i = 0; i < levels && node; i++) node = node.parentElement;
+    return node;
+}
+
 /** First two texts with letters in the box `levels` up, leaving out the element's own. */
 function getSurroundingText(el: HTMLElement, { levels, exactNumbers }: Omit<Surroundings, 'text'>): string {
-    let box: HTMLElement | null = el;
-    for (let i = 0; i < levels && box; i++) box = box.parentElement;
+    const box = getAncestor(el, levels);
     if (!box) return '';
     const text = getFirstTexts(box, (t, node) => /\p{L}/u.test(t) && !el.contains(node));
     return exactNumbers ? text : maskNumbers(text);
@@ -313,11 +322,13 @@ function buildMatch(el: HTMLElement): AnchorMatch | null {
     for (const compare of ['start', 'whole', 'exact'] as const) {
         const own = { tag: el.tagName.toLowerCase(), name: getName(el, compare), section, compare };
         const lookAlikes = findLookAlikes(own);
-        if (lookAlikes.length === 1) return own;
-        // A wrapper with the same text stands for the element inside it.
-        const inner = lookAlikes.find((other) => el.contains(other));
-        const surroundings = inner && findSurroundings(inner, lookAlikes);
-        if (surroundings) return { ...own, surroundings };
+        // A box can share its name with its heading row; the search finds only the innermost.
+        const inner = lookAlikes.find((other) => el.contains(other))!;
+        let levelsUp = 0;
+        while (getAncestor(inner, levelsUp) !== el) levelsUp++;
+        if (lookAlikes.length === 1) return { ...own, levelsUp };
+        const surroundings = findSurroundings(inner, lookAlikes);
+        if (surroundings) return { ...own, levelsUp, surroundings };
     }
     return null;
 }
@@ -352,12 +363,16 @@ export function findElement(target: string, anchor?: AnchorMeta): HTMLElement | 
     if (match === null) return null;
 
     let fits: HTMLElement[];
+    let levelsUp = 0;
     if (!match) fits = findDescribed(target, anchor);
     else if ('idSelector' in match) fits = queryAll(match.idSelector);
-    else fits = findLookAlikes(match).filter((el) =>
-        !match.surroundings || getSurroundingText(el, match.surroundings) === match.surroundings.text,
-    );
-    return fits.length === 1 ? fits[0] : null;
+    else {
+        levelsUp = match.levelsUp ?? 0;
+        fits = findLookAlikes(match).filter((el) =>
+            !match.surroundings || getSurroundingText(el, match.surroundings) === match.surroundings.text,
+        );
+    }
+    return fits.length === 1 ? getAncestor(fits[0], levelsUp) : null;
 }
 
 /** Where a lost note may belong: elements with the same name, else the one at its saved spot. */
