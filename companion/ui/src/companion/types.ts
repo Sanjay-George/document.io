@@ -21,6 +21,9 @@ export type Tab = 'page' | 'all';
 /** Toast tone — success is auto-dismissed, warn persists until state changes. */
 export type Tone = 'ok' | 'warn';
 
+/** A popover size the user dragged to, in px. */
+export type PopoverSize = { width: number; height: number };
+
 /** Which side of the target element a popover is rendered on. */
 export type Placement = 'above' | 'below';
 

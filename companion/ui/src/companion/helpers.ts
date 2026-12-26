@@ -1,4 +1,4 @@
-import { Note } from '@/companion/types';
+import { Note, PopoverSize } from '@/companion/types';
 import { PanelOrientation } from '@/models/panelOrientation';
 
 /**
@@ -339,4 +339,17 @@ export function getDockClassName(orientation: PanelOrientation | undefined, fill
         return `${fill ? 'h-full w-full' : 'h-[340px] w-full'} border-t shadow-dio-panel-h`;
     }
     return `${fill ? 'h-full w-full' : 'h-full w-[376px]'} border-l shadow-dio-panel`;
+}
+
+/** The popover's width until it's resized, and the narrowest it gets. */
+export const POPOVER_MIN_W = 308;
+export const POPOVER_MIN_H = 180;
+export const VIEWPORT_MARGIN = 12;
+
+/** Keep a dragged popover readable but inside the viewport, which wins on tiny screens. */
+export function clampPopoverSize({ width, height }: PopoverSize): PopoverSize {
+    return {
+        width: Math.min(Math.max(width, POPOVER_MIN_W), window.innerWidth - 2 * VIEWPORT_MARGIN),
+        height: Math.min(Math.max(height, POPOVER_MIN_H), window.innerHeight - 2 * VIEWPORT_MARGIN),
+    };
 }

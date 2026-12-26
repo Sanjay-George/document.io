@@ -178,3 +178,8 @@ export function LayoutHorizontalIcon(props: IconProps) {
         </Icon>
     );
 }
+
+/** Grip for a bottom-right resize corner. */
+export function ResizeIcon(props: IconProps) {
+    return <Icon strokeWidth={3} {...props}><path d="M22 2L2 22M22 13l-9 9" /></Icon>;
+}
