@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Mode, Note, Placement } from '@/companion/types';
+import { Mode, Note, Placement, PopoverSize } from '@/companion/types';
 import { PanelOrientation } from '@/models/panelOrientation';
 import Badge from '@/companion/Badge';
 import HighlightRing from '@/companion/HighlightRing';
 import Popover from '@/companion/Popover';
-import { capturePageUrl } from '@/companion/helpers';
+import { capturePageUrl, clampPopoverSize, POPOVER_MIN_W, VIEWPORT_MARGIN } from '@/companion/helpers';
 import { findCandidates, findElement, pinElement, pinNearestParent, watchPage } from '@/utils/anchor';
 import { isHighlightable } from '@/utils/annotations';
 import { HOVERED_ELEMENT_CLASS, MODAL_ROOT_ID } from '@/utils/constants';
@@ -51,8 +51,6 @@ function measure(el: HTMLElement): RectInfo | null {
     return { top: r.top, left: r.left, width: r.width, height: r.height, radius };
 }
 
-const POPOVER_W = 308;
-const VIEWPORT_MARGIN = 12;
 const ANCHOR_GAP = 8;
 const BADGE_SIZE = 22;
 /** Default pin offset — overlaps the anchor's top-left corner. */
@@ -66,23 +64,23 @@ const POPOVER_EST_H = 240;
  * below the element, flips above when it doesn't fit, and for elements too tall
  * to sit beside (taller than the viewport) pins it next to the visible anchor.
  * The final top is always clamped so the card can't spill off either edge.
+ * `fitHeight` (its height before resizing) picks the side, so a drag never flips it.
  */
-function computePopover(rect: RectInfo, popH: number): { left: number; top: number; placement: Placement } {
+function computePopover(rect: RectInfo, size: PopoverSize, fitHeight: number): { left: number; top: number; placement: Placement } {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const left = Math.max(VIEWPORT_MARGIN, Math.min(rect.left, vw - POPOVER_W - VIEWPORT_MARGIN));
+    const left = Math.max(VIEWPORT_MARGIN, Math.min(rect.left, vw - size.width - VIEWPORT_MARGIN));
 
-    const maxTop = vh - popH - VIEWPORT_MARGIN;
     const below = rect.top + rect.height + ANCHOR_GAP;
-    const above = rect.top - ANCHOR_GAP - popH;
+    const above = rect.top - ANCHOR_GAP;
 
     let top: number;
     let placement: Placement;
-    if (below <= maxTop) {
+    if (below + fitHeight <= vh - VIEWPORT_MARGIN) {
         top = below;
         placement = 'below';
-    } else if (above >= VIEWPORT_MARGIN) {
-        top = above;
+    } else if (above - fitHeight >= VIEWPORT_MARGIN) {
+        top = above - size.height;
         placement = 'above';
     } else {
         // No room beside the element (e.g. a table taller than the viewport): pin
@@ -90,7 +88,7 @@ function computePopover(rect: RectInfo, popH: number): { left: number; top: numb
         top = rect.top;
         placement = 'below';
     }
-    top = Math.max(VIEWPORT_MARGIN, Math.min(top, maxTop));
+    top = Math.max(VIEWPORT_MARGIN, Math.min(top, vh - size.height - VIEWPORT_MARGIN));
     return { left, top, placement };
 }
 
@@ -246,18 +244,24 @@ export default function HostOverlay({
     // Measure the popover so it can be flipped/clamped against its real height.
     const popoverRef = useRef<HTMLDivElement>(null);
     const [popoverHeight, setPopoverHeight] = useState(POPOVER_EST_H);
+    // Kept while stepping through notes.
+    const [draggedSize, setDraggedSize] = useState<PopoverSize | null>(null);
+    const resized = draggedSize !== null;
     useLayoutEffect(() => {
         const el = popoverRef.current;
-        if (!el) return;
+        if (!el || resized) return;
         setPopoverHeight(el.offsetHeight);
         // Opening its replies grows the popover after it was placed.
         if (typeof ResizeObserver === 'undefined') return;
         const observer = new ResizeObserver(() => setPopoverHeight(el.offsetHeight));
         observer.observe(el);
         return () => observer.disconnect();
-    }, [selectedNote, popoverOpen]);
+    }, [selectedNote, popoverOpen, resized]);
 
-    const popover = selectedRect ? computePopover(selectedRect, popoverHeight) : null;
+    const popoverSize = draggedSize && clampPopoverSize(draggedSize);
+    const popover = selectedRect
+        ? computePopover(selectedRect, popoverSize ?? { width: POPOVER_MIN_W, height: popoverHeight }, popoverHeight)
+        : null;
 
     return (
         <>
@@ -307,6 +311,8 @@ export default function HostOverlay({
                     ref={popoverRef}
                     note={selectedNote}
                     placement={popover.placement}
+                    size={popoverSize}
+                    onResize={setDraggedSize}
                     style={{ left: popover.left, top: popover.top, zIndex: Z_OVERLAY + 1 }}
                     onClose={onCloseSelected}
                     repliesOpen={repliesOpen}

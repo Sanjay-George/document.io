@@ -52,7 +52,7 @@ export const sampleNotes: Note[] = [
         replies: [
             { id: 'r2', by: 'agent', author: 'Claude Code', text: 'Which picker: the modal, or the inline one on the build row?', created: '2026-01-05T09:00:00Z' },
             { id: 'r3', by: 'you', author: 'You', text: 'The modal. The inline one is going away.', created: '2026-01-05T09:20:00Z' },
-            { id: 'r4', by: 'agent', author: 'Claude Code', text: 'Updated the note and removed the inline picker in `BuildRow.tsx`.', created: '2026-01-05T10:05:00Z' },
+            { id: 'r4', by: 'agent', author: 'Claude Code', text: 'Removed the inline picker in `BuildRow.tsx`. Diff: https://git.halyard.app/console/pull/4210/files/9f8c2e71b04d5a6c3e2f', created: '2026-01-05T10:05:00Z' },
             { id: 'r5', by: 'you', author: 'You', text: 'Works. Can the modal remember the last target?', created: '2026-01-05T10:30:00Z' },
         ],
     },
