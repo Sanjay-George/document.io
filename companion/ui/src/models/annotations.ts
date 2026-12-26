@@ -23,10 +23,9 @@ export interface Annotation {
     title?: string;
     value: string;
     target: string;
-    /** Resilient anchor descriptor (selector + identity signals). Optional —
-     *  legacy notes only have `target`, which stays the source of truth. */
+    /** Describes the element and how to find it again. Legacy notes only have `target`. */
     anchor?: AnchorMeta;
-    /** The fingerprint from the last sure placement; null once re-anchored by hand. */
+    /** The element as last seen, for the harness; null once re-anchored by hand. */
     anchorAsLastSeen?: AnchorMeta | null;
     source?: SourceRef;
     replies?: Reply[];

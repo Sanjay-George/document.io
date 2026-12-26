@@ -3,9 +3,8 @@ import { buildAnchor } from '@/utils/anchor';
 import { mount, resetDom } from '../../support/dom';
 
 /**
- * `buildAnchor` captures the resilient fingerprint at annotation time. These
- * tests pin exactly which identity signals it records (and omits) for a given
- * element — the raw material every later resolution scores against.
+ * `buildAnchor` describes an element for the harness. These tests pin exactly
+ * what it records (and omits).
  */
 
 const TEXT_MAX = 120;
@@ -132,11 +131,11 @@ describe('buildAnchor — handlers, classes, text around', () => {
     });
 
     it('keeps hand-written classes and drops generated, hash-like and state ones', () => {
-        mount(`<a class="js-edit btn-primary card__title _btn_x7f3a Button_btn__x7f3a sc-bdVaJa css-1x2y3z active is-open document-io-hovered-element">Edit</a>`);
+        mount(`<a class="js-edit btn-primary card__title step2 _btn_x7f3a Button_btn__x7f3a sc-bdVaJa css-1x2y3z active is-open document-io-hovered-element">Edit</a>`);
 
         const anchor = buildAnchor(document.querySelector('a')!);
 
-        expect(anchor.classes).toEqual(['js-edit', 'btn-primary', 'card__title']);
+        expect(anchor.classes).toEqual(['js-edit', 'btn-primary', 'card__title', 'step2']);
     });
 
     it('takes the text around from neighbouring cells, not its own text', () => {

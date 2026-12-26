@@ -148,7 +148,7 @@ export default function AnnotationCard({
                             <AlertTriangleIcon size={14} className="mt-px flex-none text-dio-danger-2" />
                             <div className="min-w-0 flex-1">
                                 <div className="text-[12.5px] leading-[1.4] text-dio-danger">
-                                    This element isn&apos;t on the page anymore.
+                                    Can&apos;t find its element on this page right now.
                                 </div>
                                 {note.selector && (
                                     <code className="mt-1.5 block truncate rounded-dio-tab bg-dio-danger-bg px-1.5 py-1 font-dio-mono text-[11.5px] text-dio-danger-2">

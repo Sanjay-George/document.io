@@ -25,7 +25,7 @@ Turn a piece of code into notes on the live app, usually a numbered tour: each s
 ## Rules
 
 - **Pin to stable elements only:** ones on screen whenever the page is in its normal, idle state. Headings, nav items, tabs, form fields and labels, primary buttons, table headers, panel titles.
-- **`text` must be static:** text written in the code (a label, heading, button caption) that the element's whole visible text starts with. Elements whose text comes from data (cards, list items, table rows) can't be matched by text: pin to a static element next to them, such as the list's heading, and say in the body what to click.
+- **`text` must be static:** text written in the code (a label, heading, button caption) that is the element's whole visible text (numbers may differ). Elements whose text comes from data (cards, list items, table rows) can't be matched by text: pin to a static element next to them, such as the list's heading, and say in the body what to click.
 - **Never pin to state-only elements:** loading or progress text, spinners, toasts, status icons, error or empty-state messages, or controls that appear only during a state (such as Stop while a job runs). For a step about such a state, pin it to the stable element nearest to where that state appears, such as the button that starts it or the panel's heading, and describe the state in the body.
 - Only describe what the code shows. If no stable element fits a step, fold the step into a neighbour's body.
 - Don't open or drive a browser; the tour is built from code alone.

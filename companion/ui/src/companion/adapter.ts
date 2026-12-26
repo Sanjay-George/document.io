@@ -47,7 +47,6 @@ export function toNote(annotation: Annotation, n: number, flags: NoteFlags = {})
         type: annotation.type,
         selector: annotation.target,
         anchor: annotation.anchor,
-        anchorAsLastSeen: annotation.anchorAsLastSeen,
         url: annotation.url,
         title: annotation.title || 'No title',
         body: annotation.value,

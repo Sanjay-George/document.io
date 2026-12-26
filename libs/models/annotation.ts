@@ -1,8 +1,8 @@
 /**
- * Resilient anchor descriptor persisted alongside an annotation's `target`
- * selector. Structurally mirrors the companion's `AnchorMeta`
- * (companion/ui/src/utils/anchor.ts); kept independent so the server carries no
- * front-end dependency. Optional for backward compatibility with legacy notes.
+ * What a note stores about its element, next to the `target` selector. Mirrors
+ * the companion's `AnchorMeta` (companion/ui/src/utils/anchor.ts); kept
+ * independent so the server carries no front-end dependency. Optional: legacy
+ * notes only have `target`.
  */
 export interface AnchorMeta {
     selector: string;
@@ -16,6 +16,8 @@ export interface AnchorMeta {
     classes?: string[];
     textBefore?: string;
     textAfter?: string;
+    /** Only the companion reads this. */
+    match?: object | null;
 }
 
 export interface AncestorRef {
@@ -48,7 +50,7 @@ export interface Annotation {
     value: string;
     target: string;
     anchor?: AnchorMeta;
-    /** The fingerprint from the last sure placement; null once re-anchored by hand. */
+    /** The element as last seen, for the harness; null once re-anchored by hand. */
     anchorAsLastSeen?: AnchorMeta | null;
     source?: SourceRef;
     replies?: Reply[];

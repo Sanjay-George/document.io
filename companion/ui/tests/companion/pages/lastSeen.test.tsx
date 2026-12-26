@@ -5,9 +5,8 @@ import { saveAnchorAsLastSeen } from '@/data_access/annotations';
 import { mountCompanion, type CompanionHandle } from '../../support/companion';
 
 /**
- * On page load the companion stores each surely placed note's full fingerprint
- * as `anchorAsLastSeen`: once per load, never from an unsure placement. This is
- * how notes the harness writes from a description get their fingerprint.
+ * On page load the companion saves how each placed note's element looks now as
+ * `anchorAsLastSeen`, once per load, for the harness to read.
  */
 
 const PAGE = '/orders';
@@ -25,7 +24,7 @@ const { notes } = vi.hoisted(() => {
         type: 'component',
         index,
     }) as Annotation;
-    return { notes: [buildNote('sure', 'Place order', 0), buildNote('twin', 'Edit', 1)] };
+    return { notes: [buildNote('placed', 'Place order', 0), buildNote('twin', 'Edit', 1)] };
 });
 
 vi.mock('@/data_access/documentations', () => ({
@@ -44,17 +43,16 @@ vi.mock('@/data_access/annotations', () => ({
     useAnnotations: () => ({ data: notes, isLoading: false, error: null }),
 }));
 
-/** Mount the companion on the orders page, with one note that fits surely and twin Edit buttons. */
+/** Mount the companion on the orders page, with one note that fits and one that fits two Edit buttons. */
 async function mountOnOrdersPage(): Promise<CompanionHandle> {
     window.history.replaceState({}, '', PAGE);
     document.body.innerHTML = `<p>Total 42 €</p><button class="js-order">Place order</button><button>Edit</button><button>Edit</button>`;
     const companion = await mountCompanion();
-    // Both show: the twin still lands on the first Edit, it just isn't sure.
-    await companion.waitForPins(2);
+    await companion.waitForPins(1);
     return companion;
 }
 
-describe('last-seen fingerprint', () => {
+describe('last-seen element', () => {
     let companion: CompanionHandle;
 
     afterEach(() => {
@@ -64,13 +62,13 @@ describe('last-seen fingerprint', () => {
         vi.mocked(saveAnchorAsLastSeen).mockClear();
     });
 
-    it('stores the full fingerprint of a surely placed note, and skips twins', async () => {
+    it('saves the element of a placed note, and not of one that fits two', async () => {
         companion = await mountOnOrdersPage();
 
         const calls = vi.mocked(saveAnchorAsLastSeen).mock.calls;
 
         expect(calls).toHaveLength(1);
-        expect(calls[0][0]).toBe('sure');
+        expect(calls[0][0]).toBe('placed');
         expect(calls[0][1]).toMatchObject({ tag: 'button', text: 'Place order', classes: ['js-order'], textBefore: 'Total 42 €', textAfter: 'Edit Edit' });
     });
 

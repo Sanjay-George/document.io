@@ -77,7 +77,7 @@ export default class AnnotationDB {
         return result.modifiedCount > 0;
     }
 
-    /** Store the fingerprint seen at the last sure placement; leaves `updated` alone. */
+    /** Store how the note's element looks now; leaves `updated` alone. */
     async setAnchorAsLastSeen(id: string, anchor: AnchorMeta) {
         const result = await this.collection.updateOne(
             { _id: new ObjectId(id) },

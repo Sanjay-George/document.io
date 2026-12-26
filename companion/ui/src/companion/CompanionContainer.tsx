@@ -28,13 +28,15 @@ import Toast from '@/companion/Toast';
 import ConfirmDialog from '@/companion/ConfirmDialog';
 import HostOverlay from '@/companion/HostOverlay';
 import { debounce } from '@/utils';
-import { AnchorMeta, buildAnchor, findSureElement, resolveNoteElement } from '@/utils/anchor';
+import { AnchorMeta, buildAnchor, findElement, watchPage } from '@/utils/anchor';
 import { pageMatches, reanchorScope, safeUrl, toRelativeUrl } from '@/companion/helpers';
 
 /** A freshly picked anchor target, captured from a click on the host page. */
 export type PickedTarget = {
     selector: string;
     anchor: AnchorMeta;
+    /** The nearest parent that can be found again, when the element itself can't. */
+    parentAnchor?: AnchorMeta;
     url: string;
     type: NoteType;
 };
@@ -43,8 +45,6 @@ type ComposerState = { editingId: string | null; draft: Draft } | null;
 
 const TOAST_TIMEOUT = 2600;
 const MAX_Z = 2147483647;
-/** How long to keep watching the DOM after each burst of activity (load/scroll). */
-const WATCH_WINDOW = 4000;
 
 /** Drop the Hub link's `documentation-id`, so a reload keeps the documentation picked since. */
 function removeDocumentationParam() {
@@ -88,7 +88,7 @@ export default function CompanionContainer() {
     // Bumped to re-evaluate live-DOM on/off-page + broken flags.
     const [tick, setTick] = useState(0);
     const bump = () => setTick((t) => t + 1);
-    // Bumped on host-router navigation; re-arms the live-DOM watcher below.
+    // Bumped on host-router navigation; re-runs the live-DOM watcher below.
     const [navTick, setNavTick] = useState(0);
 
     const showToast = (text: string, tone: Tone) => setToast({ text, tone });
@@ -159,12 +159,7 @@ export default function CompanionContainer() {
             // note cover a family of pages (e.g. the same report across document
             // ids) without blindly matching any page that shares a selector.
             if (!pageMatches(here, a.url, a.urlPattern)) return { onPage: false, broken: false };
-            try {
-                const found = resolveNoteElement(a.target, a.anchor, a.anchorAsLastSeen) !== null;
-                return { onPage: true, broken: !found };
-            } catch {
-                return { onPage: true, broken: true };
-            }
+            return { onPage: true, broken: !findElement(a.target, a.anchor) };
         };
         return toNotes(annotations, flagsFor);
         // eslint-disable-next-line
@@ -172,21 +167,21 @@ export default function CompanionContainer() {
 
     // Signature of the fields the live-DOM watcher depends on (which annotations
     // exist and where each is anchored/scoped). Keying the watcher effect on this
-    // — rather than just the count — re-arms it after a re-anchor or urlPattern
+    // — rather than just the count — re-runs it after a re-anchor or urlPattern
     // edit that changes anchoring without changing how many notes there are.
     const watchKey = useMemo(
         () => annotations.map((a) => `${a.id}|${a.target}|${a.url}|${a.urlPattern ?? ''}`).join('~'),
         [annotations],
     );
 
-    // Refresh each note's last-seen fingerprint once per page load, only from a sure placement.
+    // Save how each placed note's element looks now, once per page load; the harness reads it.
     const refreshedIds = useRef(new Set<string>());
     useEffect(() => {
         if (!documentationId) return;
         const here = window.location.href;
         for (const a of annotations) {
             if (!a.id || refreshedIds.current.has(a.id) || !pageMatches(here, a.url, a.urlPattern)) continue;
-            const el = findSureElement(a.target, a.anchor, a.anchorAsLastSeen);
+            const el = findElement(a.target, a.anchor);
             if (!el) continue;
             refreshedIds.current.add(a.id);
             const seen = buildAnchor(el);
@@ -206,81 +201,23 @@ export default function CompanionContainer() {
         return [...onPageHealthy, ...broken];
     }, [notes, tab, onPageHealthy]);
 
-    // ---- Live-DOM re-evaluation (ported from AnnotationListView) ----
-    // Re-run the flag computation as host-page elements appear/disappear and on
-    // SPA navigation, so "This page" scope and broken pins stay accurate.
-    //
-    // Anchored content arrives three ways: (1) hydration shortly after load,
-    // (2) elements lazy-mounted on scroll (e.g. notes near the bottom of a long
-    // GitHub page), and (3) a host-router route swap, which renders *after* the
-    // URL changes. A short-lived MutationObserver catches the first; re-arming it
-    // on scroll and on navigation — while any on-page note is still unresolved —
-    // catches the others, without keeping a subtree observer running forever.
+    // ---- Live-DOM re-evaluation ----
+    // Keep "This page" and lost notes accurate while the host page changes.
     useEffect(() => {
         if (!annotations.length) return;
-        bump(); // quick first pass for static pages
+        const getFoundIds = () => annotations
+            .filter((a) => pageMatches(window.location.href, a.url, a.urlPattern) && findElement(a.target, a.anchor))
+            .map((a) => a.id)
+            .join();
 
-        const hasUnresolvedOnPage = () => {
-            const here = window.location.href;
-            return annotations.some((a) => {
-                if (!pageMatches(here, a.url, a.urlPattern)) return false;
-                try {
-                    return resolveNoteElement(a.target, a.anchor, a.anchorAsLastSeen) === null;
-                } catch {
-                    return false; // unresolvable selector — never watch for it
-                }
-            });
-        };
-
-        let debounceTimer: ReturnType<typeof setTimeout>;
-        let idleTimer: ReturnType<typeof setTimeout>;
-        let observing = false;
-
-        const stop = () => {
-            observer.disconnect();
-            observing = false;
-            clearTimeout(debounceTimer);
-            clearTimeout(idleTimer);
-        };
-
-        // Observe for a bounded window, extended by fresh DOM activity or scroll;
-        // give up once everything on-page resolves or the page goes quiet.
-        const arm = () => {
-            if (!observing) {
-                observer.observe(document.body, { childList: true, subtree: true });
-                observing = true;
-            }
-            clearTimeout(idleTimer);
-            idleTimer = setTimeout(stop, WATCH_WINDOW);
-        };
-
-        const observer = new MutationObserver(() => {
-            clearTimeout(debounceTimer);
-            debounceTimer = setTimeout(() => {
-                bump();
-                if (hasUnresolvedOnPage()) arm();
-                else stop();
-            }, 150);
+        let foundIds = getFoundIds();
+        bump();
+        return watchPage(() => {
+            const nextFoundIds = getFoundIds();
+            if (nextFoundIds === foundIds) return;
+            foundIds = nextFoundIds;
+            bump();
         });
-
-        // Lazy content mounts as the user scrolls into it — re-arm to catch it.
-        let scrollRaf = 0;
-        const onScroll = () => {
-            if (scrollRaf) return;
-            scrollRaf = requestAnimationFrame(() => {
-                scrollRaf = 0;
-                if (hasUnresolvedOnPage()) arm();
-            });
-        };
-
-        if (hasUnresolvedOnPage()) arm();
-        window.addEventListener('scroll', onScroll, true);
-
-        return () => {
-            stop();
-            window.removeEventListener('scroll', onScroll, true);
-            if (scrollRaf) cancelAnimationFrame(scrollRaf);
-        };
         // eslint-disable-next-line
     }, [watchKey, navTick]);
 
@@ -292,7 +229,7 @@ export default function CompanionContainer() {
     //
     // The router updates the URL *before* it renders the new route, so this only
     // signals that a navigation happened: the watcher effect above re-runs (via
-    // `navTick`) and observes the DOM until the new page's anchors show up.
+    // `navTick`) and looks again as the new page renders.
     // Compare the full href, not just the pathname — plenty of hosts route on the
     // query string or hash alone.
     useEffect(() => {
@@ -546,6 +483,10 @@ export default function CompanionContainer() {
     // ---- Element pick (Annotate-mode click / re-anchor completion) ----
     const handlePickTarget = async (target: PickedTarget) => {
         if (reanchorId) {
+            if (!target.anchor.match) {
+                showToast('Several elements look the same here. Pick the row or box around it', 'warn');
+                return;
+            }
             const existing = annotations.find((a) => a.id === reanchorId);
             // Re-anchoring outside a note's scope re-homes it and drops its page
             // pattern — a silent, easy-to-make mistake for off-page notes, so
@@ -561,7 +502,7 @@ export default function CompanionContainer() {
         }
         setComposer({
             editingId: null,
-            draft: { type: target.type, selector: target.selector, anchor: target.anchor, url: target.url, title: '', body: '' },
+            draft: { ...target, title: '', body: '' },
         });
     };
 
@@ -569,7 +510,7 @@ export default function CompanionContainer() {
     const handlePanelResize = (size: number) => setHighlightResizeHandle(size < 10);
     const debouncedHandlePanelResize = useRef(debounce(handlePanelResize, 100)).current;
 
-    const reanchorTitle = reanchorId ? notes.find((n) => n.id === reanchorId)?.title : undefined;
+    const reanchorNote = notes.find((n) => n.id === reanchorId);
     const firstNoteId = displayed[0]?.id ?? null;
     const lastNoteId = displayed[displayed.length - 1]?.id ?? null;
     const isVertical = orientation === PanelOrientation.VERTICAL;
@@ -628,7 +569,7 @@ export default function CompanionContainer() {
                 firstNoteId={firstNoteId}
                 lastNoteId={lastNoteId}
                 reanchoring={!!reanchorId}
-                reanchorTitle={reanchorTitle}
+                reanchorTitle={reanchorNote?.title}
                 onCancelReanchor={cancelReanchor}
                 orientation={orientation}
                 onOrientationChange={setOrientation}
@@ -699,6 +640,7 @@ export default function CompanionContainer() {
                 orientation={orientation}
                 mode={mode}
                 reanchoring={!!reanchorId}
+                lostNote={reanchorNote?.broken ? reanchorNote : undefined}
                 onSelectNote={(id) => toggleNote(id, 'popover')}
                 onCloseSelected={() => setSelectedId(null)}
                 onEditNote={editNote}

@@ -43,7 +43,7 @@ export const updateAnnotation = async (annotationId: string, annotation: Annotat
     });
 }
 
-/** Store the fingerprint seen at a note's last sure placement. */
+/** Save how a placed note's element looks now, for the harness. */
 export const saveAnchorAsLastSeen = async (annotationId: string, anchor: AnchorMeta) => {
     await fetch(`${API_URL}/annotations/${annotationId}/anchor-as-last-seen`, {
         method: 'PUT',

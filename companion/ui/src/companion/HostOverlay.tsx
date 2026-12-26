@@ -5,7 +5,7 @@ import Badge from '@/companion/Badge';
 import HighlightRing from '@/companion/HighlightRing';
 import Popover from '@/companion/Popover';
 import { capturePageUrl } from '@/companion/helpers';
-import { buildAnchor, resolveNoteElement } from '@/utils/anchor';
+import { findCandidates, findElement, pinElement, pinNearestParent, watchPage } from '@/utils/anchor';
 import { isHighlightable } from '@/utils/annotations';
 import { HOVERED_ELEMENT_CLASS, MODAL_ROOT_ID } from '@/utils/constants';
 import type { PickedTarget } from '@/companion/CompanionContainer';
@@ -27,6 +27,8 @@ type Props = {
     mode: Mode;
     /** A re-anchor pick is in progress — the next element click completes it. */
     reanchoring: boolean;
+    /** The note being re-anchored, when its element can't be found; elements it may belong to get outlined. */
+    lostNote?: Note;
     onSelectNote: (id: string) => void;
     onCloseSelected: () => void;
     onEditNote: (id: string) => void;
@@ -41,10 +43,8 @@ type Props = {
 
 type RectInfo = { top: number; left: number; width: number; height: number; radius: string };
 
-/** Measure a note's anchor against the live DOM in viewport (fixed) coordinates. */
-function measure(note: Note): RectInfo | null {
-    const el = resolveNoteElement(note.selector, note.anchor, note.anchorAsLastSeen);
-    if (!el) return null;
+/** Measure an element in viewport (fixed) coordinates; null when it isn't visible. */
+function measure(el: HTMLElement): RectInfo | null {
     const r = el.getBoundingClientRect();
     if (r.width === 0 && r.height === 0) return null;
     const radius = window.getComputedStyle(el).borderRadius || '8px';
@@ -126,6 +126,7 @@ export default function HostOverlay({
     orientation,
     mode,
     reanchoring,
+    lostNote,
     onSelectNote,
     onCloseSelected,
     onEditNote,
@@ -139,41 +140,54 @@ export default function HostOverlay({
 }: Props) {
     const [rects, setRects] = useState<Map<string, RectInfo | null>>(new Map());
 
-    const recompute = useCallback(() => {
-        const next = new Map<string, RectInfo | null>();
-        for (const n of notes) next.set(n.id, measure(n));
-        setRects(next);
-    }, [notes]);
+    const [candidateRects, setCandidateRects] = useState<RectInfo[]>([]);
+    const located = useRef<{ byNote: Map<string, HTMLElement | null>; candidates: HTMLElement[] }>({
+        byNote: new Map(),
+        candidates: [],
+    });
 
-    // Keep pins glued to their elements across scroll, resize, and DOM changes.
+    const measureAll = useCallback(() => {
+        const { byNote, candidates } = located.current;
+        setRects(new Map([...byNote].map(([id, el]) => [id, el && measure(el)])));
+        setCandidateRects(candidates.map(measure).filter((rect) => rect !== null));
+    }, []);
+
+    const locate = useCallback(() => {
+        located.current = {
+            byNote: new Map(notes.map((n) => [n.id, findElement(n.selector, n.anchor)])),
+            candidates: lostNote ? findCandidates(lostNote.selector, lostNote.anchor) : [],
+        };
+        measureAll();
+    }, [notes, lostNote, measureAll]);
+
+    // Keep pins glued to their elements. Finding them is slow on big pages, so scrolling only measures.
     useEffect(() => {
         let raf = 0;
         const schedule = () => {
             if (raf) return;
             raf = requestAnimationFrame(() => {
                 raf = 0;
-                recompute();
+                measureAll();
             });
         };
         window.addEventListener('scroll', schedule, true);
         window.addEventListener('resize', schedule);
-        const observer = new MutationObserver(schedule);
-        observer.observe(document.body, { childList: true, subtree: true });
-        recompute();
+        const stopWatching = watchPage(locate);
+        locate();
         return () => {
             window.removeEventListener('scroll', schedule, true);
             window.removeEventListener('resize', schedule);
-            observer.disconnect();
+            stopWatching();
             if (raf) cancelAnimationFrame(raf);
         };
-    }, [recompute]);
+    }, [locate, measureAll]);
 
     // Bring the selected element into view (as the old detail/edit views did).
     useEffect(() => {
         if (mode !== 'view' || !selectedId) return;
         const note = notes.find((n) => n.id === selectedId);
         if (!note) return;
-        resolveNoteElement(note.selector, note.anchor, note.anchorAsLastSeen)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        findElement(note.selector, note.anchor)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, [selectedId, popoverOpen, mode, notes]);
 
     // Annotate mode: hover-highlight pickable elements + click to pick a target.
@@ -200,9 +214,9 @@ export default function HostOverlay({
             el.classList.remove(HOVERED_ELEMENT_CLASS);
             // Store relative URL + query string to anchor later
             const relativeUrl = capturePageUrl();
-            // Capture selector + identity signals so the note re-resolves robustly.
-            const anchor = buildAnchor(el);
-            onPickTarget({ selector: anchor.selector, anchor, url: relativeUrl, type: 'component' });
+            const anchor = pinElement(el);
+            const parentAnchor = anchor.match ? undefined : pinNearestParent(el);
+            onPickTarget({ selector: anchor.selector, anchor, parentAnchor, url: relativeUrl, type: 'component' });
         };
 
         document.addEventListener('mouseover', onOver, { passive: true });
@@ -280,6 +294,12 @@ export default function HostOverlay({
                     </div>
                 );
             })}
+
+            {candidateRects.map(({ radius, ...box }, i) => (
+                <div key={i} style={{ position: 'fixed', ...box, zIndex: Z_OVERLAY, pointerEvents: 'none' }}>
+                    <HighlightRing selected radius={radius} />
+                </div>
+            ))}
 
             {mode === 'view' && popoverOpen && selectedNote && popover && (
                 <Popover

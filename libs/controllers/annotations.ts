@@ -107,9 +107,9 @@ router.put("/", async (req, res) => {
 });
 
 /**
- * Stores the fingerprint the companion saw at a note's last sure placement
+ * Stores how a placed note's element looks now
  * @param {string} req.params.id - The ID of the annotation
- * @param {AnchorMeta} req.body - The fingerprint
+ * @param {AnchorMeta} req.body - The element
  * @returns {boolean} True if the annotation exists
  */
 router.put("/:id/anchor-as-last-seen", async (req, res) => {

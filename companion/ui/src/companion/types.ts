@@ -31,10 +31,8 @@ export interface Note {
     type: NoteType;
     /** CSS selector the note is anchored to (empty for whole-page notes). */
     selector: string;
-    /** Resilient anchor descriptor used to resolve the element robustly. */
+    /** Describes the element and how to find it again. */
     anchor?: AnchorMeta;
-    /** Fingerprint from the last sure placement; tried before `anchor`. */
-    anchorAsLastSeen?: AnchorMeta | null;
     /** Page URL/path the note was captured on. */
     url: string;
     title: string;
@@ -85,6 +83,8 @@ export interface Draft {
     selector: string;
     /** Anchor descriptor captured at pick time; carried through save. */
     anchor?: AnchorMeta;
+    /** Offered instead when the picked element can't be found again. */
+    parentAnchor?: AnchorMeta;
     url: string;
     /** Optional page glob (`*`/`**`); when absent the note matches `url` exactly. */
     urlPattern?: string;

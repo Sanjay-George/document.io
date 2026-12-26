@@ -29,11 +29,16 @@ async function findOrCreateProject(repo) {
     return callApi("POST", "/projects", { title: repo, description: `Tours of ${repo}`, status: "Active" });
 }
 
-/** Selector the companion starts from; its resolver recovers from the description when this misses. */
+/** Selector the companion starts from; a test id or id decides alone, otherwise the text has to fit too. */
 function buildTargetSelector(element) {
     if (element.selector) return element.selector;
+    const testId = ["data-testid", "data-test", "data-cy"].find((name) => element.attributes?.[name]);
+    if (testId) return `[${testId}=${JSON.stringify(element.attributes[testId])}]`;
     if (element.id) return `[id=${JSON.stringify(element.id)}]`;
-    return element.tag;
+    // Names like `x-on:click` are only valid in a selector when escaped.
+    const attributes = Object.entries(element.attributes ?? {})
+        .map(([name, value]) => `[${name.replace(/[^\w-]/g, "\\$&")}=${JSON.stringify(value)}]`);
+    return element.tag + attributes.join("");
 }
 
 const server = new McpServer({ name: "docio", version: "0.1.0" });
@@ -65,10 +70,10 @@ server.registerTool("create_note", {
             selector: z.string().optional().describe("Only when the code gives a stable one (id, test id, name)."),
             tag: z.string().describe("Rendered tag, lowercase, e.g. button."),
             id: z.string().optional(),
-            text: z.string().optional().describe("Visible text exactly as rendered, e.g. 'Place order'."),
+            text: z.string().optional().describe("The element's whole visible text exactly as rendered, e.g. 'Place order'."),
             ariaLabel: z.string().optional(),
             role: z.string().optional().describe("Explicit role attribute only."),
-            attributes: z.record(z.string(), z.string()).optional().describe("Stable attributes, e.g. { \"data-testid\": \"submit\", \"name\": \"email\" }."),
+            attributes: z.record(z.string(), z.string()).optional().describe("Stable attributes exactly as rendered, e.g. { \"data-testid\": \"submit\", \"name\": \"email\" }."),
         }),
         source: z.object({
             file: z.string().describe("Absolute path of the source file."),

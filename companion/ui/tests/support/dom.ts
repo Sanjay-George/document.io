@@ -2,7 +2,7 @@
  * Host-page fixtures for the anchoring unit tests (pure DOM, no React).
  *
  * Anchoring resolves against the live `document`, so tests build a throwaway
- * host page in `document.body`, exercise `buildAnchor`/`resolveAnchoredElement`
+ * host page in `document.body`, exercise `pinElement`/`findElement`
  * against it, and reset between cases.
  */
 

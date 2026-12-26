@@ -3,7 +3,8 @@ import { Draft } from '@/companion/types';
 import { contextLabel } from '@/companion/helpers';
 import FormatToolbar, { type FormatToken } from '@/companion/FormatToolbar';
 import PageScopeEditor from '@/companion/PageScopeEditor';
-import { CloseIcon, ComponentIcon, FormatIcon, PageIcon } from '@/companion/icons';
+import TextButton from '@/companion/TextButton';
+import { AlertTriangleIcon, CloseIcon, ComponentIcon, FormatIcon, PageIcon } from '@/companion/icons';
 
 type Props = {
     /** `new` titles the modal "New note"; `edit` titles it "Edit note". */
@@ -13,6 +14,8 @@ type Props = {
     onSave: () => void;
     onClose: () => void;
 };
+
+const ROW_TAGS = ['tr', 'li'];
 
 const SNIPPETS = new Map<FormatToken, string>([
     ['h', '\n## Heading\n'],
@@ -30,6 +33,8 @@ const SNIPPETS = new Map<FormatToken, string>([
 export default function Composer({ mode, draft, onChange, onSave, onClose }: Props) {
     const [showFmt, setShowFmt] = useState(false);
     const isPage = draft.type === 'page';
+    const cannotBeFoundAgain = mode === 'new' && draft.anchor?.match === null;
+    const { parentAnchor } = draft;
 
     // Focus the title on open so stray keystrokes land here, not on host-page
     // keyboard shortcuts (e.g. GitHub's "s"/"/" search) that would re-pick the anchor.
@@ -79,6 +84,22 @@ export default function Composer({ mode, draft, onChange, onSave, onClose }: Pro
                             {contextLabel(draft)}
                         </code>
                     </div>
+
+                    {cannotBeFoundAgain && (
+                        <div className="mt-2 flex items-start gap-2 text-[12.5px] leading-[1.4] text-dio-danger">
+                            <AlertTriangleIcon size={14} className="mt-px flex-none text-dio-danger-2" />
+                            <div>
+                                <div>Several elements look the same here, so this note won&apos;t show on the page.</div>
+                                {parentAnchor && (
+                                    <TextButton
+                                        label={`Pin the ${ROW_TAGS.includes(parentAnchor.tag) ? 'row' : 'box around it'} instead`}
+                                        onClick={() => onChange({ selector: parentAnchor.selector, anchor: parentAnchor })}
+                                        className="mt-1 text-dio-accent-deep hover:text-dio-primary"
+                                    />
+                                )}
+                            </div>
+                        </div>
+                    )}
 
                     {/* page scope — click segments to wildcard which URL(s) apply */}
                     <div className="mt-3">
