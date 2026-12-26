@@ -9,8 +9,8 @@ The user pins notes on their app, asking for changes or questions. Act on each o
 
 ## Steps
 
-1. **Find the tour.** Take its id from the link the user gives (`documentation-id=…` in the URL) or the id they name. If neither, ask.
-2. **Pick the notes waiting on the user's word.** `list_notes`, then keep the ones not resolved, with no replies or `lastReplyBy` `you`. If the user named a page or a note, keep only those.
+1. **Ask which documentation**, unless the user gave its id or link (`documentation-id=…` in the URL): "Which documentation should I work on? Paste its id or link."
+2. **Ask which notes**, unless the user named them. From `list_notes`, keep the ones waiting for your reply: not resolved, and with no replies or the last one by the user (`lastReplyBy: "you"`). Offer, as a multi-select question if you can: all of them (with the count), the first three as `<step>. <title>`, or other (step numbers or a page). If only one is waiting, start on it; if none, say so and stop.
 3. **Read each one** with `get_note`: its body, its replies (the latest is what to act on), its page, element and source.
 4. **Act on it.** Make the change in the code, or work out the answer. If it's unclear, don't guess: ask one question instead.
 5. **Reply on every note you acted on** with `reply`, before moving to the next: what you changed (files, in a sentence or two), the answer, or your question. Keep it short; the user reads it on the page.
