@@ -97,6 +97,12 @@ describe('pageMatches — no pattern is an exact path match', () => {
         expect(pageMatches('https://host.dev/docs/other', '/docs/guide')).toBe(false);
     });
 
+    it('treats `/orders/` as the same page as `/orders`', () => {
+        expect(pageMatches('https://host.dev/orders/', '/orders')).toBe(true);
+        expect(pageMatches('https://host.dev/orders', '/orders/')).toBe(true);
+        expect(pageMatches('https://host.dev/', '/')).toBe(true);
+    });
+
     it('is origin-independent, so a documentation can move between domains', () => {
         expect(pageMatches('http://localhost:3000/docs/guide', 'https://prod.io/docs/guide')).toBe(true);
     });
@@ -112,6 +118,14 @@ describe('pageMatches — hash-routed apps', () => {
         expect(pageMatches('http://localhost:5173/#/orders', '/#/orders')).toBe(true);
         expect(pageMatches('http://localhost:5173/#/orders?tab=2', '/#/orders')).toBe(true);
         expect(pageMatches('http://localhost:5173/#/', '/#/orders')).toBe(false);
+    });
+
+    it('does not show a note on `#!/orders` on `#!/invoices`', () => {
+        const url = capturePageUrl('http://localhost:5173/#!/orders');
+
+        expect(pageMatches('http://localhost:5173/#!/orders', url)).toBe(true);
+        expect(pageMatches('http://localhost:5173/#!/invoices', url)).toBe(false);
+        expect(pageMatches('http://localhost:5173/#!/', '/')).toBe(true);
     });
 
     it('treats the root route `#/` as the bare page', () => {
@@ -257,6 +271,15 @@ describe('parsePageScope / buildPageScope — the chip-state codec', () => {
         const pattern = buildPageScope(scope);
 
         expect(pattern).toBe('/#/orders/*');
+    });
+
+    it('keeps the `#!` of a hash route', () => {
+        const scope = parsePageScope('/#!/orders/12');
+
+        const pattern = buildPageScope({ ...scope, states: ['exact', 'exact', 'any'] });
+
+        expect(scope.segments).toEqual(['#!', 'orders', '12']);
+        expect(pattern).toBe('/#!/orders/*');
     });
 
     it('keeps the `#` of a hash route under a file path', () => {

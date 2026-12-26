@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import {
-    HASH_SEGMENT,
     PageScope,
     SegmentState,
     buildPageScope,
     describePageScope,
+    isHashSegment,
     pageMatches,
     parsePageScope,
 } from '@/companion/helpers';
@@ -98,10 +98,10 @@ export default function PageScopeEditor({ url, value, onChange }: Props) {
                         // Depth and root chips draw their own slashes; skip the duplicate.
                         const ownSlash = states[i] === 'deep' || (!seg && states[i] === 'exact');
                         const spansSlashes = ownSlash || states[i - 1] === 'deep';
-                        if (seg === HASH_SEGMENT) {
+                        if (isHashSegment(seg)) {
                             return (
                                 <span key={i} className="flex items-center text-dio-faint">
-                                    {i === 0 ? '/#' : '#'}
+                                    {i === 0 ? `/${seg}` : seg}
                                 </span>
                             );
                         }
