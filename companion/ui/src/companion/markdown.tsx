@@ -3,12 +3,14 @@ import { safeUrl } from '@/companion/helpers';
 
 /**
  * Minimal Markdown renderer for note bodies. Supports the subset documented in
- * design/README.md — inline **bold**, *italic*, `code`, [link](url); block
+ * design/README.md — inline **bold**, *italic*, `code`, [link](url), bare URLs; block
  * `## heading`, `- list`, `> quote`, and paragraphs. Output is built as React
  * nodes (never raw HTML), so it is safe by construction.
  */
 
-const INLINE = /(\*\*(.+?)\*\*)|(`(.+?)`)|(\*(.+?)\*)|(\[(.+?)\]\((.+?)\))/g;
+// The last alternative is a bare URL, minus any punctuation that ends the sentence.
+const INLINE =
+    /(\*\*(.+?)\*\*)|(`(.+?)`)|(\*(.+?)\*)|(\[(.+?)\]\((.+?)\))|(https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]*])/g;
 
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
     const nodes: ReactNode[] = [];
@@ -24,6 +26,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
         // Capture groups are typed as `string` but are `undefined` when their
         // alternative didn't match, so widen before probing which one hit.
         const groups: (string | undefined)[] = match;
+        const url = groups[9] ?? groups[10];
         if (groups[2] !== undefined) {
             nodes.push(<strong key={key} className="font-semibold text-dio-primary">{groups[2]}</strong>);
         } else if (groups[4] !== undefined) {
@@ -34,8 +37,9 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
             );
         } else if (groups[6] !== undefined) {
             nodes.push(<em key={key}>{groups[6]}</em>);
-        } else if (groups[8] !== undefined) {
-            const href = safeUrl(groups[9] ?? '');
+        } else if (url !== undefined) {
+            const href = safeUrl(url);
+            const label = groups[8] ?? url;
             nodes.push(
                 href !== null ? (
                     <a
@@ -45,10 +49,10 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
                         target="_blank"
                         rel="noreferrer"
                     >
-                        {groups[8]}
+                        {label}
                     </a>
                 ) : (
-                    <Fragment key={key}>{groups[8]}</Fragment>
+                    <Fragment key={key}>{label}</Fragment>
                 ),
             );
         }
