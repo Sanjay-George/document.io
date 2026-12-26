@@ -1,18 +1,18 @@
 ---
-name: code-to-app
-description: Turn a method or class into a numbered tour of notes pinned on the running web app, using document.io. Use when the user asks to explain code "on the app", "on the website" or "as a tour", or runs /docio:code-to-app.
+name: code-to-notes
+description: Turn a method or class into notes pinned on the running web app, using document.io: a numbered tour for a flow, or one note per element. Use when the user asks to explain code "on the app", "on the website" or "as a tour", to note something on each element (such as the query behind each widget), or runs /docio:code-to-notes.
 ---
 
-# Code to app
+# Code to notes
 
-Turn a piece of code into a numbered tour on the live app: each step is a note pinned on the element the user sees, explaining what the code does there.
+Turn a piece of code into notes on the live app, usually a numbered tour: each step is a note pinned on the element the user sees, explaining what the code does there.
 
 ## Steps
 
 1. **Pick the code.** Use the method or class the user selected in the editor, or the one they named. If neither, ask.
 2. **Ask for the app URL** of the page where the flow starts, as the address bar shows it once the page has loaded (after any redirects), e.g. `http://localhost:8080/en/orders` or `http://localhost:8080/#/orders`. Ask every time; never guess it.
 3. **Trace the flow** from that code to what the user sees: the pages it touches and, on each, the elements that trigger it or show its result. Follow the code (routes, templates, handlers, API calls, queries); don't assume a framework.
-4. **Plan the steps as a first-time user would walk them.** Picture someone who has never used the app and isn't technical: what do they need to see and click, in order, to follow this flow from the app URL? Add every step they need and nothing more, up to 20. When the flow moves to another page, add a `Go to <page>` step on the link or button that leads there.
+4. **Plan the steps as a first-time user would walk them.** Picture someone who has never used the app and isn't technical: what do they need to see and click, in order, to follow this flow from the app URL? Add every step they need and nothing more, up to 20. When the flow moves to another page, add a `Go to <page>` step on the link or button that leads there. If the user asks about each element rather than a flow (such as the query behind each widget), write one note per element, without `Go to` steps.
 5. **Create the tour** with `create_tour` (`repo` = the repo folder's name).
 6. **Add each step** with `create_note`, in order:
    - `page`: the path as it appears in the browser, without origin or query, including a hash route (`/#/orders`; the root of a hash-routed app is `/#/`, not `/`). Write `*` for a segment that varies, such as an id (`/#/scenarios/*/plan`), never `:id`. Keep prefixes the app adds outside its route definitions, such as a locale (`/en/orders`), the way the app URL shows them.

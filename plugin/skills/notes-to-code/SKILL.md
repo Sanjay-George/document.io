@@ -1,9 +1,9 @@
 ---
-name: address-notes
-description: Act on the user's document.io notes and replies on a live web app, then reply on each note with what was done. Use when the user asks to check, read, handle or address their notes (on a page, a tour or one note), or runs /docio:address-notes.
+name: notes-to-code
+description: Act on the user's document.io notes and replies on a live web app, then reply on each note with what was done. Use when the user asks to check, read, handle or address their notes (on a page, a tour or one note), or runs /docio:notes-to-code.
 ---
 
-# Address notes
+# Notes to code
 
 The user pins notes on their app, asking for changes or questions. Act on each one, then answer it on the note, where the user reads it.
 
