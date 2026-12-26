@@ -133,7 +133,7 @@ export default function AnnotationCard({
                 </span>
             </div>
 
-            {collapsed && (
+            {collapsed && note.body && (
                 <div className="ml-9 mt-1.5 line-clamp-1 text-[12.5px] leading-[1.45] text-dio-muted">
                     {snippet(note.body)}
                 </div>

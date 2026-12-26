@@ -35,6 +35,7 @@ export default function Composer({ mode, draft, onChange, onSave, onClose }: Pro
     const isPage = draft.type === 'page';
     const cannotBeFoundAgain = mode === 'new' && draft.anchor?.match === null;
     const { parentAnchor } = draft;
+    const isEmpty = !draft.title.trim() && !draft.body.trim();
 
     // Focus the title on open so stray keystrokes land here, not on host-page
     // keyboard shortcuts (e.g. GitHub's "s"/"/" search) that would re-pick the anchor.
@@ -139,7 +140,8 @@ export default function Composer({ mode, draft, onChange, onSave, onClose }: Pro
                         <button
                             type="button"
                             onClick={onSave}
-                            className="h-[38px] cursor-pointer rounded-dio-button border-none bg-dio-accent px-[18px] text-[13.5px] font-semibold text-white hover:bg-dio-accent-hover"
+                            disabled={isEmpty}
+                            className="h-[38px] cursor-pointer rounded-dio-button border-none bg-dio-accent px-[18px] text-[13.5px] font-semibold text-white hover:bg-dio-accent-hover disabled:cursor-not-allowed disabled:opacity-30"
                         >
                             Save
                         </button>

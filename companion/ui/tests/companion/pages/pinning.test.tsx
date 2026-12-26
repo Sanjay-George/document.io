@@ -55,6 +55,13 @@ const click = (el: Element) =>
     });
 const findIn = (companion: CompanionHandle, tag: string, text: string) =>
     [...companion.shadow.querySelectorAll(tag)].find((el) => el.textContent === text)!;
+const typeTitle = (companion: CompanionHandle, title: string) =>
+    act(async () => {
+        const input = companion.shadow.querySelector<HTMLInputElement>('input[placeholder="Title"]')!;
+        // React only notices a value set through the native setter.
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, title);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
 const countOutlines = (companion: CompanionHandle) => companion.shadow.querySelectorAll('.absolute.inset-0').length;
 
 async function startReanchor(companion: CompanionHandle) {
@@ -84,6 +91,7 @@ describe('pinning an element that cannot be found again', () => {
         expect(companion.shadow.textContent).toContain(WARNING);
         await click(findIn(companion, 'button', 'Pin the row instead'));
         expect(companion.shadow.textContent).not.toContain(WARNING);
+        await typeTitle(companion, 'Badge');
         await click(findIn(companion, 'button', 'Save'));
 
         expect(vi.mocked(addAnnotation).mock.calls[0][0]).toMatchObject({
