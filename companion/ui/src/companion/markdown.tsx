@@ -8,9 +8,9 @@ import { safeUrl } from '@/companion/helpers';
  * nodes (never raw HTML), so it is safe by construction.
  */
 
-// The last alternative is a bare URL, minus any punctuation that ends the sentence.
+// The last alternative is a bare URL: keeps paired parens, drops the sentence's closing punctuation.
 const INLINE =
-    /(\*\*(.+?)\*\*)|(`(.+?)`)|(\*(.+?)\*)|(\[(.+?)\]\((.+?)\))|(https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]*])/g;
+    /(\*\*(.+?)\*\*)|(`(.+?)`)|(\*(.+?)\*)|(\[(.+?)\]\((.+?)\))|(https?:\/\/(?:\([^\s<>()]*\)|[^\s<>()])*(?:\([^\s<>()]*\)|[^\s<>().,;:!?'"\]*]))/g;
 
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
     const nodes: ReactNode[] = [];

@@ -26,6 +26,15 @@ describe('renderMarkdown links', () => {
         expect(text).toBe(`${URL}${punctuation}`);
     });
 
+    it.each(['', '.', ')'])('keeps parens the URL opened, before "%s"', (punctuation) => {
+        const wikiUrl = 'https://en.wikipedia.org/wiki/Foo_(bar)';
+
+        const { links, text } = render(`${wikiUrl}${punctuation}`);
+
+        expect(links[0].getAttribute('href')).toBe(wikiUrl);
+        expect(text).toBe(`${wikiUrl}${punctuation}`);
+    });
+
     it('links a [text](url) once, under its text', () => {
         const { links, text } = render(`[Mockup](${URL})`);
 
@@ -40,7 +49,7 @@ describe('renderMarkdown links', () => {
         expect(text).toBe(URL);
     });
 
-    it.each(['https://', 'javascript:alert(1)', '[x](javascript:alert(1)', `\`${URL}\``])('does not link %s', (source) => {
+    it.each(['https://', 'javascript:alert(1)', '[x](javascript:alert(1))', `\`${URL}\``])('does not link %s', (source) => {
         const { links } = render(source);
 
         expect(links).toHaveLength(0);
