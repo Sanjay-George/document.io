@@ -1,6 +1,6 @@
-import { CSSProperties, forwardRef, useState } from 'react';
+import { CSSProperties, forwardRef, PointerEvent, useRef, useState } from 'react';
 import { PanelOrientation } from '@/models/panelOrientation';
-import { Note, Placement } from '@/companion/types';
+import { Note, Placement, PopoverSize } from '@/companion/types';
 import NumberCircle from '@/companion/NumberCircle';
 import NoteBody from '@/companion/NoteBody';
 import TextButton from '@/companion/TextButton';
@@ -14,6 +14,7 @@ import {
     EditIcon,
     LayoutHorizontalIcon,
     LayoutVerticalIcon,
+    ResizeIcon,
     TargetIcon,
 } from '@/companion/icons';
 
@@ -39,6 +40,10 @@ type Props = {
     onNext?: (() => void) | null;
     /** Which side of the target the popover sits on; flips its anchor origin. */
     placement?: Placement;
+    /** Size the user dragged to; without it the card fits its content. */
+    size?: PopoverSize | null;
+    /** The corner handle was dragged; the size isn't clamped yet. */
+    onResize: (size: PopoverSize) => void;
     /** Fixed-position offsets supplied by the host integration. */
     style?: CSSProperties;
 };
@@ -65,6 +70,8 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
         onPrev,
         onNext,
         placement = 'below',
+        size,
+        onResize,
         style,
     },
     ref,
@@ -72,6 +79,21 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
     const PanelIcon = orientation === PanelOrientation.VERTICAL ? LayoutVerticalIcon : LayoutHorizontalIcon;
     const replies = note.replies ?? [];
     const [deleting, setDeleting] = useState(false);
+    const drag = useRef<{ x: number; y: number; from: PopoverSize } | null>(null);
+    const above = placement === 'above';
+
+    const startResize = (e: PointerEvent<HTMLDivElement>) => {
+        const card = e.currentTarget.parentElement!;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { x: e.clientX, y: e.clientY, from: { width: card.offsetWidth, height: card.offsetHeight } };
+    };
+    const resize = (e: PointerEvent) => {
+        if (!drag.current) return;
+        const { x, y, from } = drag.current;
+        const down = e.clientY - y;
+        onResize({ width: from.width + e.clientX - x, height: from.height + (above ? -down : down) });
+    };
+
     const navBtn =
         'flex h-[26px] w-[22px] flex-none items-center justify-center rounded-dio-tab border-none bg-transparent ' +
         'text-dio-faint enabled:cursor-pointer enabled:hover:bg-dio-subtle disabled:opacity-30';
@@ -80,9 +102,9 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
             ref={ref}
             className="fixed z-[55] w-[308px]"
             // Positioned by its top edge; origin only steers the pop-in animation.
-            style={{ ...style, transformOrigin: placement === 'above' ? 'bottom left' : 'top left' }}
+            style={{ ...style, ...size, transformOrigin: above ? 'bottom left' : 'top left' }}
         >
-            <div className="animate-dio-pop overflow-hidden rounded-dio-container border border-dio-border-panel bg-white font-dio-ui shadow-dio-popover">
+            <div className="flex h-full animate-dio-pop flex-col overflow-hidden rounded-dio-container border border-dio-border-panel bg-white font-dio-ui shadow-dio-popover">
                 <div className="flex items-center gap-[11px] px-[15px] pb-[11px] pt-[14px]">
                     <NumberCircle number={note.n} variant="selected" />
                     <span className="flex-1 text-[14px] font-semibold leading-[1.3] text-dio-primary">{note.title}</span>
@@ -115,7 +137,7 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
                         <CloseIcon size={15} />
                     </button>
                 </div>
-                <div className="max-h-[320px] overflow-y-auto px-[15px] pb-[14px]">
+                <div className={`min-h-0 flex-1 overflow-y-auto px-[15px] pb-[14px] ${size ? '' : 'max-h-[320px]'}`}>
                     <NoteBody note={note} />
                     <div className="mt-[14px] flex flex-wrap gap-x-[14px] gap-y-2 border-t border-dio-border-divider pt-3">
                         <ReplyCount
@@ -153,6 +175,16 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
                         />
                     )}
                 </div>
+            </div>
+            {/* On the corner away from the element, so the card grows from it. */}
+            <div
+                title="Drag to resize"
+                onPointerDown={startResize}
+                onPointerMove={resize}
+                onLostPointerCapture={() => (drag.current = null)}
+                className={`absolute right-0 h-[14px] w-[14px] touch-none select-none p-[3px] text-dio-faint ${above ? 'top-0 -rotate-90 cursor-nesw-resize' : 'bottom-0 cursor-nwse-resize'}`}
+            >
+                <ResizeIcon size={8} />
             </div>
         </div>
     );

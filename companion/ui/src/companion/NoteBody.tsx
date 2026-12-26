@@ -25,7 +25,7 @@ export default function NoteBody({ note, showContext = true }: Props) {
                     </span>
                 </div>
             )}
-            <div className="text-[13.5px] leading-[1.65] text-dio-body [&>*:last-child]:mb-0">
+            <div className="break-words text-[13.5px] leading-[1.65] text-dio-body [&>*:last-child]:mb-0">
                 {renderMarkdown(note.body)}
             </div>
             {note.source && <SourceLink source={note.source} />}

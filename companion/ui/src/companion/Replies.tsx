@@ -152,7 +152,7 @@ export default function Replies({
                                 </span>
                             )}
                         </div>
-                        <div className="mt-[3px] text-[12px] leading-[1.45] text-dio-primary [&>*:last-child]:mb-0">
+                        <div className="mt-[3px] break-words text-[12px] leading-[1.45] text-dio-primary [&>*:last-child]:mb-0">
                             {renderMarkdown(reply.text)}
                         </div>
                     </div>
