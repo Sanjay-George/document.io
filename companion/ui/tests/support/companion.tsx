@@ -36,6 +36,12 @@ export interface CompanionHandle {
     unmount(): void;
 }
 
+/** Switch to Annotate, which the companion never starts in. */
+export async function startAnnotating({ shadow }: CompanionHandle) {
+    const button = [...shadow.querySelectorAll('button')].find((b) => b.textContent === 'Annotate')!;
+    await act(async () => button.click());
+}
+
 /** Mount `<CompanionContainer/>` into a production-shaped shadow root. */
 export async function mountCompanion(opts: { docId?: string; settingsUrl?: string } = {}): Promise<CompanionHandle> {
     const { docId = 'doc-1', settingsUrl } = opts;

@@ -2,7 +2,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Annotation } from '@/models/annotations';
 import { addAnnotation, updateAnnotation } from '@/data_access/annotations';
-import { mountCompanion, type CompanionHandle } from '../../support/companion';
+import { mountCompanion, startAnnotating, type CompanionHandle } from '../../support/companion';
 
 /**
  * What the user sees when an element can't be found again: a warning before
@@ -84,8 +84,8 @@ describe('pinning an element that cannot be found again', () => {
 
     it('warns before saving, and pins the row instead when asked', async () => {
         document.body.innerHTML = ROWS;
-        localStorage.setItem('editMode', 'true');
         companion = await mountCompanion();
+        await startAnnotating(companion);
 
         await click(document.querySelector('#row_2 i')!);
         expect(companion.shadow.textContent).toContain(WARNING);

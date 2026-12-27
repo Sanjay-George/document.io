@@ -69,9 +69,9 @@ export default function CompanionContainer() {
     // Persisted UI state (same localStorage keys as the legacy App).
     const [orientation, setOrientation] = useState<PanelOrientation>(PanelOrientation.VERTICAL);
     const [minimized, setMinimized] = useState(() => localStorage.getItem('isMinimized') === 'true');
-    const [mode, setMode] = useState<Mode>(() => (localStorage.getItem('editMode') === 'true' ? 'edit' : 'view'));
 
     // In-memory UI state.
+    const [mode, setMode] = useState<Mode>('view');
     const [tab, setTab] = useState<Tab>('page');
     const [selectedId, setSelectedId] = useState<string | null>(null);
     // The selected note opens in one place at a time, so the two can't disagree.
@@ -100,6 +100,10 @@ export default function CompanionContainer() {
         // Empty when opened from the toolbar before a documentation is picked.
         const id = rootElement?.getAttribute('data-documentation-id') || null;
         setDocumentationId(id);
+        // The toolbar button opens a minimized panel (see content.js).
+        const expand = () => setMinimized(false);
+        if (!id) expand();
+        rootElement?.addEventListener('docio-open', expand);
         setSettingsUrl(rootElement?.getAttribute('data-settings-url') || null);
         setOrientation(
             (localStorage.getItem('panelOrientation') as PanelOrientation) || PanelOrientation.VERTICAL,
@@ -108,7 +112,10 @@ export default function CompanionContainer() {
         if (import.meta.env.VITE_APP_ENV === 'development') {
             setDocumentationId(import.meta.env.VITE_TEST_DOCUMENTATION_ID);
         }
-        return () => setDocumentationId(null);
+        return () => {
+            rootElement?.removeEventListener('docio-open', expand);
+            setDocumentationId(null);
+        };
     }, []);
 
     // ---- Persist UI state ----
@@ -118,9 +125,6 @@ export default function CompanionContainer() {
     useEffect(() => {
         localStorage.setItem('isMinimized', String(minimized));
     }, [minimized]);
-    useEffect(() => {
-        localStorage.setItem('editMode', String(mode === 'edit'));
-    }, [mode]);
 
     // ---- Data ----
     const { data: documentation } = useDocumentation(documentationId ?? '');

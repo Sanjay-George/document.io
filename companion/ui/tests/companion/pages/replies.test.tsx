@@ -2,7 +2,7 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Annotation, Reply } from '@/models/annotations';
 import { addReply, deleteReply, setResolved, updateReply } from '@/data_access/annotations';
-import { mountCompanion, type CompanionHandle } from '../../support/companion';
+import { mountCompanion, startAnnotating, type CompanionHandle } from '../../support/companion';
 
 /**
  * Page type: a note's replies. They stay folded behind the message icon until
@@ -420,8 +420,8 @@ describe('Page: replies on a note', () => {
     });
 
     it("doesn't offer the popover in Annotate mode, where it can't show", async () => {
-        localStorage.setItem('editMode', 'true');
         handle = await mountWithNotes();
+        await startAnnotating(handle);
 
         await act(async () => click(find(handle, 'aside span', 'Export filter')));
 

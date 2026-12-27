@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addAnnotation } from '@/data_access/annotations';
-import { mountCompanion, type CompanionHandle } from '../../support/companion';
+import { mountCompanion, startAnnotating, type CompanionHandle } from '../../support/companion';
 
 /** Saving a new note from the composer. */
 
@@ -46,8 +46,8 @@ describe('Page: saving a note', () => {
 
     it('saves once when Save is double-clicked', async () => {
         document.body.innerHTML = '<section id="orders">Orders</section>';
-        localStorage.setItem('editMode', 'true');
         companion = await mountCompanion();
+        await startAnnotating(companion);
         const saveButton = await openComposer(companion);
 
         await act(async () => {
@@ -60,8 +60,8 @@ describe('Page: saving a note', () => {
 
     it('can save again after a failed save', async () => {
         document.body.innerHTML = '<section id="orders">Orders</section>';
-        localStorage.setItem('editMode', 'true');
         companion = await mountCompanion();
+        await startAnnotating(companion);
         const saveButton = await openComposer(companion);
         vi.mocked(addAnnotation).mockRejectedValueOnce(new Error('offline'));
         await act(async () => click(saveButton));

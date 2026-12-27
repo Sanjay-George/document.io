@@ -39,6 +39,7 @@ describe('Documentation choice', () => {
     const getText = () => companion.shadow.textContent ?? '';
     const click = (el: Element | null | undefined) => act(async () => (el as HTMLElement).click());
     const findButton = (label: string) => [...companion.shadow.querySelectorAll('button')].find((b) => b.textContent?.includes(label));
+    const isMinimized = () => companion.shadow.querySelector('[aria-label="Expand"], [title="Expand"]') !== null;
     const openSwitcher = () => click(companion.shadow.querySelector('button[title="Switch documentation"]'));
 
     beforeEach(() => {
@@ -46,6 +47,7 @@ describe('Documentation choice', () => {
     });
     afterEach(() => {
         companion.unmount();
+        localStorage.clear();
         vi.mocked(rememberDocumentation).mockClear();
         history.replaceState(null, '', '/');
     });
@@ -81,6 +83,25 @@ describe('Documentation choice', () => {
     });
 
     describe('choose first (opened from the toolbar)', () => {
+        it('opens expanded, even when it was left minimized in another tab', async () => {
+            localStorage.setItem('isMinimized', 'true');
+
+            companion = await mountCompanion({ docId: '' });
+
+            expect(isMinimized()).toBe(false);
+        });
+
+        it('expands a minimized panel when the toolbar button is clicked again', async () => {
+            localStorage.setItem('isMinimized', 'true');
+            companion = await mountCompanion({ docId: 'doc-1' });
+            const wasMinimized = isMinimized();
+
+            await act(async () => document.getElementById('document-io-root')!.dispatchEvent(new Event('docio-open')));
+
+            expect(wasMinimized).toBe(true);
+            expect(isMinimized()).toBe(false);
+        });
+
         it('says there is none yet when the site has no documentation', async () => {
             companion = await mountCompanion({ docId: '' });
             expect(getText()).toContain(NONE_YET);

@@ -20,7 +20,8 @@ const { PAGE_REQUEST, PAGE_RESPONSE, RUNTIME_REQUEST } = globalThis.DOCIO_MESSAG
 
     /** Inject the companion once; with an empty id it asks which documentation to show. */
     function inject(docId) {
-        if (document.getElementById(ROOT_ID)) return;
+        const existing = document.getElementById(ROOT_ID);
+        if (existing) return existing.dispatchEvent(new Event("docio-open"));
         keepOnPage(injectRoot(docId));
         injectBridge();
         setupMessageListener();

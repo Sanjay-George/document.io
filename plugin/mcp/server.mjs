@@ -41,6 +41,11 @@ function buildTargetSelector(element) {
     return element.tag + attributes.join("");
 }
 
+let lastWrite = Promise.resolve();
+
+/** Harnesses call tools in parallel; one at a time keeps steps in order and projects unique. */
+const runInOrder = (handler) => (args) => (lastWrite = lastWrite.catch(() => {}).then(() => handler(args)));
+
 const server = new McpServer({ name: "docio", version: "0.1.0" });
 
 server.registerTool("create_tour", {
@@ -50,14 +55,14 @@ server.registerTool("create_tour", {
         title: z.string().describe("Tour title, e.g. 'How checkout submits an order'."),
         appUrl: z.string().url().describe("URL of the running app's first page in the tour, as loaded after any redirects, e.g. http://localhost:8080/en/orders."),
     },
-}, async ({ repo, title, appUrl }) => {
+}, runInOrder(async ({ repo, title, appUrl }) => {
     const projectId = await findOrCreateProject(repo);
     const documentationId = await callApi("POST", "/documentations", { title, url: appUrl, projectId });
     // Set via URL so the param lands before a hash route, where the extension reads it.
     const openUrl = new URL(appUrl);
     openUrl.searchParams.set("documentation-id", documentationId);
     return buildTextResult({ documentationId, openUrl: openUrl.href });
-});
+}));
 
 server.registerTool("create_note", {
     description: "Append a note to a tour, pinned on one element. Notes are numbered in the order they are created.",
@@ -80,7 +85,7 @@ server.registerTool("create_note", {
             line: z.number().int().optional(),
         }).optional(),
     },
-}, async ({ documentationId, page, title, body, element, source }) => {
+}, runInOrder(async ({ documentationId, page, title, body, element, source }) => {
     const notes = await callApi("GET", `/documentations/${documentationId}/annotations`);
     const index = notes.reduce((max, n) => Math.max(max, n.index ?? -1), -1) + 1;
     const target = buildTargetSelector(element);
@@ -97,7 +102,7 @@ server.registerTool("create_note", {
         index,
     });
     return buildTextResult({ id, step: notes.length + 1 });
-});
+}));
 
 server.registerTool("list_notes", {
     description: "List a tour's notes in step order (id, step, page, title), with how many replies each has, who wrote the last one, and whether it's resolved.",
