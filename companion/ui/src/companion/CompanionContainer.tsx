@@ -28,6 +28,7 @@ import Toast from '@/companion/Toast';
 import ConfirmDialog from '@/companion/ConfirmDialog';
 import HostOverlay from '@/companion/HostOverlay';
 import { debounce } from '@/utils';
+import { MAX_Z } from '@/utils/constants';
 import { AnchorMeta, buildAnchor, findElement, watchPage } from '@/utils/anchor';
 import { pageMatches, reanchorScope, safeUrl, toRelativeUrl } from '@/companion/helpers';
 
@@ -44,7 +45,6 @@ export type PickedTarget = {
 type ComposerState = { editingId: string | null; draft: Draft } | null;
 
 const TOAST_TIMEOUT = 2600;
-const MAX_Z = 2147483647;
 
 /** Drop the Hub link's `documentation-id`, so a reload keeps the documentation picked since. */
 function removeDocumentationParam() {
@@ -83,6 +83,7 @@ export default function CompanionContainer() {
     // note to a different page (see handlePickTarget).
     const [pendingReanchor, setPendingReanchor] = useState<{ id: string; target: PickedTarget } | null>(null);
     const [composer, setComposer] = useState<ComposerState>(null);
+    const isSavingComposer = useRef(false);
     const [toast, setToast] = useState<{ text: string; tone: Tone } | null>(null);
     const [highlightResizeHandle, setHighlightResizeHandle] = useState(false);
     // Bumped to re-evaluate live-DOM on/off-page + broken flags.
@@ -446,6 +447,19 @@ export default function CompanionContainer() {
         setMode('view');
     };
 
+    /** Save the composer, ignoring clicks while a save is running. */
+    const saveComposerOnce = async () => {
+        if (isSavingComposer.current) return;
+        isSavingComposer.current = true;
+        try {
+            await saveComposer();
+        } catch {
+            showToast("Couldn't save the note", 'warn');
+        } finally {
+            isSavingComposer.current = false;
+        }
+    };
+
     const applyReanchor = async (id: string, target: PickedTarget) => {
         if (!documentationId) return;
         const existing = annotations.find((a) => a.id === id);
@@ -587,7 +601,9 @@ export default function CompanionContainer() {
                 style={{ display: minimized ? 'none' : 'block' }}
             >
                 <PanelGroup
-                    autoSaveId="document-io-panel"
+                    // Remount per dock, so each loads its own saved size.
+                    key={orientation}
+                    autoSaveId={`document-io-panel-${orientation}`}
                     // Panel direction is how panels split, so a vertical dock (right)
                     // means a horizontal split. (Same inversion as the legacy App.)
                     direction={isVertical ? 'horizontal' : 'vertical'}
@@ -614,7 +630,7 @@ export default function CompanionContainer() {
 
                     <Panel
                         className="pointer-events-auto"
-                        defaultSize={isVertical ? 25 : 60}
+                        defaultSize={isVertical ? 25 : 40}
                         onResize={debouncedHandlePanelResize}
                     >
                         {renderPanel()}
@@ -661,7 +677,7 @@ export default function CompanionContainer() {
                     onChange={(patch) =>
                         setComposer((c) => (c ? { ...c, draft: { ...c.draft, ...patch } } : c))
                     }
-                    onSave={saveComposer}
+                    onSave={saveComposerOnce}
                     onClose={() => setComposer(null)}
                 />
             )}

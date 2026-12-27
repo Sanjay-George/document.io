@@ -7,7 +7,7 @@ import Popover from '@/companion/Popover';
 import { capturePageUrl, clampPopoverSize, POPOVER_MIN_W, VIEWPORT_MARGIN } from '@/companion/helpers';
 import { findCandidates, findElement, pinElement, pinNearestParent, watchPage } from '@/utils/anchor';
 import { isHighlightable } from '@/utils/annotations';
-import { HOVERED_ELEMENT_CLASS, MODAL_ROOT_ID } from '@/utils/constants';
+import { HOVERED_ELEMENT_CLASS, MAX_Z, MODAL_ROOT_ID } from '@/utils/constants';
 import type { PickedTarget } from '@/companion/CompanionContainer';
 
 /** Sits just below the docked panel's z-index but above host-page content. */
@@ -45,6 +45,7 @@ type RectInfo = { top: number; left: number; width: number; height: number; radi
 
 /** Measure an element in viewport (fixed) coordinates; null when it isn't visible. */
 function measure(el: HTMLElement): RectInfo | null {
+    if (!el.checkVisibility({ visibilityProperty: true })) return null;
     const r = el.getBoundingClientRect();
     if (r.width === 0 && r.height === 0) return null;
     const radius = window.getComputedStyle(el).borderRadius || '8px';
@@ -95,9 +96,14 @@ function computePopover(rect: RectInfo, size: PopoverSize, fitHeight: number): {
 /**
  * Pin offset (relative to the anchor) that keeps the badge inside the viewport.
  * Falls back to the default corner overlap; slides along an edge when the anchor
- * sits against it, so the top-left-most element's pin stays on screen.
+ * sits against it, so the top-left-most element's pin stays on screen. An
+ * off-screen anchor keeps its pin beside it, out of view.
  */
 function computeBadgeOffset(rect: RectInfo): { top: number; left: number } {
+    const isOffScreen = rect.top + rect.height <= 0 || rect.top >= window.innerHeight
+        || rect.left + rect.width <= 0 || rect.left >= window.innerWidth;
+    if (isOffScreen) return { top: BADGE_OFFSET, left: BADGE_OFFSET };
+
     const clamp = (pos: number, extent: number) =>
         Math.max(BADGE_MARGIN, Math.min(pos, extent - BADGE_SIZE - BADGE_MARGIN));
     return {
@@ -170,11 +176,17 @@ export default function HostOverlay({
         };
         window.addEventListener('scroll', schedule, true);
         window.addEventListener('resize', schedule);
+        window.addEventListener('transitionend', schedule, true);
+        // Menus and sections open and close through these.
+        const layoutObserver = new MutationObserver(schedule);
+        layoutObserver.observe(document.documentElement, { subtree: true, attributeFilter: ['class', 'style', 'hidden', 'open'] });
         const stopWatching = watchPage(locate);
         locate();
         return () => {
             window.removeEventListener('scroll', schedule, true);
             window.removeEventListener('resize', schedule);
+            window.removeEventListener('transitionend', schedule, true);
+            layoutObserver.disconnect();
             stopWatching();
             if (raf) cancelAnimationFrame(raf);
         };
@@ -313,7 +325,7 @@ export default function HostOverlay({
                     placement={popover.placement}
                     size={popoverSize}
                     onResize={setDraggedSize}
-                    style={{ left: popover.left, top: popover.top, zIndex: Z_OVERLAY + 1 }}
+                    style={{ left: popover.left, top: popover.top, zIndex: MAX_Z }}
                     onClose={onCloseSelected}
                     repliesOpen={repliesOpen}
                     onToggleReplies={onToggleReplies}

@@ -7,7 +7,6 @@ import './App.css';
 // Shadow DOM specific styles
 import indexStyles from './index.css?inline';
 import AppStyles from './App.css?inline';
-import fontStyles from './companion/fonts.css?inline';
 
 import CompanionContainer from './companion/CompanionContainer.tsx'
 
@@ -26,17 +25,12 @@ if (import.meta.env.VITE_APP_ENV === 'development') {
 const mountPoint = document.getElementById('document-io-root');
 const shadowRoot = mountPoint!.attachShadow({ mode: 'open' });
 
-const fontStyle = document.createElement("style");
-fontStyle.textContent = fontStyles;
-shadowRoot.appendChild(fontStyle);
-
-const indexStyle = document.createElement("style");
-indexStyle.textContent = indexStyles;
-shadowRoot.appendChild(indexStyle);
-
-const appStyle = document.createElement("style");
-appStyle.textContent = AppStyles;
-shadowRoot.appendChild(appStyle);
+// A strict site CSP blocks <style> tags, but not adopted stylesheets.
+shadowRoot.adoptedStyleSheets = [indexStyles, AppStyles].map((styles) => {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(styles);
+  return sheet;
+});
 
 const rootContainer = document.createElement("div");
 shadowRoot.appendChild(rootContainer);

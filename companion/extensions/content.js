@@ -21,7 +21,7 @@ const { PAGE_REQUEST, PAGE_RESPONSE, RUNTIME_REQUEST } = globalThis.DOCIO_MESSAG
     /** Inject the companion once; with an empty id it asks which documentation to show. */
     function inject(docId) {
         if (document.getElementById(ROOT_ID)) return;
-        injectRoot(docId);
+        keepOnPage(injectRoot(docId));
         injectBridge();
         setupMessageListener();
     }
@@ -32,6 +32,14 @@ const { PAGE_REQUEST, PAGE_RESPONSE, RUNTIME_REQUEST } = globalThis.DOCIO_MESSAG
         root.dataset.documentationId = docId;
         root.dataset.settingsUrl = chrome.runtime.getURL("settings/settings.html");
         document.body.appendChild(root);
+        return root;
+    }
+
+    /** Put the companion back when the site swaps the whole body, as GitHub does on Back. */
+    function keepOnPage(root) {
+        new MutationObserver(() => {
+            if (!root.isConnected) document.body?.appendChild(root);
+        }).observe(document.documentElement, { childList: true });
     }
 
     function injectAssets() {
@@ -42,6 +50,8 @@ const { PAGE_REQUEST, PAGE_RESPONSE, RUNTIME_REQUEST } = globalThis.DOCIO_MESSAG
 
         const script = document.createElement("script");
         script.src = chrome.runtime.getURL("dist/assets/index.js");
+        script.charset = "utf-8"; // else read in the page's own encoding
+        script.onload = () => script.remove(); // sites that swap the body would run it again
         document.body.appendChild(script);
     }
 
