@@ -8,7 +8,7 @@ Notes on any website, pinned to the element they're about, written by you or you
 
 - **Read**: numbered badges mark the notes on a page. Pick one in the side panel to jump to its element.
 - **Annotate**: switch to Annotate, click any element and write a Markdown note.
-- **Organize**: the Hub groups notes into projects and docs. Open a doc from the Hub to bring up the companion on its page.
+- **Organize**: the Hub groups notes into projects and docs. Open a doc from the Hub to bring up the companion on its page, or click the extension icon on any page and pick a doc for that site.
 - **Work with your agent**: ask it to explain code as a tour on the running app, or to act on your notes and reply on each one.
 
 ## Quick start

@@ -14,7 +14,7 @@
 **If you change the API port**, point both clients at the new one:
 
 - **Hub**: set `NEXT_PUBLIC_API_URL` in `ui/.env`.
-- **Companion**: click the extension icon and update **Connect to**.
+- **Companion**: click the extension icon to open the companion, then the gear, and update **Connect to**.
 
 ## MongoDB credentials
 

@@ -13,6 +13,12 @@ npm install
 
 Copy `.env.example` and create `.env` file and replace the values as necessary.
 
+The API only accepts browser calls from the Hub by default. Allow the dev server too, in the `.env` at the repo root, then restart the API:
+
+```bash
+CORS_ORIGINS=http://localhost:3000,http://localhost:5173
+```
+
 
 #### 3. Start the server
 
