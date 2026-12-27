@@ -4,30 +4,40 @@ import { mutate } from 'swr';
 import { Draft, Mode, Note, NoteType, Tab, Tone } from '@/companion/types';
 import { PanelOrientation } from '@/models/panelOrientation';
 import { Annotation } from '@/models/annotations';
-import { useDocumentation } from '@/data_access/documentations';
+import { rememberDocumentation, useDocumentation, useSiteDocumentations } from '@/data_access/documentations';
 import {
     ALL_ANNOTATIONS_KEY,
     addAnnotation,
+    addReply,
     deleteAnnotation,
+    deleteReply,
+    saveAnchorAsLastSeen,
+    setResolved,
     updateAnnotation,
     updateAnnotations,
+    updateReply,
     useAnnotations,
 } from '@/data_access/annotations';
-import { NoteFlags, draftFromAnnotation, draftToAnnotationInput, toNotes } from '@/companion/adapter';
+import { NoteFlags, draftFromAnnotation, draftToAnnotationInput, toNotes, countDocumentationNotes, includeDocumentation } from '@/companion/adapter';
 import CompanionPanel from '@/companion/CompanionPanel';
+import DocumentationPicker from '@/companion/DocumentationPicker';
+import SettingsPanel from '@/companion/SettingsPanel';
 import MinimizedPill from '@/companion/MinimizedPill';
 import Composer from '@/companion/Composer';
 import Toast from '@/companion/Toast';
 import ConfirmDialog from '@/companion/ConfirmDialog';
 import HostOverlay from '@/companion/HostOverlay';
 import { debounce } from '@/utils';
-import { AnchorMeta, resolveAnchoredElement } from '@/utils/anchor';
+import { MAX_Z } from '@/utils/constants';
+import { AnchorMeta, buildAnchor, findElement, watchPage } from '@/utils/anchor';
 import { pageMatches, reanchorScope, safeUrl, toRelativeUrl } from '@/companion/helpers';
 
 /** A freshly picked anchor target, captured from a click on the host page. */
 export type PickedTarget = {
     selector: string;
     anchor: AnchorMeta;
+    /** The nearest parent that can be found again, when the element itself can't. */
+    parentAnchor?: AnchorMeta;
     url: string;
     type: NoteType;
 };
@@ -35,9 +45,14 @@ export type PickedTarget = {
 type ComposerState = { editingId: string | null; draft: Draft } | null;
 
 const TOAST_TIMEOUT = 2600;
-const MAX_Z = 2147483647;
-/** How long to keep watching the DOM after each burst of activity (load/scroll). */
-const WATCH_WINDOW = 4000;
+
+/** Drop the Hub link's `documentation-id`, so a reload keeps the documentation picked since. */
+function removeDocumentationParam() {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('documentation-id')) return;
+    url.searchParams.delete('documentation-id');
+    history.replaceState(history.state, '', url);
+}
 
 /**
  * Data-connected root of the companion. Replaces the legacy routed App + views:
@@ -48,27 +63,33 @@ const WATCH_WINDOW = 4000;
  */
 export default function CompanionContainer() {
     const [documentationId, setDocumentationId] = useState<string | null>(null);
+    const [settingsUrl, setSettingsUrl] = useState<string | null>(null);
+    const [settingsOpen, setSettingsOpen] = useState(false);
 
     // Persisted UI state (same localStorage keys as the legacy App).
     const [orientation, setOrientation] = useState<PanelOrientation>(PanelOrientation.VERTICAL);
     const [minimized, setMinimized] = useState(() => localStorage.getItem('isMinimized') === 'true');
-    const [mode, setMode] = useState<Mode>(() => (localStorage.getItem('editMode') === 'true' ? 'edit' : 'view'));
 
     // In-memory UI state.
+    const [mode, setMode] = useState<Mode>('view');
     const [tab, setTab] = useState<Tab>('page');
     const [selectedId, setSelectedId] = useState<string | null>(null);
+    // The selected note opens in one place at a time, so the two can't disagree.
+    const [openIn, setOpenIn] = useState<'panel' | 'popover'>('panel');
+    // Shared, so replies stay open when the note moves between the two.
+    const [repliesOpen, setRepliesOpen] = useState(false);
     const [reanchorId, setReanchorId] = useState<string | null>(null);
     // A picked target awaiting confirmation because applying it would move the
     // note to a different page (see handlePickTarget).
     const [pendingReanchor, setPendingReanchor] = useState<{ id: string; target: PickedTarget } | null>(null);
     const [composer, setComposer] = useState<ComposerState>(null);
-    const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+    const isSavingComposer = useRef(false);
     const [toast, setToast] = useState<{ text: string; tone: Tone } | null>(null);
     const [highlightResizeHandle, setHighlightResizeHandle] = useState(false);
     // Bumped to re-evaluate live-DOM on/off-page + broken flags.
     const [tick, setTick] = useState(0);
     const bump = () => setTick((t) => t + 1);
-    // Bumped on host-router navigation; re-arms the live-DOM watcher below.
+    // Bumped on host-router navigation; re-runs the live-DOM watcher below.
     const [navTick, setNavTick] = useState(0);
 
     const showToast = (text: string, tone: Tone) => setToast({ text, tone });
@@ -76,8 +97,14 @@ export default function CompanionContainer() {
     // ---- Bootstrap: documentation id + persisted orientation (from App.tsx) ----
     useEffect(() => {
         const rootElement = document.getElementById('document-io-root');
-        const id = rootElement?.getAttribute('data-documentation-id') ?? null;
+        // Empty when opened from the toolbar before a documentation is picked.
+        const id = rootElement?.getAttribute('data-documentation-id') || null;
         setDocumentationId(id);
+        // The toolbar button opens a minimized panel (see content.js).
+        const expand = () => setMinimized(false);
+        if (!id) expand();
+        rootElement?.addEventListener('docio-open', expand);
+        setSettingsUrl(rootElement?.getAttribute('data-settings-url') || null);
         setOrientation(
             (localStorage.getItem('panelOrientation') as PanelOrientation) || PanelOrientation.VERTICAL,
         );
@@ -85,7 +112,10 @@ export default function CompanionContainer() {
         if (import.meta.env.VITE_APP_ENV === 'development') {
             setDocumentationId(import.meta.env.VITE_TEST_DOCUMENTATION_ID);
         }
-        return () => setDocumentationId(null);
+        return () => {
+            rootElement?.removeEventListener('docio-open', expand);
+            setDocumentationId(null);
+        };
     }, []);
 
     // ---- Persist UI state ----
@@ -95,9 +125,6 @@ export default function CompanionContainer() {
     useEffect(() => {
         localStorage.setItem('isMinimized', String(minimized));
     }, [minimized]);
-    useEffect(() => {
-        localStorage.setItem('editMode', String(mode === 'edit'));
-    }, [mode]);
 
     // ---- Data ----
     const { data: documentation } = useDocumentation(documentationId ?? '');
@@ -105,6 +132,25 @@ export default function CompanionContainer() {
     const annotations: Annotation[] = annotationsData ?? [];
 
     const title = documentation?.title || 'Notes';
+
+    const { data: siteData, isLoading: siteLoading, error: siteError } = useSiteDocumentations();
+    const here = window.location.href;
+    const current = documentationId ? countDocumentationNotes([{ id: documentationId, title, notes: annotations }], here)[0] : null;
+
+    const closeSettings = () => {
+        setSettingsOpen(false);
+        // The API host may have changed: refetch everything.
+        mutate(() => true);
+    };
+    const openSettings = settingsUrl ? () => setSettingsOpen(true) : undefined;
+
+    const pickDocumentation = (id: string) => {
+        setDocumentationId(id);
+        setSelectedId(null);
+        setTab('page');
+        rememberDocumentation(id);
+        removeDocumentationParam();
+    };
 
     // ---- Notes derived from annotations + live-DOM flags ----
     const notes: Note[] = useMemo(() => {
@@ -118,12 +164,7 @@ export default function CompanionContainer() {
             // note cover a family of pages (e.g. the same report across document
             // ids) without blindly matching any page that shares a selector.
             if (!pageMatches(here, a.url, a.urlPattern)) return { onPage: false, broken: false };
-            try {
-                const found = resolveAnchoredElement(a.target, a.anchor) !== null;
-                return { onPage: true, broken: !found };
-            } catch {
-                return { onPage: true, broken: true };
-            }
+            return { onPage: true, broken: !findElement(a.target, a.anchor) };
         };
         return toNotes(annotations, flagsFor);
         // eslint-disable-next-line
@@ -131,12 +172,32 @@ export default function CompanionContainer() {
 
     // Signature of the fields the live-DOM watcher depends on (which annotations
     // exist and where each is anchored/scoped). Keying the watcher effect on this
-    // — rather than just the count — re-arms it after a re-anchor or urlPattern
+    // — rather than just the count — re-runs it after a re-anchor or urlPattern
     // edit that changes anchoring without changing how many notes there are.
     const watchKey = useMemo(
         () => annotations.map((a) => `${a.id}|${a.target}|${a.url}|${a.urlPattern ?? ''}`).join('~'),
         [annotations],
     );
+
+    // Save how each placed note's element looks now, once per page load; the harness reads it.
+    const refreshedIds = useRef(new Set<string>());
+    useEffect(() => {
+        if (!documentationId) return;
+        const here = window.location.href;
+        for (const a of annotations) {
+            if (!a.id || refreshedIds.current.has(a.id) || !pageMatches(here, a.url, a.urlPattern)) continue;
+            const el = findElement(a.target, a.anchor);
+            if (!el) continue;
+            refreshedIds.current.add(a.id);
+            const seen = buildAnchor(el);
+            if (JSON.stringify(seen) === JSON.stringify(a.anchorAsLastSeen)) continue;
+            saveAnchorAsLastSeen(a.id, seen)
+                .then(() => mutate(ALL_ANNOTATIONS_KEY(documentationId)))
+                // Best effort: the next page load tries again.
+                .catch(() => {});
+        }
+        // eslint-disable-next-line
+    }, [annotations, tick]);
 
     const onPageHealthy = useMemo(() => notes.filter((n) => n.onPage !== false && !n.broken), [notes]);
     const displayed = useMemo(() => {
@@ -145,81 +206,23 @@ export default function CompanionContainer() {
         return [...onPageHealthy, ...broken];
     }, [notes, tab, onPageHealthy]);
 
-    // ---- Live-DOM re-evaluation (ported from AnnotationListView) ----
-    // Re-run the flag computation as host-page elements appear/disappear and on
-    // SPA navigation, so "This page" scope and broken pins stay accurate.
-    //
-    // Anchored content arrives three ways: (1) hydration shortly after load,
-    // (2) elements lazy-mounted on scroll (e.g. notes near the bottom of a long
-    // GitHub page), and (3) a host-router route swap, which renders *after* the
-    // URL changes. A short-lived MutationObserver catches the first; re-arming it
-    // on scroll and on navigation — while any on-page note is still unresolved —
-    // catches the others, without keeping a subtree observer running forever.
+    // ---- Live-DOM re-evaluation ----
+    // Keep "This page" and lost notes accurate while the host page changes.
     useEffect(() => {
         if (!annotations.length) return;
-        bump(); // quick first pass for static pages
+        const getFoundIds = () => annotations
+            .filter((a) => pageMatches(window.location.href, a.url, a.urlPattern) && findElement(a.target, a.anchor))
+            .map((a) => a.id)
+            .join();
 
-        const hasUnresolvedOnPage = () => {
-            const here = window.location.href;
-            return annotations.some((a) => {
-                if (!pageMatches(here, a.url, a.urlPattern)) return false;
-                try {
-                    return resolveAnchoredElement(a.target, a.anchor) === null;
-                } catch {
-                    return false; // unresolvable selector — never watch for it
-                }
-            });
-        };
-
-        let debounceTimer: ReturnType<typeof setTimeout>;
-        let idleTimer: ReturnType<typeof setTimeout>;
-        let observing = false;
-
-        const stop = () => {
-            observer.disconnect();
-            observing = false;
-            clearTimeout(debounceTimer);
-            clearTimeout(idleTimer);
-        };
-
-        // Observe for a bounded window, extended by fresh DOM activity or scroll;
-        // give up once everything on-page resolves or the page goes quiet.
-        const arm = () => {
-            if (!observing) {
-                observer.observe(document.body, { childList: true, subtree: true });
-                observing = true;
-            }
-            clearTimeout(idleTimer);
-            idleTimer = setTimeout(stop, WATCH_WINDOW);
-        };
-
-        const observer = new MutationObserver(() => {
-            clearTimeout(debounceTimer);
-            debounceTimer = setTimeout(() => {
-                bump();
-                if (hasUnresolvedOnPage()) arm();
-                else stop();
-            }, 150);
+        let foundIds = getFoundIds();
+        bump();
+        return watchPage(() => {
+            const nextFoundIds = getFoundIds();
+            if (nextFoundIds === foundIds) return;
+            foundIds = nextFoundIds;
+            bump();
         });
-
-        // Lazy content mounts as the user scrolls into it — re-arm to catch it.
-        let scrollRaf = 0;
-        const onScroll = () => {
-            if (scrollRaf) return;
-            scrollRaf = requestAnimationFrame(() => {
-                scrollRaf = 0;
-                if (hasUnresolvedOnPage()) arm();
-            });
-        };
-
-        if (hasUnresolvedOnPage()) arm();
-        window.addEventListener('scroll', onScroll, true);
-
-        return () => {
-            stop();
-            window.removeEventListener('scroll', onScroll, true);
-            if (scrollRaf) cancelAnimationFrame(scrollRaf);
-        };
         // eslint-disable-next-line
     }, [watchKey, navTick]);
 
@@ -231,7 +234,7 @@ export default function CompanionContainer() {
     //
     // The router updates the URL *before* it renders the new route, so this only
     // signals that a navigation happened: the watcher effect above re-runs (via
-    // `navTick`) and observes the DOM until the new page's anchors show up.
+    // `navTick`) and looks again as the new page renders.
     // Compare the full href, not just the pathname — plenty of hosts route on the
     // query string or hash alone.
     useEffect(() => {
@@ -276,7 +279,22 @@ export default function CompanionContainer() {
             setToast(null);
         }
     };
-    const selectNote = (id: string) => setSelectedId((cur) => (cur === id ? null : id));
+    /** Open a note in the panel or the popover, closing it in the other; close it if already open there. */
+    const toggleNote = (id: string, place: typeof openIn) => {
+        setSelectedId(selectedId === id && openIn === place ? null : id);
+        setOpenIn(place);
+        if (selectedId !== id) setRepliesOpen(false);
+    };
+    const toggleReplies = () => setRepliesOpen((open) => !open);
+    const moveToPanel = () => {
+        setOpenIn('panel');
+        setMinimized(false);
+        setSettingsOpen(false);
+    };
+    const moveToPopover = () => {
+        setOpenIn('popover');
+        setMinimized(true);
+    };
 
     // ---- CRUD ----
     const editNote = (id: string) => {
@@ -287,17 +305,49 @@ export default function CompanionContainer() {
         setComposer({ editingId: id, draft: draftFromAnnotation(annotation) });
     };
 
-    // Ask before destroying a note — the actual delete runs on confirm.
-    const deleteNote = (id: string) => setPendingDelete(id);
-
-    const performDelete = async (id: string) => {
-        setPendingDelete(null);
+    const deleteNote = async (id: string) => {
         if (!documentationId) return;
         await deleteAnnotation(id);
         await mutate(ALL_ANNOTATIONS_KEY(documentationId));
         if (selectedId === id) setSelectedId(null);
         setComposer(null);
         showToast('Note deleted', 'ok');
+    };
+
+    /** Run a reply's save and refetch; on failure say so and rethrow, so the draft is kept. */
+    const saveReply = async (save: () => Promise<void>) => {
+        if (!documentationId) return;
+        try {
+            await save();
+        } catch (err) {
+            showToast("Couldn't save your reply", 'warn');
+            throw err;
+        }
+        await mutate(ALL_ANNOTATIONS_KEY(documentationId));
+    };
+    const replyToNote = (id: string, text: string) => saveReply(() => addReply(id, text));
+    const editReply = (id: string, replyId: string, text: string) => saveReply(() => updateReply(id, replyId, text));
+
+    const removeReply = async (noteId: string, replyId: string) => {
+        if (!documentationId) return;
+        try {
+            await deleteReply(noteId, replyId);
+        } catch {
+            showToast("Couldn't delete the reply", 'warn');
+            return;
+        }
+        await mutate(ALL_ANNOTATIONS_KEY(documentationId));
+    };
+
+    const toggleResolved = async (id: string) => {
+        if (!documentationId) return;
+        try {
+            await setResolved(id, !annotations.find((a) => a.id === id)?.resolved);
+        } catch {
+            showToast("Couldn't update the note", 'warn');
+            return;
+        }
+        await mutate(ALL_ANNOTATIONS_KEY(documentationId));
     };
 
     // Navigate to an off-page note's page.
@@ -332,9 +382,10 @@ export default function CompanionContainer() {
 
         const byId = new Map(annotations.map((a) => [a.id, a]));
         const reindexed = ordered
-            .map((n, idx) => {
+            .map((n, idx): Annotation | null => {
                 const a = byId.get(n.id);
-                return a ? { ...a, index: idx } : null;
+                // The server keeps fingerprints and replies when left out; sending them can exceed its request limit.
+                return a ? { ...a, index: idx, anchor: undefined, anchorAsLastSeen: undefined, replies: undefined } : null;
             })
             .filter((a): a is Annotation => a !== null);
 
@@ -367,6 +418,8 @@ export default function CompanionContainer() {
             if (!existing) return;
             await updateAnnotation(editingId, {
                 ...existing,
+                anchorAsLastSeen: undefined,
+                replies: undefined,
                 title: noteTitle,
                 value: input.value,
                 type: input.type,
@@ -398,6 +451,19 @@ export default function CompanionContainer() {
         setMode('view');
     };
 
+    /** Save the composer, ignoring clicks while a save is running. */
+    const saveComposerOnce = async () => {
+        if (isSavingComposer.current) return;
+        isSavingComposer.current = true;
+        try {
+            await saveComposer();
+        } catch {
+            showToast("Couldn't save the note", 'warn');
+        } finally {
+            isSavingComposer.current = false;
+        }
+    };
+
     const applyReanchor = async (id: string, target: PickedTarget) => {
         if (!documentationId) return;
         const existing = annotations.find((a) => a.id === id);
@@ -407,6 +473,8 @@ export default function CompanionContainer() {
                 ...existing,
                 target: target.selector,
                 anchor: target.anchor,
+                anchorAsLastSeen: null,
+                replies: undefined,
                 url,
                 urlPattern,
                 type: target.type,
@@ -433,6 +501,10 @@ export default function CompanionContainer() {
     // ---- Element pick (Annotate-mode click / re-anchor completion) ----
     const handlePickTarget = async (target: PickedTarget) => {
         if (reanchorId) {
+            if (!target.anchor.match) {
+                showToast('Several elements look the same here. Pick the row or box around it', 'warn');
+                return;
+            }
             const existing = annotations.find((a) => a.id === reanchorId);
             // Re-anchoring outside a note's scope re-homes it and drops its page
             // pattern — a silent, easy-to-make mistake for off-page notes, so
@@ -448,7 +520,7 @@ export default function CompanionContainer() {
         }
         setComposer({
             editingId: null,
-            draft: { type: target.type, selector: target.selector, anchor: target.anchor, url: target.url, title: '', body: '' },
+            draft: { ...target, title: '', body: '' },
         });
     };
 
@@ -456,42 +528,74 @@ export default function CompanionContainer() {
     const handlePanelResize = (size: number) => setHighlightResizeHandle(size < 10);
     const debouncedHandlePanelResize = useRef(debounce(handlePanelResize, 100)).current;
 
-    const reanchorTitle = reanchorId ? notes.find((n) => n.id === reanchorId)?.title : undefined;
+    const reanchorNote = notes.find((n) => n.id === reanchorId);
     const firstNoteId = displayed[0]?.id ?? null;
     const lastNoteId = displayed[displayed.length - 1]?.id ?? null;
     const isVertical = orientation === PanelOrientation.VERTICAL;
     const handleHighlight = highlightResizeHandle ? 'pulsing-animation' : '';
 
-    if (!documentationId) return null;
+    const choice = {
+        documentations: includeDocumentation(countDocumentationNotes(siteData ?? [], here), current),
+        currentId: documentationId,
+        onPick: pickDocumentation,
+        site: window.location.host,
+        loadFailed: !!siteError,
+    };
 
-    const panel = (
-        <CompanionPanel
-            fill
-            title={title}
-            mode={mode}
-            onModeChange={changeMode}
-            tab={tab}
-            onTabChange={setTab}
-            onMinimize={() => setMinimized(true)}
-            countAll={notes.length}
-            notes={displayed}
-            selectedId={selectedId}
-            onSelect={selectNote}
-            onEdit={editNote}
-            onDelete={deleteNote}
-            onReanchor={startReanchor}
-            onOpen={openNote}
-            onMoveUp={(id) => moveNote(id, 'up')}
-            onMoveDown={(id) => moveNote(id, 'down')}
-            firstNoteId={firstNoteId}
-            lastNoteId={lastNoteId}
-            reanchoring={!!reanchorId}
-            reanchorTitle={reanchorTitle}
-            onCancelReanchor={cancelReanchor}
-            orientation={orientation}
-            onOrientationChange={setOrientation}
-        />
-    );
+    const renderPanel = () => {
+        if (settingsOpen && settingsUrl) {
+            return <SettingsPanel fill url={settingsUrl} onClose={closeSettings} orientation={orientation} />;
+        }
+        if (!documentationId) {
+            return (
+                <DocumentationPicker
+                    fill
+                    choice={choice}
+                    loading={siteLoading}
+                    onMinimize={() => setMinimized(true)}
+                    onOpenSettings={openSettings}
+                    orientation={orientation}
+                />
+            );
+        }
+        return (
+            <CompanionPanel
+                fill
+                title={title}
+                mode={mode}
+                onModeChange={changeMode}
+                tab={tab}
+                onTabChange={setTab}
+                onMinimize={() => setMinimized(true)}
+                countAll={notes.length}
+                notes={displayed}
+                selectedId={openIn === 'panel' ? selectedId : null}
+                onSelect={(id) => toggleNote(id, 'panel')}
+                repliesOpen={repliesOpen}
+                onToggleReplies={toggleReplies}
+                onOpenPopup={mode === 'view' ? moveToPopover : undefined}
+                onEdit={editNote}
+                onDelete={deleteNote}
+                onReanchor={startReanchor}
+                onReply={replyToNote}
+                onEditReply={editReply}
+                onDeleteReply={removeReply}
+                onToggleResolved={toggleResolved}
+                onOpen={openNote}
+                onMoveUp={(id) => moveNote(id, 'up')}
+                onMoveDown={(id) => moveNote(id, 'down')}
+                firstNoteId={firstNoteId}
+                lastNoteId={lastNoteId}
+                reanchoring={!!reanchorId}
+                reanchorTitle={reanchorNote?.title}
+                onCancelReanchor={cancelReanchor}
+                orientation={orientation}
+                onOrientationChange={setOrientation}
+                choice={choice}
+                onOpenSettings={openSettings}
+            />
+        );
+    };
 
     return (
         <>
@@ -501,7 +605,9 @@ export default function CompanionContainer() {
                 style={{ display: minimized ? 'none' : 'block' }}
             >
                 <PanelGroup
-                    autoSaveId="document-io-panel"
+                    // Remount per dock, so each loads its own saved size.
+                    key={orientation}
+                    autoSaveId={`document-io-panel-${orientation}`}
                     // Panel direction is how panels split, so a vertical dock (right)
                     // means a horizontal split. (Same inversion as the legacy App.)
                     direction={isVertical ? 'horizontal' : 'vertical'}
@@ -528,10 +634,10 @@ export default function CompanionContainer() {
 
                     <Panel
                         className="pointer-events-auto"
-                        defaultSize={isVertical ? 25 : 60}
+                        defaultSize={isVertical ? 25 : 40}
                         onResize={debouncedHandlePanelResize}
                     >
-                        {panel}
+                        {renderPanel()}
                     </Panel>
                 </PanelGroup>
             </div>
@@ -547,13 +653,23 @@ export default function CompanionContainer() {
             <HostOverlay
                 notes={onPageHealthy}
                 selectedId={selectedId}
+                popoverOpen={openIn === 'popover'}
+                repliesOpen={repliesOpen}
+                onToggleReplies={toggleReplies}
+                onOpenPanel={moveToPanel}
+                orientation={orientation}
                 mode={mode}
                 reanchoring={!!reanchorId}
-                onSelectNote={selectNote}
+                lostNote={reanchorNote?.broken ? reanchorNote : undefined}
+                onSelectNote={(id) => toggleNote(id, 'popover')}
                 onCloseSelected={() => setSelectedId(null)}
                 onEditNote={editNote}
                 onReanchorNote={startReanchor}
                 onDeleteNote={deleteNote}
+                onReplyToNote={replyToNote}
+                onEditReply={editReply}
+                onDeleteReply={removeReply}
+                onToggleResolved={toggleResolved}
                 onPickTarget={handlePickTarget}
             />
 
@@ -565,16 +681,8 @@ export default function CompanionContainer() {
                     onChange={(patch) =>
                         setComposer((c) => (c ? { ...c, draft: { ...c.draft, ...patch } } : c))
                     }
-                    onSave={saveComposer}
+                    onSave={saveComposerOnce}
                     onClose={() => setComposer(null)}
-                />
-            )}
-
-            {pendingDelete && (
-                <ConfirmDialog
-                    message={`“${notes.find((n) => n.id === pendingDelete)?.title ?? 'This note'}” will be permanently deleted.`}
-                    onConfirm={() => performDelete(pendingDelete)}
-                    onCancel={() => setPendingDelete(null)}
                 />
             )}
 

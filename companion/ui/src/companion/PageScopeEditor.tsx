@@ -4,6 +4,7 @@ import {
     SegmentState,
     buildPageScope,
     describePageScope,
+    isHashSegment,
     pageMatches,
     parsePageScope,
 } from '@/companion/helpers';
@@ -97,6 +98,13 @@ export default function PageScopeEditor({ url, value, onChange }: Props) {
                         // Depth and root chips draw their own slashes; skip the duplicate.
                         const ownSlash = states[i] === 'deep' || (!seg && states[i] === 'exact');
                         const spansSlashes = ownSlash || states[i - 1] === 'deep';
+                        if (isHashSegment(seg)) {
+                            return (
+                                <span key={i} className="flex items-center text-dio-faint">
+                                    {i === 0 ? `/${seg}` : seg}
+                                </span>
+                            );
+                        }
                         return (
                             <span key={i} className="flex items-center">
                                 {!spansSlashes && <span className="text-dio-faint">/</span>}

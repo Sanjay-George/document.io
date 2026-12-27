@@ -1,8 +1,12 @@
+/* global chrome */
+import { buildApiRequest, parseApiHost, API_ROUTES, SITE_DOCUMENTATIONS_ROUTES } from "./security.js";
 import "./messages.js"; // populates globalThis.DOCIO_MESSAGES
 
 const { RUNTIME_REQUEST } = globalThis.DOCIO_MESSAGES;
 
 const DEFAULT_API_HOST = "http://localhost:5001";
+// Stored for a tab opened from the toolbar before a documentation is picked.
+const NO_DOCUMENTATION = "";
 
 chrome.runtime.onInstalled.addListener(() => {
     console.log("[Document.io Companion] Extension installed.");
@@ -20,7 +24,8 @@ function makeKey(tabId, domain) {
 }
 
 function handleUrl(details) {
-    if (details.frameId !== 0) return; // only top-level frames
+    // Top-level frames only. Not `frameId === 0`: prerendered pages get a non-zero frameId.
+    if (details.frameType !== "outermost_frame") return;
 
     try {
         const urlObj = new URL(details.url);
@@ -47,7 +52,18 @@ function handleUrl(details) {
     }
 }
 
-// Listen to navigations
+chrome.action.onClicked.addListener(async (tab) => {
+    if (!tab.id || !tab.url) return;
+    const key = makeKey(tab.id, new URL(tab.url).hostname);
+    const stored = await chrome.storage.session.get(key);
+    if (!(key in stored)) await chrome.storage.session.set({ [key]: NO_DOCUMENTATION });
+    chrome.tabs.sendMessage(tab.id, { type: RUNTIME_REQUEST.openCompanion }).catch(() => {
+        console.debug("[Document.io Companion] No content script on this page.");
+    });
+});
+
+// Listen to navigations. onBeforeNavigate sees the URL before a redirect drops its query.
+chrome.webNavigation.onBeforeNavigate.addListener(handleUrl);
 chrome.webNavigation.onCommitted.addListener(handleUrl);
 chrome.webNavigation.onHistoryStateUpdated.addListener(handleUrl);
 
@@ -67,7 +83,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg.type === RUNTIME_REQUEST.getCurrentDocumentationId) {
         // Use sender.tab info
         if (!sender.tab?.id || !sender.tab?.url) {
-            sendResponse({ documentationId: null });
+            sendResponse({ open: false, documentationId: null });
             return false;
         }
 
@@ -75,15 +91,38 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             const urlObj = new URL(sender.tab.url);
             const key = makeKey(sender.tab.id, urlObj.hostname);
 
-            chrome.storage.session.get(key).then((data) => {
-                sendResponse({ documentationId: data[key] || null });
+            chrome.storage.session.get(key).then(({ [key]: stored }) => {
+                sendResponse({ open: stored !== undefined, documentationId: stored || null });
             });
         } catch (err) {
             console.warn("[Document.io Companion] Failed extracting domain:", err);
-            sendResponse({ documentationId: null });
+            sendResponse({ open: false, documentationId: null });
         }
 
         return true; // Keep response channel open
+    }
+
+    if (msg.type === RUNTIME_REQUEST.setDocumentationId) {
+        if (!sender.tab?.id || !sender.tab?.url || typeof msg.documentationId !== "string") {
+            sendResponse({ ok: false, error: "No tab or documentation" });
+            return false;
+        }
+        const key = makeKey(sender.tab.id, new URL(sender.tab.url).hostname);
+        chrome.storage.session.set({ [key]: msg.documentationId }).then(() => sendResponse({ ok: true }));
+        return true;
+    }
+
+    if (msg.type === RUNTIME_REQUEST.listSiteDocumentations) {
+        // The site comes from the tab, not the page, so a page only sees its own site.
+        if (!sender.tab?.url) {
+            sendResponse({ ok: false, error: "No tab" });
+            return false;
+        }
+        const site = new URL(sender.tab.url).origin;
+        doFetch(`/documentations?site=${encodeURIComponent(site)}`, {}, SITE_DOCUMENTATIONS_ROUTES)
+            .then((data) => sendResponse({ ok: true, data }))
+            .catch((err) => sendResponse({ ok: false, error: err.message }));
+        return true;
     }
 
     if (msg.type === RUNTIME_REQUEST.fetchData) {
@@ -100,48 +139,38 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
 
     if (msg.type === RUNTIME_REQUEST.setApiHost) {
-        // TODO: (5) Don't blindly accept any host. 
-        //  Requuire http(s) origin, no path. 
-        //  Require sender.tab === undefined (ie. only popup.js can set it, not content.js)
-        chrome.storage.local.set({ docio_api_host: msg.host }).then(() => sendResponse({ ok: true }));
+        // Every API call is pinned to this host, so only the extension's own pages may set it.
+        if (sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL(""))) {
+            sendResponse({ ok: false, error: "Only the extension's settings page can set the API host" });
+            return false;
+        }
+        let host;
+        try {
+            host = parseApiHost(msg.host);
+        } catch (err) {
+            sendResponse({ ok: false, error: err.message });
+            return false;
+        }
+        chrome.storage.local.set({ docio_api_host: host }).then(() => sendResponse({ ok: true }));
         return true;
     }
 });
 
 /**
- * Fetches data from backend server (ie. hub).
- * @param {*} url Only relative URLs allowed. Absolute URLs will be rejected.
- * @param {*} options Only allowlisted options allowed. All others will be rejected.
+ * Fetches data from the document.io API for the companion.
+ * @param {*} url Relative or absolute; must stay on the API host. See buildApiRequest().
+ * @param {*} options Only method and a JSON string body are used.
+ * @param {*} routes The [method, path] pairs allowed; pages get API_ROUTES.
  * @returns JSON-parsed response body
- * @throws on non-2xx responses
+ * @throws if the call isn't allowed, redirects, or isn't 2xx
  */
-async function doFetch(url, options) {
-    const base = await getApiHost();
+async function doFetch(url, options, routes = API_ROUTES) {
+    const request = buildApiRequest(url, options, await getApiHost(), routes);
+    console.debug(`[Document.io Companion] Background fetching: ${request.url}`);
 
-    // TODO: (1) Validate `url` against `base` (ie. getApiHost()). 
-    //  If `url` is not relative, reject.
-    //  If origin different after URL formation (ie. after URL()), reject.
-
-    if (!/^https?:\/\//i.test(url)) url = base + url;  // TODO: Don't override, use new URL(url, base) instead.
-    console.debug(`[Document.io Companion] Background fetching: ${url}`);
-
-    // TODO: (2) Validate options. Don't spread options to fetch(). 
-    //  Allowlist methods (GET, POST, DELETE, PUT) per specific paths (ie. PUT / POST annotations allowed, but no writes on project or documentation), 
-    //  Allow only Content-Type: application/json.
-    //  Validate body and limit supported body types & size (if possible)
-    //  Reject any other options. 
-
-    // TODO: (3) Allowlist path prefixes (eg: /documentations /annotations). Reject any other paths.
-
-    // TODO: (4) Block redirects (redirect: "manual", reject 3xx / opaqueredirect).
-
-
-    const res = await fetch(url, options);
-
-    if (res.status === 401) {
-        const err = new Error("HTTP 401");
-        err.status = 401;
-        throw err;
+    const res = await fetch(request.url, request.init);
+    if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400)) {
+        throw new Error("API call redirected");
     }
     if (!res.ok) {
         const err = new Error(`HTTP ${res.status}`);

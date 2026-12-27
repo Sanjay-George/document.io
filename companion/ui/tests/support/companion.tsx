@@ -36,9 +36,15 @@ export interface CompanionHandle {
     unmount(): void;
 }
 
+/** Switch to Annotate, which the companion never starts in. */
+export async function startAnnotating({ shadow }: CompanionHandle) {
+    const button = [...shadow.querySelectorAll('button')].find((b) => b.textContent === 'Annotate')!;
+    await act(async () => button.click());
+}
+
 /** Mount `<CompanionContainer/>` into a production-shaped shadow root. */
-export async function mountCompanion(opts: { docId?: string } = {}): Promise<CompanionHandle> {
-    const { docId = 'doc-1' } = opts;
+export async function mountCompanion(opts: { docId?: string; settingsUrl?: string } = {}): Promise<CompanionHandle> {
+    const { docId = 'doc-1', settingsUrl } = opts;
 
     // VITE_APP_ENV=development makes the container self-assign a test doc id and
     // render the sample site — pin it to a neutral value for tests.
@@ -50,6 +56,7 @@ export async function mountCompanion(opts: { docId?: string } = {}): Promise<Com
     const host = document.createElement('div');
     host.id = 'document-io-root';
     host.setAttribute('data-documentation-id', docId);
+    if (settingsUrl) host.setAttribute('data-settings-url', settingsUrl);
     document.body.appendChild(host);
     const shadow = host.attachShadow({ mode: 'open' });
 

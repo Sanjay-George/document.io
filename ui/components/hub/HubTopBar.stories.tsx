@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import HubTopBar from "./HubTopBar";
 
-/** Sticky app chrome: brand mark, the "get companion" CTA, and the session badge. */
+/** Sticky app chrome: brand mark and the "get companion" CTA. */
 const meta = {
     title: "Hub/Components/TopBar",
     component: HubTopBar,

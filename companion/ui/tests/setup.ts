@@ -7,6 +7,11 @@ if (typeof Element.prototype.scrollIntoView !== 'function') {
     Element.prototype.scrollIntoView = () => {};
 }
 
+// jsdom does not implement checkVisibility; HostOverlay hides pins of hidden elements with it.
+if (typeof Element.prototype.checkVisibility !== 'function') {
+    Element.prototype.checkVisibility = () => true;
+}
+
 // jsdom does not implement the `CSS` namespace object, but anchor resolution
 // relies on `CSS.escape` (available natively in the extension's browser
 // environment). Provide the standard CSSOM serialization polyfill for tests.

@@ -10,10 +10,8 @@
         --brand-hover: #c9542a;
         --danger-text: #b03024;
         --success-text: #2e8b63;
-        --bg: #f6f4f0;
         --surface: #ffffff;
         --surface-subtle: #fbfaf8;
-        --warm-border: #e9e5de;
         --border-field: #e7e2da;
         --ink: #14171f;
         --text-secondary: #5a6270;
@@ -27,33 +25,10 @@
       }
 
       body {
-        width: 320px;
-        padding: 12px;
-        background: var(--bg);
-        color: var(--ink);
-        font-family: Inter, system-ui, -apple-system, Segoe UI, sans-serif;
-      }
-
-      .panel {
-        border: 1px solid var(--warm-border);
-        border-radius: 12px;
-        padding: 14px;
+        padding: 2px;
         background: var(--surface);
-        box-shadow: 0 6px 18px rgba(20, 23, 31, 0.06);
-      }
-
-      h1 {
-        font-size: 13px;
-        font-weight: 600;
         color: var(--ink);
-        margin-bottom: 14px;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-
-      h1 span {
-        color: var(--brand);
+        font-family: "Instrument Sans", system-ui, -apple-system, Segoe UI, sans-serif;
       }
 
       label {
@@ -119,8 +94,7 @@
     </style>
   </head>
   <body>
-    <main class="panel">
-      <h1>Document.io <span>Companion</span></h1>
+    <main>
       <label for="host">Connect to:</label>
       <input id="host" type="url" placeholder="http://localhost:5001" />
       <p class="hint">(The URL of your document.io server.)</p>
@@ -128,6 +102,6 @@
       <p class="status" id="status"></p>
     </main>
     <script src="../messages.js"></script>
-    <script src="popup.js"></script>
+    <script src="settings.js"></script>
   </body>
 </html>

@@ -76,3 +76,21 @@ export const Edit: Story = {
         />
     ),
 };
+
+/** The picked element can't be told apart; pinning its row clears the warning. */
+export const CannotBeFoundAgain: Story = {
+    render: () => (
+        <Harness
+            mode="new"
+            initial={{
+                type: 'component',
+                selector: 'li:nth-of-type(2) > i:nth-of-type(1)',
+                anchor: { selector: 'li:nth-of-type(2) > i:nth-of-type(1)', tag: 'i', text: 'new', match: null },
+                parentAnchor: { selector: 'li:nth-of-type(2)', tag: 'li', text: 'build-4210 new new' },
+                url: 'halyard.app/deployments',
+                title: '',
+                body: '',
+            }}
+        />
+    ),
+};

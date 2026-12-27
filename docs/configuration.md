@@ -1,6 +1,6 @@
 # Configuration
 
-`make dev` creates `.env` and `ui/.env` from their `.env.example` files on first run. Edit those files to change the defaults.
+`make setup` (Windows: `npm run setup`) and `make dev` create `.env` and `ui/.env` from their `.env.example` files if they don't exist yet. Edit those files to change the defaults.
 
 ## Ports
 
@@ -14,7 +14,7 @@
 **If you change the API port**, point both clients at the new one:
 
 - **Hub**: set `NEXT_PUBLIC_API_URL` in `ui/.env`.
-- **Companion**: click the extension icon and update **Connect to**.
+- **Companion**: click the extension icon to open the companion, then the gear, and update **Connect to**.
 
 ## MongoDB credentials
 
@@ -34,6 +34,7 @@ Mongo Express (a database browser) runs at http://localhost:8081.
 | Key | Default | Purpose |
 |---|---|---|
 | `PORT` | `5001` | API port |
+| `CORS_ORIGINS` | `http://localhost:3000` | Sites that may call the API from a browser, comma-separated: the Hub, and the companion's dev server if you use it |
 | `MONGO_HOST` / `MONGO_PORT` | `localhost` / `27017` | MongoDB address |
 | `MONGO_DB` | `documenter` | Database name |
 | `MONGO_USER` / `MONGO_PASSWORD` | `root` / `example` | MongoDB credentials |

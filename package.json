@@ -14,6 +14,7 @@
     "start": "NODE_ENV=production node dist/server.js",
     "setup": "node scripts/dev.mjs --setup-only",
     "dev": "node scripts/dev.mjs",
+    "companion": "npm --prefix companion run build",
     "dev:server": "npm run prestart && node dist/server.js",
     "stop": "docker compose stop mongo mongo-express"
   },

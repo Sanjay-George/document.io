@@ -34,12 +34,15 @@ const { annotation } = vi.hoisted(() => ({
 
 vi.mock('@/data_access/documentations', () => ({
     useDocumentation: () => ({ data: { title: 'Docs' }, isLoading: false, error: null }),
+    useSiteDocumentations: () => ({ data: [], isLoading: false }),
+    rememberDocumentation: vi.fn(),
 }));
 vi.mock('@/data_access/annotations', () => ({
     ALL_ANNOTATIONS_KEY: (id: string) => `/documentations/${id}/annotations`,
     addAnnotation: vi.fn(),
     deleteAnnotation: vi.fn(),
     updateAnnotation: vi.fn(),
+    saveAnchorAsLastSeen: vi.fn(async () => {}),
     updateAnnotations: vi.fn(),
     useAnnotations: () => ({ data: [annotation], isLoading: false, error: null }),
 }));

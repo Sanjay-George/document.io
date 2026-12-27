@@ -23,5 +23,7 @@
             console.debug(`[Document.io Bridge] Fetching: ${url}`);
             return request("DOCIO_FETCH", "DOCIO_FETCH_RESPONSE", { url, options });
         },
+        listDocumentations: () => request("DOCIO_LIST_DOCS", "DOCIO_LIST_DOCS_RESPONSE", {}),
+        setDocumentation: (documentationId) => request("DOCIO_SET_DOC", "DOCIO_SET_DOC_RESPONSE", { documentationId }),
     };
 })();

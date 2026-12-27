@@ -1,9 +1,10 @@
-import { Mode, Note, Tab } from '@/companion/types';
+import { DocumentationChoice, Mode, Note, Tab } from '@/companion/types';
 import { PanelOrientation } from '@/models/panelOrientation';
 import CompanionPanelHeader from '@/companion/CompanionPanelHeader';
 import AnnotationBanner from '@/companion/AnnotationBanner';
 import AnnotationCard from '@/companion/AnnotationCard';
 import EmptyState from '@/companion/EmptyState';
+import { getDockClassName } from '@/companion/helpers';
 
 type Props = {
     title: string;
@@ -17,9 +18,18 @@ type Props = {
     notes: Note[];
     selectedId: string | null;
     onSelect: (id: string) => void;
+    /** Whether the selected note shows its replies. */
+    repliesOpen?: boolean;
+    onToggleReplies: () => void;
+    /** Move the selected note to its popup; omit while popups can't show. */
+    onOpenPopup?: () => void;
     onEdit: (id: string) => void;
     onDelete: (id: string) => void;
     onReanchor: (id: string) => void;
+    onReply: (id: string, text: string) => Promise<void> | void;
+    onEditReply: (id: string, replyId: string, text: string) => Promise<void> | void;
+    onDeleteReply: (id: string, replyId: string) => void;
+    onToggleResolved: (id: string) => void;
     /** Navigate to an off-page note's page. */
     onOpen?: (id: string) => void;
     /** Reorder controls — omit to hide the move up/down buttons. */
@@ -41,6 +51,10 @@ type Props = {
      * owns the actual dimensions. Storybook leaves this unset for the fixed size.
      */
     fill?: boolean;
+    /** Lets the title switch documentation; omit for a plain title. */
+    choice?: DocumentationChoice;
+    /** Shows the settings button; omit where there are no settings (export, dev). */
+    onOpenSettings?: () => void;
 };
 
 /**
@@ -58,9 +72,16 @@ export default function CompanionPanel({
     notes,
     selectedId,
     onSelect,
+    repliesOpen,
+    onToggleReplies,
+    onOpenPopup,
     onEdit,
     onDelete,
     onReanchor,
+    onReply,
+    onEditReply,
+    onDeleteReply,
+    onToggleResolved,
     onOpen,
     onMoveUp,
     onMoveDown,
@@ -72,15 +93,13 @@ export default function CompanionPanel({
     orientation = PanelOrientation.VERTICAL,
     onOrientationChange,
     fill = false,
+    choice,
+    onOpenSettings,
 }: Props) {
-    const horizontal = orientation === PanelOrientation.HORIZONTAL;
-    const container = horizontal
-        ? `${fill ? 'h-full w-full' : 'h-[340px] w-full'} border-t shadow-dio-panel-h`
-        : `${fill ? 'h-full w-full' : 'h-full w-[376px]'} border-l shadow-dio-panel`;
 
     return (
         <aside
-            className={`z-40 flex flex-none flex-col border-dio-border-panel bg-white font-dio-ui ${container}`}
+            className={`z-40 flex flex-none flex-col border-dio-border-panel bg-white font-dio-ui ${getDockClassName(orientation, fill)}`}
         >
             <CompanionPanelHeader
                 title={title}
@@ -92,6 +111,8 @@ export default function CompanionPanel({
                 countAll={countAll}
                 orientation={onOrientationChange ? orientation : undefined}
                 onOrientationChange={onOrientationChange}
+                choice={choice}
+                onOpenSettings={onOpenSettings}
             />
 
             {/* @container drives the responsive grid below: a single column when
@@ -115,9 +136,16 @@ export default function CompanionPanel({
                                 note={note}
                                 selected={selectedId === note.id}
                                 onSelect={() => onSelect(note.id)}
+                                repliesOpen={repliesOpen}
+                                onToggleReplies={onToggleReplies}
+                                onOpenPopup={onOpenPopup}
                                 onEdit={() => onEdit(note.id)}
                                 onDelete={() => onDelete(note.id)}
                                 onReanchor={() => onReanchor(note.id)}
+                                onReply={(text) => onReply(note.id, text)}
+                                onEditReply={(replyId, text) => onEditReply(note.id, replyId, text)}
+                                onDeleteReply={(replyId) => onDeleteReply(note.id, replyId)}
+                                onToggleResolved={() => onToggleResolved(note.id)}
                                 onOpen={onOpen ? () => onOpen(note.id) : undefined}
                                 onMoveUp={onMoveUp ? () => onMoveUp(note.id) : undefined}
                                 onMoveDown={onMoveDown ? () => onMoveDown(note.id) : undefined}

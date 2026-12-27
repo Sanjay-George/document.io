@@ -3,9 +3,8 @@ import { buildAnchor } from '@/utils/anchor';
 import { mount, resetDom } from '../../support/dom';
 
 /**
- * `buildAnchor` captures the resilient fingerprint at annotation time. These
- * tests pin exactly which identity signals it records (and omits) for a given
- * element — the raw material every later resolution scores against.
+ * `buildAnchor` describes an element for the harness. These tests pin exactly
+ * what it records (and omits).
  */
 
 const TEXT_MAX = 120;
@@ -113,5 +112,57 @@ describe('buildAnchor — context', () => {
     it('omits context for a top-level element under body', () => {
         mount(`<button>x</button>`);
         expect(buildAnchor(document.querySelector('button')!).context).toBeUndefined();
+    });
+});
+
+describe('buildAnchor — handlers, classes, text around', () => {
+    it('keeps event-handler attributes, which name the code', () => {
+        mount(`<button onclick="edit(3)" ng-click="vm.save()" @click="open = true" hx-post="/save" wire:click="save" aria-hidden="true">Go</button>`);
+
+        const anchor = buildAnchor(document.querySelector('button')!);
+
+        expect(anchor.attributes).toEqual({
+            onclick: 'edit(3)',
+            'ng-click': 'vm.save()',
+            '@click': 'open = true',
+            'hx-post': '/save',
+            'wire:click': 'save',
+        });
+    });
+
+    it('keeps hand-written classes and drops generated, hash-like and state ones', () => {
+        mount(`<a class="js-edit btn-primary card__title step2 _btn_x7f3a Button_btn__x7f3a sc-bdVaJa css-1x2y3z active is-open document-io-hovered-element">Edit</a>`);
+
+        const anchor = buildAnchor(document.querySelector('a')!);
+
+        expect(anchor.classes).toEqual(['js-edit', 'btn-primary', 'card__title', 'step2']);
+    });
+
+    it('takes the text around from neighbouring cells, not its own text', () => {
+        mount(`<table><tr><td>Max Mustermann</td><td>12.03.2024</td><td><a>Bearbeiten</a></td><td>Löschen</td></tr></table>`);
+
+        const anchor = buildAnchor(document.querySelector('a')!);
+
+        expect(anchor.textBefore).toBe('Max Mustermann 12.03.2024');
+        expect(anchor.textAfter).toBe('Löschen');
+    });
+
+    it('caps the text around at 60 characters, nearest the element', () => {
+        mount(`<p>${'a'.repeat(50)} ${'b'.repeat(50)}</p><button>Go</button>`);
+
+        const anchor = buildAnchor(document.querySelector('button')!);
+
+        // 50 b's + the space + the last 9 a's = 60.
+        expect(anchor.textBefore).toBe(`${'a'.repeat(9)} ${'b'.repeat(50)}`);
+    });
+
+    it('skips scripts, styles and the companion, and omits empty sides', () => {
+        mount(`<script>var x = 1</script><style>p{}</style><button>Go</button><div id="document-io-root">Notes</div>`);
+
+        const anchor = buildAnchor(document.querySelector('button')!);
+
+        expect(anchor.textBefore).toBeUndefined();
+        expect(anchor.textAfter).toBeUndefined();
+        expect(anchor.classes).toBeUndefined();
     });
 });

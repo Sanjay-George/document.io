@@ -33,17 +33,21 @@ const { annotation } = vi.hoisted(() => ({
         updated: new Date(),
         type: 'component',
         index: 0,
+        replies: [{ id: 'r1', text: 'A reply', by: 'agent', created: '2026-01-05T09:00:00Z' }],
     } as Annotation,
 }));
 
 vi.mock('@/data_access/documentations', () => ({
     useDocumentation: () => ({ data: { title: 'Docs' }, isLoading: false, error: null }),
+    useSiteDocumentations: () => ({ data: [], isLoading: false }),
+    rememberDocumentation: vi.fn(),
 }));
 vi.mock('@/data_access/annotations', () => ({
     ALL_ANNOTATIONS_KEY: (id: string) => `/documentations/${id}/annotations`,
     addAnnotation: vi.fn(),
     deleteAnnotation: vi.fn(),
     updateAnnotation: vi.fn(),
+    saveAnchorAsLastSeen: vi.fn(async () => {}),
     updateAnnotations: vi.fn(),
     useAnnotations: () => ({ data: [annotation], isLoading: false, error: null }),
 }));
@@ -125,6 +129,10 @@ describe('re-anchoring a scoped note', () => {
             target: '#new-target',
             url: IN_FAMILY,
             urlPattern: '/en/report/*',
+            // The new element becomes the pinned fingerprint; the old last seen goes.
+            anchorAsLastSeen: null,
+            // The server keeps replies; sending them can exceed its request limit.
+            replies: undefined,
         });
     });
 

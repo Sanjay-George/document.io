@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Mode, Note, Placement } from '@/companion/types';
+import { Mode, Note, Placement, PopoverSize } from '@/companion/types';
+import { PanelOrientation } from '@/models/panelOrientation';
 import Badge from '@/companion/Badge';
 import HighlightRing from '@/companion/HighlightRing';
 import Popover from '@/companion/Popover';
-import { capturePageUrl } from '@/companion/helpers';
-import { buildAnchor, resolveAnchoredElement } from '@/utils/anchor';
+import { capturePageUrl, clampPopoverSize, POPOVER_MIN_W, VIEWPORT_MARGIN } from '@/companion/helpers';
+import { findCandidates, findElement, pinElement, pinNearestParent, watchPage } from '@/utils/anchor';
 import { isHighlightable } from '@/utils/annotations';
-import { HOVERED_ELEMENT_CLASS, MODAL_ROOT_ID } from '@/utils/constants';
+import { HOVERED_ELEMENT_CLASS, MAX_Z, MODAL_ROOT_ID } from '@/utils/constants';
 import type { PickedTarget } from '@/companion/CompanionContainer';
 
 /** Sits just below the docked panel's z-index but above host-page content. */
@@ -16,31 +17,41 @@ type Props = {
     /** On-page, resolvable notes to pin (host resolves rects live). */
     notes: Note[];
     selectedId: string | null;
+    /** False when the selected note is open in the panel; its pin still shows as selected. */
+    popoverOpen: boolean;
+    repliesOpen: boolean;
+    onToggleReplies: () => void;
+    /** Move the selected note to the panel. */
+    onOpenPanel: () => void;
+    orientation: PanelOrientation;
     mode: Mode;
     /** A re-anchor pick is in progress — the next element click completes it. */
     reanchoring: boolean;
+    /** The note being re-anchored, when its element can't be found; elements it may belong to get outlined. */
+    lostNote?: Note;
     onSelectNote: (id: string) => void;
     onCloseSelected: () => void;
     onEditNote: (id: string) => void;
     onReanchorNote: (id: string) => void;
     onDeleteNote: (id: string) => void;
+    onReplyToNote: (id: string, text: string) => Promise<void> | void;
+    onEditReply: (id: string, replyId: string, text: string) => Promise<void> | void;
+    onDeleteReply: (id: string, replyId: string) => void;
+    onToggleResolved: (id: string) => void;
     onPickTarget: (target: PickedTarget) => void;
 };
 
 type RectInfo = { top: number; left: number; width: number; height: number; radius: string };
 
-/** Measure a note's anchor against the live DOM in viewport (fixed) coordinates. */
-function measure(note: Note): RectInfo | null {
-    const el = resolveAnchoredElement(note.selector, note.anchor);
-    if (!el) return null;
+/** Measure an element in viewport (fixed) coordinates; null when it isn't visible. */
+function measure(el: HTMLElement): RectInfo | null {
+    if (!el.checkVisibility({ visibilityProperty: true })) return null;
     const r = el.getBoundingClientRect();
     if (r.width === 0 && r.height === 0) return null;
     const radius = window.getComputedStyle(el).borderRadius || '8px';
     return { top: r.top, left: r.left, width: r.width, height: r.height, radius };
 }
 
-const POPOVER_W = 308;
-const VIEWPORT_MARGIN = 12;
 const ANCHOR_GAP = 8;
 const BADGE_SIZE = 22;
 /** Default pin offset — overlaps the anchor's top-left corner. */
@@ -54,23 +65,23 @@ const POPOVER_EST_H = 240;
  * below the element, flips above when it doesn't fit, and for elements too tall
  * to sit beside (taller than the viewport) pins it next to the visible anchor.
  * The final top is always clamped so the card can't spill off either edge.
+ * `fitHeight` (its height before resizing) picks the side, so a drag never flips it.
  */
-function computePopover(rect: RectInfo, popH: number): { left: number; top: number; placement: Placement } {
+function computePopover(rect: RectInfo, size: PopoverSize, fitHeight: number): { left: number; top: number; placement: Placement } {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const left = Math.max(VIEWPORT_MARGIN, Math.min(rect.left, vw - POPOVER_W - VIEWPORT_MARGIN));
+    const left = Math.max(VIEWPORT_MARGIN, Math.min(rect.left, vw - size.width - VIEWPORT_MARGIN));
 
-    const maxTop = vh - popH - VIEWPORT_MARGIN;
     const below = rect.top + rect.height + ANCHOR_GAP;
-    const above = rect.top - ANCHOR_GAP - popH;
+    const above = rect.top - ANCHOR_GAP;
 
     let top: number;
     let placement: Placement;
-    if (below <= maxTop) {
+    if (below + fitHeight <= vh - VIEWPORT_MARGIN) {
         top = below;
         placement = 'below';
-    } else if (above >= VIEWPORT_MARGIN) {
-        top = above;
+    } else if (above - fitHeight >= VIEWPORT_MARGIN) {
+        top = above - size.height;
         placement = 'above';
     } else {
         // No room beside the element (e.g. a table taller than the viewport): pin
@@ -78,16 +89,21 @@ function computePopover(rect: RectInfo, popH: number): { left: number; top: numb
         top = rect.top;
         placement = 'below';
     }
-    top = Math.max(VIEWPORT_MARGIN, Math.min(top, maxTop));
+    top = Math.max(VIEWPORT_MARGIN, Math.min(top, vh - size.height - VIEWPORT_MARGIN));
     return { left, top, placement };
 }
 
 /**
  * Pin offset (relative to the anchor) that keeps the badge inside the viewport.
  * Falls back to the default corner overlap; slides along an edge when the anchor
- * sits against it, so the top-left-most element's pin stays on screen.
+ * sits against it, so the top-left-most element's pin stays on screen. An
+ * off-screen anchor keeps its pin beside it, out of view.
  */
 function computeBadgeOffset(rect: RectInfo): { top: number; left: number } {
+    const isOffScreen = rect.top + rect.height <= 0 || rect.top >= window.innerHeight
+        || rect.left + rect.width <= 0 || rect.left >= window.innerWidth;
+    if (isOffScreen) return { top: BADGE_OFFSET, left: BADGE_OFFSET };
+
     const clamp = (pos: number, extent: number) =>
         Math.max(BADGE_MARGIN, Math.min(pos, extent - BADGE_SIZE - BADGE_MARGIN));
     return {
@@ -107,53 +123,82 @@ function computeBadgeOffset(rect: RectInfo): { top: number; left: number } {
 export default function HostOverlay({
     notes,
     selectedId,
+    popoverOpen,
+    repliesOpen,
+    onToggleReplies,
+    onOpenPanel,
+    orientation,
     mode,
     reanchoring,
+    lostNote,
     onSelectNote,
     onCloseSelected,
     onEditNote,
     onReanchorNote,
     onDeleteNote,
+    onReplyToNote,
+    onEditReply,
+    onDeleteReply,
+    onToggleResolved,
     onPickTarget,
 }: Props) {
     const [rects, setRects] = useState<Map<string, RectInfo | null>>(new Map());
 
-    const recompute = useCallback(() => {
-        const next = new Map<string, RectInfo | null>();
-        for (const n of notes) next.set(n.id, measure(n));
-        setRects(next);
-    }, [notes]);
+    const [candidateRects, setCandidateRects] = useState<RectInfo[]>([]);
+    const located = useRef<{ byNote: Map<string, HTMLElement | null>; candidates: HTMLElement[] }>({
+        byNote: new Map(),
+        candidates: [],
+    });
 
-    // Keep pins glued to their elements across scroll, resize, and DOM changes.
+    const measureAll = useCallback(() => {
+        const { byNote, candidates } = located.current;
+        setRects(new Map([...byNote].map(([id, el]) => [id, el && measure(el)])));
+        setCandidateRects(candidates.map(measure).filter((rect) => rect !== null));
+    }, []);
+
+    const locate = useCallback(() => {
+        located.current = {
+            byNote: new Map(notes.map((n) => [n.id, findElement(n.selector, n.anchor)])),
+            candidates: lostNote ? findCandidates(lostNote.selector, lostNote.anchor) : [],
+        };
+        measureAll();
+    }, [notes, lostNote, measureAll]);
+
+    // Keep pins glued to their elements. Finding them is slow on big pages, so scrolling only measures.
     useEffect(() => {
         let raf = 0;
         const schedule = () => {
             if (raf) return;
             raf = requestAnimationFrame(() => {
                 raf = 0;
-                recompute();
+                measureAll();
             });
         };
         window.addEventListener('scroll', schedule, true);
         window.addEventListener('resize', schedule);
-        const observer = new MutationObserver(schedule);
-        observer.observe(document.body, { childList: true, subtree: true });
-        recompute();
+        window.addEventListener('transitionend', schedule, true);
+        // Menus and sections open and close through these.
+        const layoutObserver = new MutationObserver(schedule);
+        layoutObserver.observe(document.documentElement, { subtree: true, attributeFilter: ['class', 'style', 'hidden', 'open'] });
+        const stopWatching = watchPage(locate);
+        locate();
         return () => {
             window.removeEventListener('scroll', schedule, true);
             window.removeEventListener('resize', schedule);
-            observer.disconnect();
+            window.removeEventListener('transitionend', schedule, true);
+            layoutObserver.disconnect();
+            stopWatching();
             if (raf) cancelAnimationFrame(raf);
         };
-    }, [recompute]);
+    }, [locate, measureAll]);
 
     // Bring the selected element into view (as the old detail/edit views did).
     useEffect(() => {
         if (mode !== 'view' || !selectedId) return;
         const note = notes.find((n) => n.id === selectedId);
         if (!note) return;
-        resolveAnchoredElement(note.selector, note.anchor)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, [selectedId, mode, notes]);
+        findElement(note.selector, note.anchor)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, [selectedId, popoverOpen, mode, notes]);
 
     // Annotate mode: hover-highlight pickable elements + click to pick a target.
     // The same click completes an in-progress re-anchor. Ported from App.tsx.
@@ -179,9 +224,9 @@ export default function HostOverlay({
             el.classList.remove(HOVERED_ELEMENT_CLASS);
             // Store relative URL + query string to anchor later
             const relativeUrl = capturePageUrl();
-            // Capture selector + identity signals so the note re-resolves robustly.
-            const anchor = buildAnchor(el);
-            onPickTarget({ selector: anchor.selector, anchor, url: relativeUrl, type: 'component' });
+            const anchor = pinElement(el);
+            const parentAnchor = anchor.match ? undefined : pinNearestParent(el);
+            onPickTarget({ selector: anchor.selector, anchor, parentAnchor, url: relativeUrl, type: 'component' });
         };
 
         document.addEventListener('mouseover', onOver, { passive: true });
@@ -211,11 +256,24 @@ export default function HostOverlay({
     // Measure the popover so it can be flipped/clamped against its real height.
     const popoverRef = useRef<HTMLDivElement>(null);
     const [popoverHeight, setPopoverHeight] = useState(POPOVER_EST_H);
+    // Kept while stepping through notes.
+    const [draggedSize, setDraggedSize] = useState<PopoverSize | null>(null);
+    const resized = draggedSize !== null;
     useLayoutEffect(() => {
-        if (popoverRef.current) setPopoverHeight(popoverRef.current.offsetHeight);
-    }, [selectedNote]);
+        const el = popoverRef.current;
+        if (!el || resized) return;
+        setPopoverHeight(el.offsetHeight);
+        // Opening its replies grows the popover after it was placed.
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(() => setPopoverHeight(el.offsetHeight));
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [selectedNote, popoverOpen, resized]);
 
-    const popover = selectedRect ? computePopover(selectedRect, popoverHeight) : null;
+    const popoverSize = draggedSize && clampPopoverSize(draggedSize);
+    const popover = selectedRect
+        ? computePopover(selectedRect, popoverSize ?? { width: POPOVER_MIN_W, height: popoverHeight }, popoverHeight)
+        : null;
 
     return (
         <>
@@ -253,16 +311,33 @@ export default function HostOverlay({
                 );
             })}
 
-            {mode === 'view' && selectedNote && popover && (
+            {candidateRects.map(({ radius, ...box }, i) => (
+                <div key={i} style={{ position: 'fixed', ...box, zIndex: Z_OVERLAY, pointerEvents: 'none' }}>
+                    <HighlightRing selected radius={radius} />
+                </div>
+            ))}
+
+            {mode === 'view' && popoverOpen && selectedNote && popover && (
                 <Popover
+                    key={selectedNote.id}
                     ref={popoverRef}
                     note={selectedNote}
                     placement={popover.placement}
-                    style={{ left: popover.left, top: popover.top, zIndex: Z_OVERLAY + 1 }}
+                    size={popoverSize}
+                    onResize={setDraggedSize}
+                    style={{ left: popover.left, top: popover.top, zIndex: MAX_Z }}
                     onClose={onCloseSelected}
+                    repliesOpen={repliesOpen}
+                    onToggleReplies={onToggleReplies}
+                    onOpenPanel={onOpenPanel}
+                    orientation={orientation}
                     onEdit={() => onEditNote(selectedNote.id)}
                     onReanchor={() => onReanchorNote(selectedNote.id)}
                     onDelete={() => onDeleteNote(selectedNote.id)}
+                    onReply={(text) => onReplyToNote(selectedNote.id, text)}
+                    onEditReply={(replyId, text) => onEditReply(selectedNote.id, replyId, text)}
+                    onDeleteReply={(replyId) => onDeleteReply(selectedNote.id, replyId)}
+                    onToggleResolved={() => onToggleResolved(selectedNote.id)}
                     onPrev={prevId ? () => onSelectNote(prevId) : null}
                     onNext={nextId ? () => onSelectNote(nextId) : null}
                 />

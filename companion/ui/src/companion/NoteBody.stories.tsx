@@ -12,7 +12,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Element-anchored note; clear `showContext` to drop the context line. */
+/** Element-anchored note with a source link; clear `showContext` to drop the context line. */
 export const Default: Story = {};
 
 /** Whole-page note — the context line shows the URL instead of an element. */
