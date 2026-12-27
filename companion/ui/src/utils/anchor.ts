@@ -323,7 +323,8 @@ function buildMatch(el: HTMLElement): AnchorMatch | null {
         const own = { tag: el.tagName.toLowerCase(), name: getName(el, compare), section, compare };
         const lookAlikes = findLookAlikes(own);
         // A box can share its name with its heading row; the search finds only the innermost.
-        const inner = lookAlikes.find((other) => el.contains(other))!;
+        const inner = lookAlikes.find((other) => el.contains(other));
+        if (!inner) return null;
         let levelsUp = 0;
         while (getAncestor(inner, levelsUp) !== el) levelsUp++;
         if (lookAlikes.length === 1) return { ...own, levelsUp };
@@ -350,7 +351,7 @@ export function pinNearestParent(el: HTMLElement): AnchorMeta | undefined {
 function findDescribed(target: string, anchor?: AnchorMeta): HTMLElement[] {
     const matches = queryAll(target);
     if (!anchor || ID_TARGET.test(target)) return matches;
-    const normalize = (text: string) => maskNumbers(normalizeText(text).slice(0, TEXT_MAX));
+    const normalize = (text: string) => maskNumbers(normalizeText(text).slice(0, TEXT_MAX).trim());
     return keepInnermost(matches.filter((el) =>
         (!anchor.text || normalize(el.textContent ?? '') === normalize(anchor.text)) &&
         (!anchor.ariaLabel || ariaLabelOf(el) === anchor.ariaLabel),

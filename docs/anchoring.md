@@ -11,7 +11,7 @@ Stores as little as it takes to be the only fit, in `anchor.match`:
 
 A box often starts with the same words as its heading row. The search finds the innermost one, so a pinned box also stores how many levels above it sits (`levelsUp`).
 
-Numbers count as `#` ("Issues 5" is still "Issues 20"), except in that last step.
+Numbers count as `#` ("Issues 5" is still "Issues 20"), unless only a number sets the element apart ("Order 12" and "Order 13").
 
 Nothing sets it apart, such as a menu that is on the page twice: `match` is `null`. The composer warns before saving and offers the nearest parent that can be found.
 

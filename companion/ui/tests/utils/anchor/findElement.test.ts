@@ -211,6 +211,16 @@ describe('pinElement — elements that cannot be found again', () => {
         expect(pinNearestParent(first('nav:last-of-type a'))).toBeUndefined();
     });
 
+    it('cannot pin an element its own tag name does not find', () => {
+        // jsdom finds nothing for the lowercased `foreignobject`.
+        mount(`<svg><foreignObject>Label</foreignObject></svg>`);
+        const label = first('svg').firstElementChild as HTMLElement;
+
+        const anchor = pinElement(label);
+
+        expect(anchor.match).toBeNull();
+    });
+
     it('offers the nearest parent that can be found', () => {
         mount(`<ul><li><b>Anna</b><i>new</i><i>new</i></li><li><b>Max</b><i>new</i><i>new</i></li></ul>`);
         const badge = first('li:last-of-type i');
@@ -254,6 +264,15 @@ describe('findElement — notes without match data', () => {
 
         expect(findElement(spot, describeButton('Print'))).toBe(first('button'));
         expect(findElement(spot, describeButton('Start analysis'))).toBeNull();
+    });
+
+    it('places an old note whose stored text was cut right after a space', () => {
+        const storedText = `${'x'.repeat(119)} `; // 120 characters, the storage limit
+        mount(`<p>${storedText}rest of the paragraph</p>`);
+
+        const found = findElement('p', { selector: 'p', tag: 'p', text: storedText });
+
+        expect(found).toBe(first('p'));
     });
 
     it('treats a malformed selector as no match instead of throwing', () => {
