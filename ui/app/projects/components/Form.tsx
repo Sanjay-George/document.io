@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { mutate } from "swr";
 import { add, edit } from "@/data_access/api/projects";
 import { ALL_PROJECTS_KEY, SINGLE_PROJECT_KEY, useProject } from "@/data_access/swr/projects";
-import { Button, ModalHeader, Toggle, useHubToast } from "@/components/hub";
+import { Button, ModalHeader, useHubToast } from "@/components/hub";
 
 export default function Form({ projectId, onClose }: { projectId: string | null; onClose: () => void }) {
     const { toast } = useHubToast();
@@ -12,31 +12,27 @@ export default function Form({ projectId, onClose }: { projectId: string | null;
 
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
-    const [active, setActive] = useState(true);
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
         if (projectId && project) {
             setName(project.title || "");
             setDescription(project.description || "");
-            setActive(project.status !== "Inactive");
         } else {
             setName("");
             setDescription("");
-            setActive(true);
         }
     }, [projectId, project]);
 
     const save = async () => {
         if (!name.trim()) return;
         setSaving(true);
-        const status = active ? "Active" : "Inactive";
         try {
             if (!projectId) {
-                await add({ title: name.trim(), description, status });
+                await add({ title: name.trim(), description });
                 toast("Project created");
             } else {
-                await edit(projectId, { title: name.trim(), description, status });
+                await edit(projectId, { title: name.trim(), description });
                 mutate(SINGLE_PROJECT_KEY(projectId));
                 toast("Project updated");
             }
@@ -73,7 +69,7 @@ export default function Form({ projectId, onClose }: { projectId: string | null;
                 />
 
                 <div className="hub-modal-foot">
-                    <Toggle on={active} onChange={setActive} label={active ? "Active" : "Inactive"} />
+                    <span />
                     <div className="hub-modal-btns">
                         <Button variant="cancel" onClick={onClose}>Cancel</Button>
                         <Button variant="save" onClick={save} disabled={saving || !name.trim()}>

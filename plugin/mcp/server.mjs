@@ -26,7 +26,7 @@ const getId = (doc) => doc.id ?? doc._id;
 async function findOrCreateProject(repo) {
     const existing = (await callApi("GET", "/projects")).find((p) => p.title === repo);
     if (existing) return getId(existing);
-    return callApi("POST", "/projects", { title: repo, description: `Tours of ${repo}`, status: "Active" });
+    return callApi("POST", "/projects", { title: repo, description: `Tours of ${repo}` });
 }
 
 /** Selector the companion starts from; a test id or id decides alone, otherwise the text has to fit too. */

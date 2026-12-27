@@ -17,3 +17,9 @@ export function safeUrl(url: string): string | null {
     return null
   }
 }
+
+/** True when any field contains the query, ignoring case and outer spaces. */
+export function matchesSearch(query: string, ...fields: (string | null | undefined)[]): boolean {
+  const needle = query.trim().toLowerCase()
+  return fields.some((field) => (field || "").toLowerCase().includes(needle))
+}

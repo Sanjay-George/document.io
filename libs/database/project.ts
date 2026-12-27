@@ -36,7 +36,6 @@ export default class ProjectDB {
                 $set: {
                     title: data.title,
                     description: data.description,
-                    status: data.status,
                     updated: new Date(),
                 }
             }
