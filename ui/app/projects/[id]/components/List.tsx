@@ -41,7 +41,16 @@ export default function List({
         window.open(url, "_blank", "noopener");
     };
 
-    const handleCopy = async (id: string) => {
+    const handleCopyId = async (id: string) => {
+        try {
+            await navigator.clipboard.writeText(id);
+            toast("Documentation ID copied");
+        } catch {
+            toast("Couldn’t copy ID");
+        }
+    };
+
+    const handleCopyConfig = async (id: string) => {
         try {
             const data = await exportData(id);
             await navigator.clipboard.writeText(JSON.stringify(data, null, 2));
@@ -68,9 +77,8 @@ export default function List({
 
     return (
         <div className="hub-index">
-            {documentations.map((doc: any, i: number) => (
+            {documentations.map((doc: any) => (
                 <div key={doc._id} className="hub-doc-row">
-                    <div className="hub-doc-num">{String(i + 1).padStart(2, "0")}</div>
                     <div className="hub-doc-main">
                         <div className="hub-doc-titlerow">
                             <span className="hub-doc-title">{doc.title}</span>
@@ -82,6 +90,10 @@ export default function List({
                     </div>
                     <div className="hub-doc-actions">
                         {doc.updated && <span className="hub-doc-updated">{fmtDate(doc.updated)}</span>}
+                        <button className="hub-copy-btn" title={doc._id} onClick={() => handleCopyId(doc._id)}>
+                            <Copy size={14} />
+                            Copy ID
+                        </button>
                         <button className="hub-open-btn" onClick={() => openLive(doc)}>
                             <ExternalLink size={14} />
                             Open
@@ -89,7 +101,7 @@ export default function List({
                         <MeatballMenu
                             items={[
                                 { label: "Edit", icon: <Pencil size={ICON} />, onClick: () => onEdit(doc._id) },
-                                { label: "Copy config (JSON)", icon: <Copy size={ICON} />, onClick: () => handleCopy(doc._id) },
+                                { label: "Copy config (JSON)", icon: <Copy size={ICON} />, onClick: () => handleCopyConfig(doc._id) },
                                 {
                                     label: "Delete",
                                     icon: <Trash2 size={ICON} />,

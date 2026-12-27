@@ -1,10 +1,8 @@
 "use client";
 
 import { use, useState } from "react";
-import { mutate } from "swr";
 import { Plus, Download } from "lucide-react";
-import { useProject, SINGLE_PROJECT_KEY, ALL_PROJECTS_KEY } from "@/data_access/swr/projects";
-import { edit } from "@/data_access/api/projects";
+import { useProject } from "@/data_access/swr/projects";
 import { useDocumentations } from "@/data_access/swr/documentations";
 import List from "./components/List";
 import Form from "./components/Form";
@@ -13,13 +11,11 @@ import {
     HubModal,
     ModalHeader,
     Breadcrumb,
-    StatusPill,
     Button,
-    SectionHeader,
+    SearchInput,
     EmptyState,
     Spinner,
     MeatballMenu,
-    useHubToast,
 } from "@/components/hub";
 
 const slugify = (n?: string) =>
@@ -29,30 +25,11 @@ export default function ProjectDetails({ params }: { params: Promise<{ id: strin
     const projectId = use(params)?.id;
     const { data: project, isLoading: projectLoading } = useProject(projectId as any);
     const { data: docs, isLoading: docsLoading } = useDocumentations(projectId as any);
-    const { toast } = useHubToast();
 
     const [modalOpen, setModalOpen] = useState(false);
     const [editDocId, setEditDocId] = useState<string | null>(null);
     const [importOpen, setImportOpen] = useState(false);
-    const [busy, setBusy] = useState(false);
-
-    const active = project?.status === "Active";
-
-    const toggleActive = async () => {
-        if (!project || busy) return;
-        setBusy(true);
-        const status = active ? "Inactive" : "Active";
-        try {
-            await edit(projectId, { title: project.title, description: project.description, status });
-            mutate(SINGLE_PROJECT_KEY(projectId));
-            mutate(ALL_PROJECTS_KEY);
-            toast(status === "Active" ? "Project set active" : "Project set inactive");
-        } catch {
-            toast("Couldn’t update project");
-        } finally {
-            setBusy(false);
-        }
-    };
+    const [search, setSearch] = useState("");
 
     const openNewDoc = () => {
         setEditDocId(null);
@@ -73,6 +50,8 @@ export default function ProjectDetails({ params }: { params: Promise<{ id: strin
     }
 
     const list: any[] = docs || [];
+    const q = search.trim().toLowerCase();
+    const visible = list.filter((doc) => [doc.title, doc.url].some((text) => (text || "").toLowerCase().includes(q)));
 
     return (
         <div className="hub-container hub-container--detail">
@@ -86,10 +65,7 @@ export default function ProjectDetails({ params }: { params: Promise<{ id: strin
             {/* header */}
             <div className="hub-detail-head">
                 <div style={{ minWidth: 0 }}>
-                    <div className="hub-detail-title-row">
-                        <h1 className="hub-detail-h1">{project?.title}</h1>
-                        <StatusPill active={active} onClick={toggleActive} />
-                    </div>
+                    <h1 className="hub-detail-h1">{project?.title}</h1>
                     {project?.description && <p className="hub-detail-lead">{project.description}</p>}
                 </div>
                 <div className="hub-detail-actions">
@@ -108,8 +84,15 @@ export default function ProjectDetails({ params }: { params: Promise<{ id: strin
                 </div>
             </div>
 
-            {/* guides section */}
-            <SectionHeader label="Guides" meta={`${list.length} ${list.length === 1 ? "guide" : "guides"}`} />
+            {list.length > 0 && (
+                <div className="hub-controls">
+                    <span className="hub-count">
+                        {q && `${visible.length} of `}
+                        {list.length} {list.length === 1 ? "guide" : "guides"}
+                    </span>
+                    <SearchInput value={search} onChange={setSearch} label="Search guides" />
+                </div>
+            )}
 
             {docsLoading ? (
                 <Spinner />
@@ -124,8 +107,10 @@ export default function ProjectDetails({ params }: { params: Promise<{ id: strin
                         </Button>
                     }
                 />
+            ) : visible.length === 0 ? (
+                <EmptyState variant="detail" showIcon={false} title="No matching guides" body="Try a different search." />
             ) : (
-                <List projectId={projectId} documentations={list} onEdit={openEditDoc} />
+                <List projectId={projectId} documentations={visible} onEdit={openEditDoc} />
             )}
 
             {/* composer */}

@@ -1,40 +1,34 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useProjects } from "@/data_access/swr/projects";
 import List from "./components/List";
 import Form from "./components/Form";
-import { HubModal, Button, EmptyState, Spinner } from "@/components/hub";
+import { HubModal, Button, EmptyState, SearchInput, Spinner } from "@/components/hub";
 
-type Filter = "all" | "active" | "inactive";
+type Sort = "newest" | "name";
 
 export default function ProjectsHub() {
     const { data, isLoading } = useProjects();
-    const [filter, setFilter] = useState<Filter>("active");
+    const [sort, setSort] = useState<Sort>("newest");
     const [search, setSearch] = useState("");
     const [modalOpen, setModalOpen] = useState(false);
     const [editId, setEditId] = useState<string | null>(null);
 
     const projects: any[] = data || [];
     const countAll = projects.length;
-    const countActive = projects.filter((p) => p.status === "Active").length;
-    const countInactive = countAll - countActive;
 
-    const filtered = useMemo(() => {
+    const visible = useMemo(() => {
         const q = search.trim().toLowerCase();
-        let list = projects.filter((p) =>
-            filter === "all" ? true : filter === "active" ? p.status === "Active" : p.status !== "Active"
-        );
-        if (q) {
-            list = list.filter(
-                (p) =>
-                    (p.title || "").toLowerCase().includes(q) ||
-                    (p.description || "").toLowerCase().includes(q)
+        return projects
+            .filter((p) => [p.title, p.description].some((text) => (text || "").toLowerCase().includes(q)))
+            .sort((a, b) =>
+                sort === "name"
+                    ? (a.title || "").localeCompare(b.title || "")
+                    : (b.created || "").localeCompare(a.created || "")
             );
-        }
-        return list;
-    }, [projects, filter, search]);
+    }, [projects, search, sort]);
 
     const openNew = () => {
         setEditId(null);
@@ -51,38 +45,33 @@ export default function ProjectsHub() {
             <div className="hub-masthead">
                 <div>
                     <h1 className="hub-h1">Projects</h1>
-                    <p className="hub-lead">
-                        Guides that live on the product itself — anchored to real elements, so they never drift out of date.
-                    </p>
+                    <p className="hub-lead">Each project holds the guides for one app or website.</p>
                 </div>
                 <Button variant="primary" icon={<Plus size={16} strokeWidth={2.2} />} onClick={openNew}>
                     New project
                 </Button>
             </div>
 
-            {/* controls */}
-            <div className="hub-controls">
-                <div className="hub-filters">
-                    <button className={`hub-filter${filter === "active" ? " active" : ""}`} onClick={() => setFilter("active")}>
-                        active · {countActive}
-                    </button>
-                    <button className={`hub-filter${filter === "inactive" ? " active" : ""}`} onClick={() => setFilter("inactive")}>
-                        inactive · {countInactive}
-                    </button>
-                     <button className={`hub-filter${filter === "all" ? " active" : ""}`} onClick={() => setFilter("all")}>
-                        all · {countAll}
-                    </button>
+            {countAll > 0 && (
+                <div className="hub-controls">
+                    <span className="hub-count">
+                        {search.trim() && `${visible.length} of `}
+                        {countAll} {countAll === 1 ? "project" : "projects"}
+                    </span>
+                    <div className="hub-tools">
+                        <select
+                            className="hub-sort"
+                            value={sort}
+                            onChange={(e) => setSort(e.target.value as Sort)}
+                            aria-label="Sort projects"
+                        >
+                            <option value="newest">Newest first</option>
+                            <option value="name">Name A–Z</option>
+                        </select>
+                        <SearchInput value={search} onChange={setSearch} label="Search projects" />
+                    </div>
                 </div>
-                <div className="hub-search-wrap">
-                    <Search size={14} color="#B0A99E" className="hub-search-icon" />
-                    <input
-                        className="hub-search"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Filter…"
-                    />
-                </div>
-            </div>
+            )}
 
             {isLoading ? (
                 <Spinner />
@@ -96,10 +85,10 @@ export default function ProjectsHub() {
                         </Button>
                     }
                 />
-            ) : filtered.length === 0 ? (
-                <EmptyState showIcon={false} title="No matching projects" body="Try a different filter or search term." />
+            ) : visible.length === 0 ? (
+                <EmptyState showIcon={false} title="No matching projects" body="Try a different search." />
             ) : (
-                <List projects={filtered} onEdit={openEdit} />
+                <List projects={visible} onEdit={openEdit} />
             )}
 
             <HubModal open={modalOpen} onClose={() => setModalOpen(false)}>

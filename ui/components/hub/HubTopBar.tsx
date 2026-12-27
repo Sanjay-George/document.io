@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { COMPANION_URL } from "@/lib/utils";
-import GuestBadge from "./GuestBadge";
 
 export default function HubTopBar() {
     return (
@@ -17,7 +16,6 @@ export default function HubTopBar() {
                 <i />
                 Get Companion App
             </a>
-            <GuestBadge />
         </header>
     );
 }
