@@ -6,6 +6,7 @@ import { useProjects } from "@/data_access/swr/projects";
 import List from "./components/List";
 import Form from "./components/Form";
 import { HubModal, Button, EmptyState, SearchInput, Spinner } from "@/components/hub";
+import { matchesSearch } from "@/lib/utils";
 
 type Sort = "newest" | "name";
 
@@ -19,16 +20,17 @@ export default function ProjectsHub() {
     const projects: any[] = data || [];
     const countAll = projects.length;
 
-    const visible = useMemo(() => {
-        const q = search.trim().toLowerCase();
-        return projects
-            .filter((p) => [p.title, p.description].some((text) => (text || "").toLowerCase().includes(q)))
-            .sort((a, b) =>
-                sort === "name"
-                    ? (a.title || "").localeCompare(b.title || "")
-                    : (b.created || "").localeCompare(a.created || "")
-            );
-    }, [projects, search, sort]);
+    const visible = useMemo(
+        () =>
+            projects
+                .filter((p) => matchesSearch(search, p.title, p.description))
+                .sort((a, b) =>
+                    sort === "name"
+                        ? (a.title || "").localeCompare(b.title || "")
+                        : (b.created || "").localeCompare(a.created || "")
+                ),
+        [projects, search, sort]
+    );
 
     const openNew = () => {
         setEditId(null);
@@ -37,6 +39,27 @@ export default function ProjectsHub() {
     const openEdit = (id: string) => {
         setEditId(id);
         setModalOpen(true);
+    };
+
+    const renderProjects = () => {
+        if (isLoading) return <Spinner />;
+        if (countAll === 0) {
+            return (
+                <EmptyState
+                    title="Nothing documented yet"
+                    body="A project holds related guides. Create one to start documenting a workflow at its source."
+                    action={
+                        <Button variant="primary" onClick={openNew}>
+                            New project
+                        </Button>
+                    }
+                />
+            );
+        }
+        if (visible.length === 0) {
+            return <EmptyState showIcon={false} title="No matching projects" body="Try a different search." />;
+        }
+        return <List projects={visible} onEdit={openEdit} />;
     };
 
     return (
@@ -73,23 +96,7 @@ export default function ProjectsHub() {
                 </div>
             )}
 
-            {isLoading ? (
-                <Spinner />
-            ) : countAll === 0 ? (
-                <EmptyState
-                    title="Nothing documented yet"
-                    body="A project holds related guides. Create one to start documenting a workflow at its source."
-                    action={
-                        <Button variant="primary" onClick={openNew}>
-                            New project
-                        </Button>
-                    }
-                />
-            ) : visible.length === 0 ? (
-                <EmptyState showIcon={false} title="No matching projects" body="Try a different search." />
-            ) : (
-                <List projects={visible} onEdit={openEdit} />
-            )}
+            {renderProjects()}
 
             <HubModal open={modalOpen} onClose={() => setModalOpen(false)}>
                 <Form projectId={editId} onClose={() => setModalOpen(false)} />

@@ -17,6 +17,7 @@ import {
     Spinner,
     MeatballMenu,
 } from "@/components/hub";
+import { matchesSearch } from "@/lib/utils";
 
 const slugify = (n?: string) =>
     (n || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -50,8 +51,31 @@ export default function ProjectDetails({ params }: { params: Promise<{ id: strin
     }
 
     const list: any[] = docs || [];
-    const q = search.trim().toLowerCase();
-    const visible = list.filter((doc) => [doc.title, doc.url].some((text) => (text || "").toLowerCase().includes(q)));
+    const visible = list.filter((doc) => matchesSearch(search, doc.title, doc.url));
+
+    const renderGuides = () => {
+        if (docsLoading) return <Spinner />;
+        if (list.length === 0) {
+            return (
+                <EmptyState
+                    variant="detail"
+                    title="No guides yet"
+                    body="Each guide points at a real URL. Add one, then open it to annotate the live page."
+                    action={
+                        <Button variant="dark" onClick={openNewDoc}>
+                            Add documentation
+                        </Button>
+                    }
+                />
+            );
+        }
+        if (visible.length === 0) {
+            return (
+                <EmptyState variant="detail" showIcon={false} title="No matching guides" body="Try a different search." />
+            );
+        }
+        return <List projectId={projectId} documentations={visible} onEdit={openEditDoc} />;
+    };
 
     return (
         <div className="hub-container hub-container--detail">
@@ -87,31 +111,14 @@ export default function ProjectDetails({ params }: { params: Promise<{ id: strin
             {list.length > 0 && (
                 <div className="hub-controls">
                     <span className="hub-count">
-                        {q && `${visible.length} of `}
+                        {search.trim() && `${visible.length} of `}
                         {list.length} {list.length === 1 ? "guide" : "guides"}
                     </span>
                     <SearchInput value={search} onChange={setSearch} label="Search guides" />
                 </div>
             )}
 
-            {docsLoading ? (
-                <Spinner />
-            ) : list.length === 0 ? (
-                <EmptyState
-                    variant="detail"
-                    title="No guides yet"
-                    body="Each guide points at a real URL. Add one, then open it to annotate the live page."
-                    action={
-                        <Button variant="dark" onClick={openNewDoc}>
-                            Add documentation
-                        </Button>
-                    }
-                />
-            ) : visible.length === 0 ? (
-                <EmptyState variant="detail" showIcon={false} title="No matching guides" body="Try a different search." />
-            ) : (
-                <List projectId={projectId} documentations={visible} onEdit={openEditDoc} />
-            )}
+            {renderGuides()}
 
             {/* composer */}
             <HubModal open={modalOpen} onClose={closeModal}>
