@@ -1,0 +1,31 @@
+/* ===== Landing page hero demo ===== */
+
+/* ---- Notes on the app, styled like the companion's ring, badge and popover ---- */
+.pd-pin { position: relative; }
+.pd-pin::before {
+    content: ""; position: absolute; inset: -3px; border-radius: 11px; border: 1.5px solid hsl(var(--brand) / .4);
+    opacity: 0; transition: opacity .3s, border-color .3s;
+}
+.pd-pin::after {
+    content: attr(data-n); position: absolute; top: -14px; right: -18px; min-width: 23px; height: 23px; border-radius: 12px;
+    display: grid; place-items: center; background: hsl(var(--white)); color: hsl(var(--brand)); border: 1.5px solid hsl(var(--brand));
+    font-size: 12px; font-weight: 600; line-height: 1; opacity: 0; transform: scale(.4);
+    transition: opacity .25s, transform .35s cubic-bezier(.3, 1.6, .6, 1), background .25s, color .25s;
+}
+.pd-pin.pinned::before { opacity: 1; }
+.pd-pin.pinned::after { opacity: 1; transform: none; }
+.pd-pin.open::before { border-color: hsl(var(--brand)); border-width: 2.5px; }
+.pd-pin.open::after { background: hsl(var(--brand)); color: hsl(var(--white)); box-shadow: 0 3px 10px hsl(var(--brand) / .5); }
+
+.pd-note-1 { top: 72px; right: 24px; }
+.pd-note-2 { top: 122px; left: 24px; }
+.pd-note-3 { top: 122px; right: 24px; }
+
+@media (max-width: 480px) {
+    .pd-btn.pd-pin { margin-right: 6px; }
+    .pd-note-1, .pd-note-3 { right: 16px; }
+    .pd-note-2 { left: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pd-pin::before, .pd-pin::after { transition: none; }
+}
