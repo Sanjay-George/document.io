@@ -24,7 +24,9 @@ export const Default: Story = {
     render: (args) => (
         <>
             <HighlightRing {...args} />
-            <Badge number={4} state={args.selected ? 'selected' : 'idle'} style={{ top: -11, right: -9 }} />
+            <div className="absolute -left-[11px] -top-[11px]">
+                <Badge number={4} state={args.selected ? 'selected' : 'idle'} />
+            </div>
         </>
     ),
 };

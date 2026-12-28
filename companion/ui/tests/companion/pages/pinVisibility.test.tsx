@@ -61,8 +61,9 @@ describe('Page: pin visibility', () => {
 
         await scrollPage();
 
-        const pin = companion.shadow.querySelector<HTMLElement>('button.rounded-dio-badge')!;
-        expect(pin.style.top).toBe('-11px');
+        const pin = companion.shadow.querySelector('button.rounded-dio-badge')!;
+        // The element's top (-200) plus the pin's usual overlap (-11).
+        expect(pin.parentElement!.style.top).toBe('-211px');
     });
 
     it('hides the pin when the page hides its element', async () => {

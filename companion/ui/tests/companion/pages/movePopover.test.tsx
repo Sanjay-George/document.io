@@ -9,8 +9,8 @@ import { mountCompanion, type CompanionHandle } from '../../support/companion';
  * screen; it then ignores scrolling, and each opening starts beside the element
  * again. The page scrolls to the element when a note opens, not on later changes.
  *
- * The harness puts every rect at 40,40 sized 200×80 and jsdom measures heights
- * as 0, so the popup opens at left 40, top 40 + 80 + 8 (gap) = 128.
+ * The harness puts the first element at 40,40 sized 200×80 (the second 1px right)
+ * and jsdom measures heights as 0, so the popup opens at left 40, top 40 + 80 + 8 (gap) = 128.
  */
 
 const { buildNotes, data } = vi.hoisted(() => {
@@ -141,7 +141,7 @@ describe('moving the note popup', () => {
 
         await click(getHeader(handle).querySelector('[aria-label="Next note"]')!);
 
-        expect(getPosition(handle)).toEqual(OPENS_AT);
+        expect(getPosition(handle)).toEqual({ ...OPENS_AT, left: '41px' });
     });
 
     it('scrolls to the element on opening, not when its notes change', async () => {

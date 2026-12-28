@@ -1,0 +1,97 @@
+/* ===== Landing page demos: shared code editor, browser window and note ===== */
+
+/* ---- Editor ---- */
+.pd-editor {
+    position: relative; z-index: 2; margin: 0 24px -18px 0; border-radius: 14px; overflow: hidden;
+    display: grid; grid-template-columns: minmax(0, 1fr) 206px;
+    background: hsl(var(--ink)); color: hsl(var(--white)); box-shadow: 0 14px 34px hsl(var(--ink) / .24);
+}
+.pd-tabs {
+    display: flex; background: hsl(var(--white) / .05); color: hsl(var(--text-muted));
+    font: 12px/34px var(--font-jetbrains), monospace;
+}
+.pd-tabs span { padding: 0 13px; border-top: 2px solid transparent; white-space: nowrap; }
+.pd-tabs .active { color: hsl(var(--white)); background: hsl(var(--ink)); border-color: hsl(var(--brand)); }
+.pd-code { margin: 0; height: 138px; padding: 11px 0; overflow: hidden; font: 12px/19.5px var(--font-jetbrains), monospace; }
+.pd-code span { display: block; padding-left: 12px; white-space: pre; }
+.pd-code span::before { content: attr(data-line); display: inline-block; width: 28px; color: hsl(var(--text-tertiary)); }
+.pd-code b { font-weight: 400; color: hsl(var(--clay-tint-strong)); }
+.pd-code em { font-style: normal; color: hsl(var(--success)); }
+.pd-code .selected { background: hsl(var(--brand) / .2); }
+.pd-code .added { background: hsl(var(--success) / .2); }
+
+.pd-chat { border-left: 1px solid hsl(var(--white) / .12); padding: 0 13px 10px; font-size: 13px; }
+.pd-chat-head { font-size: 12.5px; line-height: 36px; color: hsl(var(--text-muted)); }
+.pd-chat p { margin: 0 0 7px; padding: 6px 10px; min-height: 49px; border-radius: 9px; line-height: 1.4; background: hsl(var(--white) / .1); }
+.pd-typing span { animation: pd-word .01s var(--delay) both; }
+@keyframes pd-word { from { opacity: 0 } }
+.pd-log { line-height: 19px; color: hsl(var(--text-muted)); white-space: nowrap; opacity: 0; transition: opacity .25s; }
+.pd-log::before { content: "✓ "; color: hsl(var(--success)); }
+.pd-log.done { opacity: 1; }
+.pd-log:last-child { color: hsl(var(--white)); font-weight: 600; }
+
+/* ---- App window ---- */
+.pd-window {
+    border-radius: 16px; overflow: hidden; background: hsl(var(--white)); border: 1px solid hsl(var(--border-field));
+    box-shadow: 0 24px 60px hsl(var(--ink) / .1);
+}
+.pd-bar {
+    height: 60px; padding: 18px 14px 0; display: flex; align-items: center; gap: 12px;
+    background: hsl(var(--sand-100)); border-bottom: 1px solid hsl(var(--warm-border-2));
+}
+.pd-dots { display: flex; gap: 6px; }
+.pd-dots i { width: 10px; height: 10px; border-radius: 50%; background: hsl(var(--sand-540)); }
+.pd-url {
+    flex: 1; min-width: 0; height: 24px; padding: 0 10px; border-radius: 7px; white-space: nowrap; overflow: hidden;
+    background: hsl(var(--white)); border: 1px solid hsl(var(--warm-border-2)); color: hsl(var(--text-tertiary));
+    font: 11.5px/22px var(--font-jetbrains), monospace;
+}
+.pd-app { position: relative; height: 292px; padding: 24px 24px 0; background: hsl(var(--surface-subtle-2)); }
+.pd-app-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pd-app-title { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.pd-btn {
+    height: 36px; padding: 0 16px; border-radius: 9px; display: flex; align-items: center; white-space: nowrap;
+    background: hsl(var(--info)); color: hsl(var(--white)); font-size: 13.5px; font-weight: 600;
+}
+.pd-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 20px; }
+.pd-card {
+    padding: 14px 16px; border-radius: 12px; background: hsl(var(--white)); border: 1px solid hsl(var(--border-panel));
+    font-size: 13px; line-height: 1.5; color: hsl(var(--text-secondary));
+}
+.pd-card-title { display: inline-block; margin-left: -8px; padding: 2px 8px; font-size: 14px; font-weight: 700; color: hsl(var(--ink)); }
+.pd-row { display: flex; justify-content: space-between; gap: 8px; margin-top: 7px; white-space: nowrap; }
+
+/* ---- Note, styled like the companion's popover ---- */
+.pd-note {
+    position: absolute; z-index: 3; width: 272px; padding: 13px 15px; border-radius: 15px;
+    background: hsl(var(--white)); border: 1px solid hsl(var(--border-panel)); box-shadow: 0 18px 46px hsl(var(--ink) / .2);
+    opacity: 0; transform: translateY(8px) scale(.98); transition: opacity .22s, transform .22s;
+}
+.pd-note.open { opacity: 1; transform: none; }
+.pd-note-title { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; line-height: 1.3; }
+.pd-note-title i {
+    flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+    background: hsl(var(--brand)); color: hsl(var(--white)); font-style: normal; font-size: 12px;
+}
+.pd-note p { margin: 9px 0 0; font-size: 13.5px; line-height: 1.55; color: hsl(var(--text-body)); }
+.pd-note-source {
+    display: flex; align-items: center; gap: 6px; margin-top: 9px; color: hsl(var(--text-tertiary));
+    font: 12px var(--font-jetbrains), monospace;
+}
+
+.pd-under { display: flex; justify-content: flex-end; font-size: 13px; color: hsl(var(--text-secondary)); }
+.pd-under button { height: 44px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.pd-under button:hover { color: hsl(var(--ink)); }
+
+@media (max-width: 480px) {
+    .pd-editor { grid-template-columns: minmax(0, 1fr); margin-right: 10px; }
+    .pd-tabs span { padding: 0 9px; }
+    .pd-chat { border-left: 0; border-top: 1px solid hsl(var(--white) / .12); }
+    .pd-chat p { min-height: 0; }
+    .pd-app { padding-inline: 16px; }
+    .pd-card { padding-inline: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pd-typing span { animation: none; }
+    .pd-log, .pd-note { transition: none; }
+}
