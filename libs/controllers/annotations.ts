@@ -79,23 +79,19 @@ router.put("/:id", async (req, res) => {
 
 
 /**
- * Updates multiple annotations
+ * Updates multiple annotations, or none when one is invalid
  * @param {Annotation[]} req.body - The annotations to update
  * @returns {boolean[]} An array of booleans indicating whether each annotation was updated
  */
 router.put("/", async (req, res) => {
     try {
         const annotations = req.body as Annotation[];
-        if (!annotations || annotations.length === 0) {
+        if (!Array.isArray(annotations) || annotations.length === 0 || !annotations.every(validateData)) {
             res.sendStatus(400);
             return;
         }
         const resultArr = []
         for (const annotation of annotations) {
-            if (!validateData(annotation)) {
-                res.sendStatus(400);
-                continue;
-            }
             resultArr.push(await annotationDB.update(annotation.id, annotation));
         }
         res.send(resultArr);
