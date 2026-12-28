@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import Popover from '@/companion/Popover';
 import { sampleNotes } from '@/companion/fixtures';
 import { appendReply, clampPopoverSize, editReply, removeReply } from '@/companion/helpers';
-import { Note, PopoverSize } from '@/companion/types';
+import { Note, PopoverPosition, PopoverSize } from '@/companion/types';
 import { PanelOrientation } from '@/models/panelOrientation';
 
 const noop = () => {};
@@ -27,6 +27,7 @@ const meta = {
         onPrev: noop,
         onNext: noop,
         onResize: noop,
+        onMove: noop,
         style: { position: 'absolute', left: 0, top: 0 },
     },
     argTypes: {
@@ -40,18 +41,21 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Reply and Resolve update the note. Drag the corner to resize; `placement` picks which corner. `orientation` picks the panel icon. Clear `onPrev`/`onNext` to hide the prev/next stepper in the header. */
+/** Reply and Resolve update the note. Drag the header to move, the corner to resize; `placement` picks which corner. `orientation` picks the panel icon. Clear `onPrev`/`onNext` to hide the prev/next stepper in the header. */
 export const Default: Story = {
     render: function Conversation(args) {
         const [note, setNote] = useState<Note>(args.note);
         const [repliesOpen, setRepliesOpen] = useState(false);
         const [size, setSize] = useState<PopoverSize | null>(null);
+        const [position, setPosition] = useState<PopoverPosition | null>(null);
         return (
             <Popover
                 {...args}
                 note={note}
                 repliesOpen={repliesOpen}
                 size={size}
+                style={position ? { position: 'fixed', ...position } : args.style}
+                onMove={setPosition}
                 onResize={(dragged) => setSize(clampPopoverSize(dragged))}
                 onToggleReplies={() => setRepliesOpen((v) => !v)}
                 onReply={(text) => setNote((n) => appendReply(n, text))}
