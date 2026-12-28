@@ -131,6 +131,9 @@ export default {
         'dio-composer': '0 24px 60px rgba(20,23,31,.3)',
         'dio-toast': '0 10px 30px rgba(20,23,31,.22)',
         'dio-badge': '0 1px 3px rgba(20,23,31,.16)',
+        // Same pin with the edges of one or two more behind it.
+        'dio-badge-stack-1': '0 1px 3px rgba(20,23,31,.16), 7px 0 0 -3.5px #FFFFFF, 7px 0 0 -2px #DD6234',
+        'dio-badge-stack-2': '0 1px 3px rgba(20,23,31,.16), 7px 0 0 -3.5px #FFFFFF, 7px 0 0 -2px #DD6234, 14px 0 0 -5.5px #FFFFFF, 14px 0 0 -4px #DD6234',
         'dio-badge-selected': '0 3px 10px rgba(221,98,52,.5)',
         'dio-card': '0 3px 14px rgba(20,23,31,.06)',
         'dio-seg': '0 1px 2px rgba(20,23,31,.12)',

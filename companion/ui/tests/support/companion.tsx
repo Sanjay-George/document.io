@@ -20,10 +20,12 @@ import CompanionContainer from '@/companion/CompanionContainer';
 
 const PIN_SELECTOR = 'button.rounded-dio-badge';
 
-const NONZERO_RECT: DOMRect = {
-    top: 40, left: 40, width: 200, height: 80, bottom: 120, right: 240, x: 40, y: 40,
-    toJSON: () => ({}),
-} as DOMRect;
+/** 200×80 at 40,40; page elements shift 1px right per earlier sibling, so their pins don't stack. */
+function fakeRect(this: Element): DOMRect {
+    const isOnPage = this.getRootNode() === document;
+    const shift = isOnPage ? [...(this.parentElement?.children ?? [])].indexOf(this) : 0;
+    return new DOMRect(40 + Math.max(shift, 0), 40, 200, 80);
+}
 
 export interface CompanionHandle {
     /** The shadow root the companion is rendered into. */
@@ -51,7 +53,7 @@ export async function mountCompanion(opts: { docId?: string; settingsUrl?: strin
     vi.stubEnv('VITE_APP_ENV', 'test');
     // jsdom has no layout; without a non-zero rect HostOverlay.measure() drops
     // every note as zero-sized and no pin ever renders.
-    const rectSpy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(NONZERO_RECT);
+    const rectSpy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(fakeRect);
 
     const host = document.createElement('div');
     host.id = 'document-io-root';

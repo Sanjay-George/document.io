@@ -57,6 +57,9 @@ const BADGE_SIZE = 22;
 /** Default pin offset — overlaps the anchor's top-left corner. */
 const BADGE_OFFSET = -11;
 const BADGE_MARGIN = 4;
+const BADGE_GAP = 3;
+/** How far each pin edge sticks out of a stack, for up to two edges. */
+const STACK_EDGE = 5;
 /** Height estimate used before the popover has been measured, to avoid a first-paint jump. */
 const POPOVER_EST_H = 240;
 
@@ -98,22 +101,44 @@ function computePopover(rect: RectInfo, size: PopoverSize, fitHeight: number): P
     return { ...clampPopoverPosition({ left: rect.left, top }, size), placement };
 }
 
+/** Notes whose elements share a top-left corner, so their pins would cover each other. */
+function groupByCorner(notes: Note[], rects: Map<string, RectInfo | null>): { rect: RectInfo; notes: Note[] }[] {
+    const groups = new Map<string, { rect: RectInfo; notes: Note[] }>();
+    for (const note of notes) {
+        const rect = rects.get(note.id);
+        if (!rect) continue;
+        const corner = `${Math.round(rect.left)},${Math.round(rect.top)}`;
+        const group = groups.get(corner);
+        if (group) group.notes.push(note);
+        else groups.set(corner, { rect, notes: [note] });
+    }
+    return [...groups.values()];
+}
+
+/** Width of a group's pins: side by side when spread, otherwise one pin with edges behind it. */
+function pinsWidth(notes: Note[], spread: boolean): number {
+    if (!spread) return BADGE_SIZE + STACK_EDGE * Math.min(notes.length - 1, 2);
+    // About 7px a digit, plus padding and border.
+    const widths = notes.map(({ n }) => Math.max(BADGE_SIZE, 13 + 7 * String(n).length));
+    return widths.reduce((sum, width) => sum + width, BADGE_GAP * (notes.length - 1));
+}
+
 /**
- * Pin offset (relative to the anchor) that keeps the badge inside the viewport.
+ * Pin offset (relative to the anchor) that keeps its pins inside the viewport.
  * Falls back to the default corner overlap; slides along an edge when the anchor
  * sits against it, so the top-left-most element's pin stays on screen. An
  * off-screen anchor keeps its pin beside it, out of view.
  */
-function computeBadgeOffset(rect: RectInfo): { top: number; left: number } {
+function computeBadgeOffset(rect: RectInfo, width: number): { top: number; left: number } {
     const isOffScreen = rect.top + rect.height <= 0 || rect.top >= window.innerHeight
         || rect.left + rect.width <= 0 || rect.left >= window.innerWidth;
     if (isOffScreen) return { top: BADGE_OFFSET, left: BADGE_OFFSET };
 
-    const clamp = (pos: number, extent: number) =>
-        Math.max(BADGE_MARGIN, Math.min(pos, extent - BADGE_SIZE - BADGE_MARGIN));
+    const clamp = (pos: number, size: number, extent: number) =>
+        Math.max(BADGE_MARGIN, Math.min(pos, extent - size - BADGE_MARGIN));
     return {
-        top: clamp(rect.top + BADGE_OFFSET, window.innerHeight) - rect.top,
-        left: clamp(rect.left + BADGE_OFFSET, window.innerWidth) - rect.left,
+        top: clamp(rect.top + BADGE_OFFSET, BADGE_SIZE, window.innerHeight) - rect.top,
+        left: clamp(rect.left + BADGE_OFFSET, width, window.innerWidth) - rect.left,
     };
 }
 
@@ -295,13 +320,15 @@ export default function HostOverlay({
     };
     const popover = selectedRect && placePopover(selectedRect);
 
+    const pinGroups = useMemo(() => groupByCorner(notes, rects), [notes, rects]);
+    /** First note of the group under the mouse. */
+    const [hoveredGroup, setHoveredGroup] = useState<string | null>(null);
+
     return (
         <>
             {notes.map((note) => {
                 const rect = rects.get(note.id);
                 if (!rect) return null;
-                const selected = note.id === selectedId;
-                const badge = computeBadgeOffset(rect);
                 return (
                     <div
                         key={note.id}
@@ -315,18 +342,44 @@ export default function HostOverlay({
                             pointerEvents: 'none',
                         }}
                     >
-                        <HighlightRing selected={selected} radius={rect.radius} />
-                        <Badge
-                            number={note.n}
-                            state={selected ? 'selected' : 'idle'}
-                            onClick={() => onSelectNote(note.id)}
-                            style={{
-                                top: badge.top,
-                                left: badge.left,
-                                // In Annotate mode let clicks fall through to pick the element.
-                                pointerEvents: mode === 'edit' ? 'none' : 'auto',
-                            }}
-                        />
+                        <HighlightRing selected={note.id === selectedId} radius={rect.radius} />
+                    </div>
+                );
+            })}
+
+            {pinGroups.map(({ rect, notes: group }) => {
+                const [first] = group;
+                const spread = hoveredGroup === first.id || group.some((note) => note.id === selectedId);
+                const width = pinsWidth(group, spread);
+                const offset = computeBadgeOffset(rect, width);
+                return (
+                    <div
+                        key={first.id}
+                        onMouseEnter={() => setHoveredGroup(first.id)}
+                        onMouseLeave={() => setHoveredGroup(null)}
+                        style={{
+                            position: 'fixed',
+                            top: rect.top + offset.top,
+                            left: rect.left + offset.left,
+                            // Keeps the mouse inside when narrow digits make the row shorter than estimated.
+                            minWidth: width,
+                            display: 'flex',
+                            gap: BADGE_GAP,
+                            // Spread pins go over the ones next to them.
+                            zIndex: spread ? Z_OVERLAY + 1 : Z_OVERLAY,
+                            // In Annotate mode let clicks fall through to pick the element.
+                            pointerEvents: mode === 'edit' ? 'none' : 'auto',
+                        }}
+                    >
+                        {(spread ? group : [first]).map((note) => (
+                            <Badge
+                                key={note.id}
+                                number={note.n}
+                                state={note.id === selectedId ? 'selected' : 'idle'}
+                                hiddenCount={spread ? 0 : group.length - 1}
+                                onClick={() => onSelectNote(note.id)}
+                            />
+                        ))}
                     </div>
                 );
             })}
