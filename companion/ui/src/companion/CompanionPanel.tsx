@@ -4,6 +4,7 @@ import CompanionPanelHeader from '@/companion/CompanionPanelHeader';
 import AnnotationBanner from '@/companion/AnnotationBanner';
 import AnnotationCard from '@/companion/AnnotationCard';
 import EmptyState from '@/companion/EmptyState';
+import LoadError from '@/companion/LoadError';
 import { getDockClassName } from '@/companion/helpers';
 
 type Props = {
@@ -14,6 +15,8 @@ type Props = {
     onTabChange: (tab: Tab) => void;
     onMinimize: () => void;
     countAll: number;
+    /** The notes couldn't be loaded; any shown may be out of date. */
+    loadFailed?: boolean;
     /** Notes to render, already filtered for the active scope tab. */
     notes: Note[];
     selectedId: string | null;
@@ -69,6 +72,7 @@ export default function CompanionPanel({
     onTabChange,
     onMinimize,
     countAll,
+    loadFailed = false,
     notes,
     selectedId,
     onSelect,
@@ -96,6 +100,7 @@ export default function CompanionPanel({
     choice,
     onOpenSettings,
 }: Props) {
+    const hasNothingLoaded = loadFailed && countAll === 0;
 
     return (
         <aside
@@ -108,7 +113,7 @@ export default function CompanionPanel({
                 onMinimize={onMinimize}
                 tab={tab}
                 onTabChange={onTabChange}
-                countAll={countAll}
+                countAll={hasNothingLoaded ? undefined : countAll}
                 orientation={onOrientationChange ? orientation : undefined}
                 onOrientationChange={onOrientationChange}
                 choice={choice}
@@ -126,7 +131,9 @@ export default function CompanionPanel({
                     />
                 )}
 
-                {notes.length === 0 ? (
+                {loadFailed && <LoadError hasNotes={!hasNothingLoaded} onOpenSettings={onOpenSettings} />}
+
+                {hasNothingLoaded ? null : notes.length === 0 ? (
                     <EmptyState onAddNote={() => onModeChange('edit')} />
                 ) : (
                     <div className="grid grid-cols-1 gap-1 @2xl:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4">
