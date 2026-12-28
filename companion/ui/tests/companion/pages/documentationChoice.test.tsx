@@ -102,6 +102,14 @@ describe('Documentation choice', () => {
             expect(isMinimized()).toBe(false);
         });
 
+        it('can move to the other dock', async () => {
+            companion = await mountCompanion({ docId: '' });
+
+            await click(companion.shadow.querySelector('button[title="Dock bottom"]'));
+
+            expect(companion.shadow.querySelector('button[title="Dock right"]')).not.toBeNull();
+        });
+
         it('says there is none yet when the site has no documentation', async () => {
             companion = await mountCompanion({ docId: '' });
             expect(getText()).toContain(NONE_YET);

@@ -128,14 +128,16 @@ export default function CompanionContainer() {
 
     // ---- Data ----
     const { data: documentation } = useDocumentation(documentationId ?? '');
-    const { data: annotationsData } = useAnnotations(documentationId ?? '');
+    const { data: annotationsData, error: annotationsError } = useAnnotations(documentationId ?? '');
     const annotations: Annotation[] = annotationsData ?? [];
 
     const title = documentation?.title || 'Notes';
 
     const { data: siteData, isLoading: siteLoading, error: siteError } = useSiteDocumentations();
     const here = window.location.href;
-    const current = documentationId ? countDocumentationNotes([{ id: documentationId, title, notes: annotations }], here)[0] : null;
+    // Until its notes load, the site's list knows best.
+    const currentNotes = annotationsData ?? siteData?.find((d) => d.id === documentationId)?.notes ?? [];
+    const current = documentationId ? countDocumentationNotes([{ id: documentationId, title, notes: currentNotes }], here)[0] : null;
 
     const closeSettings = () => {
         setSettingsOpen(false);
@@ -297,6 +299,17 @@ export default function CompanionContainer() {
     };
 
     // ---- CRUD ----
+    /** Run a save; on failure say so and return false. */
+    const trySave = async (save: () => Promise<unknown>, failureText: string): Promise<boolean> => {
+        try {
+            await save();
+            return true;
+        } catch {
+            showToast(failureText, 'warn');
+            return false;
+        }
+    };
+
     const editNote = (id: string) => {
         const annotation = annotations.find((a) => a.id === id);
         if (!annotation) return;
@@ -307,7 +320,7 @@ export default function CompanionContainer() {
 
     const deleteNote = async (id: string) => {
         if (!documentationId) return;
-        await deleteAnnotation(id);
+        if (!await trySave(() => deleteAnnotation(id), "Couldn't delete the note")) return;
         await mutate(ALL_ANNOTATIONS_KEY(documentationId));
         if (selectedId === id) setSelectedId(null);
         setComposer(null);
@@ -330,23 +343,14 @@ export default function CompanionContainer() {
 
     const removeReply = async (noteId: string, replyId: string) => {
         if (!documentationId) return;
-        try {
-            await deleteReply(noteId, replyId);
-        } catch {
-            showToast("Couldn't delete the reply", 'warn');
-            return;
-        }
+        if (!await trySave(() => deleteReply(noteId, replyId), "Couldn't delete the reply")) return;
         await mutate(ALL_ANNOTATIONS_KEY(documentationId));
     };
 
     const toggleResolved = async (id: string) => {
         if (!documentationId) return;
-        try {
-            await setResolved(id, !annotations.find((a) => a.id === id)?.resolved);
-        } catch {
-            showToast("Couldn't update the note", 'warn');
-            return;
-        }
+        const resolved = !annotations.find((a) => a.id === id)?.resolved;
+        if (!await trySave(() => setResolved(id, resolved), "Couldn't update the note")) return;
         await mutate(ALL_ANNOTATIONS_KEY(documentationId));
     };
 
@@ -389,7 +393,7 @@ export default function CompanionContainer() {
             })
             .filter((a): a is Annotation => a !== null);
 
-        await updateAnnotations(reindexed);
+        if (!await trySave(() => updateAnnotations(reindexed), "Couldn't move the note")) return;
         await mutate(ALL_ANNOTATIONS_KEY(documentationId));
     };
 
@@ -469,7 +473,7 @@ export default function CompanionContainer() {
         const existing = annotations.find((a) => a.id === id);
         if (existing) {
             const { url, urlPattern } = reanchorScope(existing, target.url);
-            await updateAnnotation(id, {
+            const reanchored = {
                 ...existing,
                 target: target.selector,
                 anchor: target.anchor,
@@ -479,7 +483,9 @@ export default function CompanionContainer() {
                 urlPattern,
                 type: target.type,
                 updated: new Date(),
-            });
+            };
+            // Stays in the pick, so another click tries again.
+            if (!await trySave(() => updateAnnotation(id, reanchored), "Couldn't re-anchor the note")) return;
             await mutate(ALL_ANNOTATIONS_KEY(documentationId));
         }
         setPendingReanchor(null);
@@ -555,6 +561,7 @@ export default function CompanionContainer() {
                     onMinimize={() => setMinimized(true)}
                     onOpenSettings={openSettings}
                     orientation={orientation}
+                    onOrientationChange={setOrientation}
                 />
             );
         }
@@ -568,6 +575,7 @@ export default function CompanionContainer() {
                 onTabChange={setTab}
                 onMinimize={() => setMinimized(true)}
                 countAll={notes.length}
+                loadFailed={!!annotationsError}
                 notes={displayed}
                 selectedId={openIn === 'panel' ? selectedId : null}
                 onSelect={(id) => toggleNote(id, 'panel')}

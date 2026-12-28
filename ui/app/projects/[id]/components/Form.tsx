@@ -6,11 +6,7 @@ import { Globe } from "lucide-react";
 import { add, edit } from "@/data_access/api/documentations";
 import { ALL_DOCUMENTATIONS_KEY, SINGLE_DOCUMENTATION_KEY, useDocumentation } from "@/data_access/swr/documentations";
 import { Button, ModalHeader, useHubToast } from "@/components/hub";
-import { safeUrl } from "@/lib/utils";
-
-/** Accept bare hosts (`app.example.com/x`) by assuming https, then require http(s). */
-const normalizeUrl = (raw: string): string | null =>
-    safeUrl(/^[a-zA-Z][\w+.-]*:/.test(raw) ? raw : `https://${raw}`);
+import { parseWebAddress } from "@/lib/utils";
 
 export default function Form({
     projectId,
@@ -38,7 +34,7 @@ export default function Form({
         }
     }, [documentationId, documentation]);
 
-    const safeUrlValue = normalizeUrl(url.trim());
+    const safeUrlValue = parseWebAddress(url);
     const urlInvalid = url.trim().length > 0 && !safeUrlValue;
 
     const save = async () => {
@@ -67,7 +63,7 @@ export default function Form({
         <>
             <ModalHeader title={documentationId ? "Edit documentation" : "Add documentation"} onClose={onClose} />
             <div className="hub-modal-body">
-                <label className="hub-field-label">Guide title</label>
+                <label className="hub-field-label">Title</label>
                 <input
                     className="hub-input"
                     value={title}
@@ -91,10 +87,10 @@ export default function Form({
                 </div>
                 <div className="hub-field-hint">
                     {urlInvalid ? (
-                        <span className="hub-field-error">Enter a valid http(s) URL.</span>
+                        <span className="hub-field-error">Enter a web address, like app.example.com or localhost:3000.</span>
                     ) : (
                         <>
-                            Opening this guide launches the target in your browser with the companion
+                            Opening this documentation launches the target in your browser with the companion
                             active. Notes attach to the path only, so you can change the domain (e.g.
                             localhost → a dev server) here and your annotations move with it.
                         </>
@@ -106,7 +102,7 @@ export default function Form({
                     <div className="hub-modal-btns">
                         <Button variant="cancel" onClick={onClose}>Cancel</Button>
                         <Button variant="save" onClick={save} disabled={saving || !title.trim() || !safeUrlValue}>
-                            {documentationId ? "Save" : "Add guide"}
+                            {documentationId ? "Save" : "Add"}
                         </Button>
                     </div>
                 </div>

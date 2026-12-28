@@ -47,7 +47,7 @@ export default function ProjectsHub() {
             return (
                 <EmptyState
                     title="Nothing documented yet"
-                    body="A project holds related guides. Create one to start documenting a workflow at its source."
+                    body="A project holds related documentation. Create one to start documenting a workflow at its source."
                     action={
                         <Button variant="primary" onClick={openNew}>
                             New project
@@ -68,7 +68,7 @@ export default function ProjectsHub() {
             <div className="hub-masthead">
                 <div>
                     <h1 className="hub-h1">Projects</h1>
-                    <p className="hub-lead">Each project holds the guides for one app or website.</p>
+                    <p className="hub-lead">Each project holds the documentation for one app or website.</p>
                 </div>
                 <Button variant="primary" icon={<Plus size={16} strokeWidth={2.2} />} onClick={openNew}>
                     New project

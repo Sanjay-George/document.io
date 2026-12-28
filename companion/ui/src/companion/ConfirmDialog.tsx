@@ -1,3 +1,5 @@
+import { useEscape } from '@/companion/useEscape';
+
 type Props = {
     title?: string;
     message: string;
@@ -10,7 +12,7 @@ type Props = {
 /**
  * Small centred confirmation modal for destructive actions (e.g. deleting a
  * note). Sits above the on-page badges so it is never occluded. Clicking the
- * backdrop cancels.
+ * backdrop or pressing Escape cancels.
  */
 export default function ConfirmDialog({
     title = 'Delete note',
@@ -20,6 +22,8 @@ export default function ConfirmDialog({
     onConfirm,
     onCancel,
 }: Props) {
+    useEscape(onCancel);
+
     return (
         <div
             onClick={onCancel}

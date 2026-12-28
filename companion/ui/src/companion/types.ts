@@ -24,6 +24,9 @@ export type Tone = 'ok' | 'warn';
 /** A popover size the user dragged to, in px. */
 export type PopoverSize = { width: number; height: number };
 
+/** Where a popover's top-left corner sits in the viewport, in px. */
+export type PopoverPosition = { left: number; top: number };
+
 /** Which side of the target element a popover is rendered on. */
 export type Placement = 'above' | 'below';
 

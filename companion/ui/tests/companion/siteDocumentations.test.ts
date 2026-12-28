@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countDocumentationNotes } from '@/companion/adapter';
+import { countDocumentationNotes, includeDocumentation } from '@/companion/adapter';
 
 /**
  * The picker lists a site's documentations with how many of their notes are on
@@ -29,5 +29,28 @@ describe('countDocumentationNotes', () => {
     it('gives a documentation with no notes zero', () => {
         const [doc] = countDocumentationNotes([{ id: 'd2', title: 'Empty', notes: [] }], HERE);
         expect(doc.notesHere).toBe(0);
+    });
+
+    it.each([{ title: '' }, { title: '  ' }, { title: undefined }])('names a documentation titled $title "Untitled"', ({ title }) => {
+        const [doc] = countDocumentationNotes([{ id: 'd3', title: title as string, notes: [] }], HERE);
+        expect(doc.title).toBe('Untitled');
+    });
+});
+
+describe('includeDocumentation', () => {
+    const current = { id: 'd1', title: 'Notes', notesHere: 1 };
+    const other = { id: 'd2', title: 'Orders', notesHere: 0 };
+
+    it('uses the current documentation’s own count, keeping the list’s title', () => {
+        const list = includeDocumentation([other, { id: 'd1', title: 'Guidelines', notesHere: 0 }], current);
+        expect(list).toEqual([other, { id: 'd1', title: 'Guidelines', notesHere: 1 }]);
+    });
+
+    it('puts the current documentation first when the list left it out', () => {
+        expect(includeDocumentation([other], current)).toEqual([current, other]);
+    });
+
+    it('leaves the list alone when none is open', () => {
+        expect(includeDocumentation([other], null)).toEqual([other]);
     });
 });

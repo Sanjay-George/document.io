@@ -53,14 +53,14 @@ export default function ProjectDetails({ params }: { params: Promise<{ id: strin
     const list: any[] = docs || [];
     const visible = list.filter((doc) => matchesSearch(search, doc.title, doc.url));
 
-    const renderGuides = () => {
+    const renderDocumentations = () => {
         if (docsLoading) return <Spinner />;
         if (list.length === 0) {
             return (
                 <EmptyState
                     variant="detail"
-                    title="No guides yet"
-                    body="Each guide points at a real URL. Add one, then open it to annotate the live page."
+                    title="No documentation yet"
+                    body="Each documentation points at a real URL. Add one, then open it to annotate the live page."
                     action={
                         <Button variant="dark" onClick={openNewDoc}>
                             Add documentation
@@ -71,7 +71,7 @@ export default function ProjectDetails({ params }: { params: Promise<{ id: strin
         }
         if (visible.length === 0) {
             return (
-                <EmptyState variant="detail" showIcon={false} title="No matching guides" body="Try a different search." />
+                <EmptyState variant="detail" showIcon={false} title="No matching documentation" body="Try a different search." />
             );
         }
         return <List projectId={projectId} documentations={visible} onEdit={openEditDoc} />;
@@ -112,13 +112,13 @@ export default function ProjectDetails({ params }: { params: Promise<{ id: strin
                 <div className="hub-controls">
                     <span className="hub-count">
                         {search.trim() && `${visible.length} of `}
-                        {list.length} {list.length === 1 ? "guide" : "guides"}
+                        {list.length} {list.length === 1 ? "documentation" : "documentations"}
                     </span>
-                    <SearchInput value={search} onChange={setSearch} label="Search guides" />
+                    <SearchInput value={search} onChange={setSearch} label="Search documentation" />
                 </div>
             )}
 
-            {renderGuides()}
+            {renderDocumentations()}
 
             {/* composer */}
             <HubModal open={modalOpen} onClose={closeModal}>

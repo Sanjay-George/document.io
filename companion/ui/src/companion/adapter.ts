@@ -21,15 +21,20 @@ import { pageMatches } from '@/companion/helpers';
 export function countDocumentationNotes(data: SiteDocumentationData[], here: string): SiteDocumentation[] {
     return data.map(({ id, title, projectTitle, notes }) => ({
         id,
-        title,
+        title: title?.trim() || 'Untitled',
         projectTitle,
         notesHere: notes.filter((note) => pageMatches(here, note.url, note.urlPattern)).length,
     }));
 }
 
-/** Put `current` first when the site's list left it out (failed load, or saved for another host). */
+/**
+ * Use `current`'s own note count, as the site's list isn't refetched after a save.
+ * Put it first when the list left it out (failed load, or saved for another host).
+ */
 export function includeDocumentation(list: SiteDocumentation[], current: SiteDocumentation | null): SiteDocumentation[] {
-    return !current || list.some((d) => d.id === current.id) ? list : [current, ...list];
+    if (!current) return list;
+    if (!list.some((d) => d.id === current.id)) return [current, ...list];
+    return list.map((d) => (d.id === current.id ? { ...d, notesHere: current.notesHere } : d));
 }
 
 /** Runtime state the container resolves per annotation against the live page. */

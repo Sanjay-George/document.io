@@ -7,7 +7,7 @@ import { exportData, remove } from "@/data_access/api/documentations";
 import { ALL_DOCUMENTATIONS_KEY } from "@/data_access/swr/documentations";
 import { Documentation } from "@/data_access/models/documentation";
 import { MeatballMenu, useHubToast } from "@/components/hub";
-import { safeUrl } from "@/lib/utils";
+import { addQueryParams, safeUrl } from "@/lib/utils";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const ICON = 15;
@@ -33,11 +33,10 @@ export default function List({
     const openLive = (doc: any) => {
         // Reject unsafe schemes (javascript:, data:, …) before navigating.
         if (!safeUrl(doc.url)) {
-            toast("This guide has an invalid URL");
+            toast("This documentation has an invalid URL");
             return;
         }
-        const sep = doc.url.includes("?") ? "&" : "?";
-        const url = `${doc.url}${sep}documentation-id=${doc._id}&api-host=${encodeURIComponent(API_URL || "")}`;
+        const url = addQueryParams(doc.url, { "documentation-id": doc._id, "api-host": API_URL || "" });
         window.open(url, "_blank", "noopener");
     };
 

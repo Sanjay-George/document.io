@@ -1,4 +1,5 @@
 import TextButton from '@/companion/TextButton';
+import { useEscape } from '@/companion/useEscape';
 
 type Props = {
     onConfirm: () => void;
@@ -7,8 +8,9 @@ type Props = {
     compact?: boolean;
 };
 
-/** "Delete? Yes No", shown in place of a Delete button. */
+/** "Delete? Yes No", shown in place of a Delete button. Escape means No. */
 export default function ConfirmDelete({ onConfirm, onCancel, compact = false }: Props) {
+    useEscape(onCancel);
     const textSize = compact ? '!text-[11px]' : '!text-[12.5px]';
     return (
         <span className="flex flex-none items-center gap-2.5">

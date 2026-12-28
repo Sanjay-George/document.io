@@ -32,7 +32,7 @@ export const Standard: Story = {
                     <ModalHeader title="New project" onClose={() => setOpen(false)} />
                     <div className="hub-modal-body">
                         <p style={{ fontSize: 13.5, lineHeight: 1.55, color: "var(--dio-text-tertiary)" }}>
-                            A project groups related guides. Give it a name to get started.
+                            A project groups related documentation. Give it a name to get started.
                         </p>
                         <div className="hub-modal-foot">
                             <span />
@@ -67,7 +67,7 @@ export const Install: Story = {
                     </div>
                     <div className="hub-install-title">Install the companion</div>
                     <div className="hub-install-body">
-                        The companion lives in your browser and lets you capture guides right where the work happens.
+                        The companion lives in your browser and lets you capture notes right where the work happens.
                     </div>
                     <a className="hub-install-cta" href="#" onClick={(e) => e.preventDefault()}>
                         Add to Chrome
