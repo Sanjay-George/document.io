@@ -157,6 +157,8 @@ export default {
           '0%': { opacity: '0', transform: 'translateY(6px) scale(.985)' },
           '100%': { opacity: '1', transform: 'none' },
         },
+        // A pin slides out from behind the one before it; ends at the pin's own transform.
+        'dio-spread': { from: { opacity: '0', transform: 'translateX(-100%)' } },
         'dio-fade': { from: { opacity: '0' }, to: { opacity: '1' } },
         'dio-toast': {
           '0%': { opacity: '0', transform: 'translate(-50%,8px)' },
@@ -169,6 +171,7 @@ export default {
         'dio-pop': 'dio-pop .18s ease',
         'dio-pop-lg': 'dio-pop .22s ease',
         'dio-pop-pill': 'dio-pop .25s ease',
+        'dio-spread': 'dio-spread .2s ease-out backwards',
         'dio-fade': 'dio-fade .4s ease',
         'dio-toast': 'dio-toast .3s ease',
       },
