@@ -135,7 +135,9 @@ export default function CompanionContainer() {
 
     const { data: siteData, isLoading: siteLoading, error: siteError } = useSiteDocumentations();
     const here = window.location.href;
-    const current = documentationId ? countDocumentationNotes([{ id: documentationId, title, notes: annotations }], here)[0] : null;
+    // Until its notes load, the site's list knows best.
+    const currentNotes = annotationsData ?? siteData?.find((d) => d.id === documentationId)?.notes ?? [];
+    const current = documentationId ? countDocumentationNotes([{ id: documentationId, title, notes: currentNotes }], here)[0] : null;
 
     const closeSettings = () => {
         setSettingsOpen(false);
@@ -559,6 +561,7 @@ export default function CompanionContainer() {
                     onMinimize={() => setMinimized(true)}
                     onOpenSettings={openSettings}
                     orientation={orientation}
+                    onOrientationChange={setOrientation}
                 />
             );
         }

@@ -3,10 +3,12 @@ import { DocumentationChoice, Mode, Tab } from '@/companion/types';
 import { PanelOrientation } from '@/models/panelOrientation';
 import PanelHeader from '@/companion/PanelHeader';
 import IconButton from '@/companion/IconButton';
+import DockButton from '@/companion/DockButton';
 import SegmentedControl from '@/companion/SegmentedControl';
 import ScopeTabs from '@/companion/ScopeTabs';
 import DocumentationList from '@/companion/DocumentationList';
-import { ChevronDownIcon, ChevronUpIcon, LayoutHorizontalIcon, LayoutVerticalIcon, MinimizeIcon, SettingsIcon } from '@/companion/icons';
+import { ChevronDownIcon, ChevronUpIcon, MinimizeIcon, SettingsIcon } from '@/companion/icons';
+import { useEscape } from '@/companion/useEscape';
 
 type Props = {
     /** The active note-set title shown under the wordmark. */
@@ -45,7 +47,7 @@ export default function CompanionPanelHeader({
     onOpenSettings,
 }: Props) {
     const [switching, setSwitching] = useState(false);
-    const isDockedRight = orientation === PanelOrientation.VERTICAL;
+    useEscape(() => setSwitching(false), switching);
     const heading = choice ? (
         <button
             type="button"
@@ -78,13 +80,7 @@ export default function CompanionPanelHeader({
                         </IconButton>
                     )}
                     {orientation && onOrientationChange && (
-                        <IconButton
-                            label={isDockedRight ? 'Dock bottom' : 'Dock right'}
-                            onClick={() => onOrientationChange(isDockedRight ? PanelOrientation.HORIZONTAL : PanelOrientation.VERTICAL)}
-                            quiet
-                        >
-                            {isDockedRight ? <LayoutHorizontalIcon size={16} /> : <LayoutVerticalIcon size={16} />}
-                        </IconButton>
+                        <DockButton orientation={orientation} onOrientationChange={onOrientationChange} />
                     )}
                     <IconButton label="Minimize" onClick={onMinimize}>
                         <MinimizeIcon size={16} />

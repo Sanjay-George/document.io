@@ -134,7 +134,11 @@ export default function CompanionPanel({
                 {loadFailed && <LoadError hasNotes={!hasNothingLoaded} onOpenSettings={onOpenSettings} />}
 
                 {hasNothingLoaded ? null : notes.length === 0 ? (
-                    <EmptyState onAddNote={() => onModeChange('edit')} />
+                    <EmptyState
+                        onAddNote={() => onModeChange('edit')}
+                        notesElsewhere={countAll}
+                        onShowAll={() => onTabChange('all')}
+                    />
                 ) : (
                     <div className="grid grid-cols-1 gap-1 @2xl:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4">
                         {notes.map((note) => (
