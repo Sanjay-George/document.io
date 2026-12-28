@@ -1,6 +1,6 @@
 "use client";
 
-import { type CodeFile, DemoEditor, DemoWindow, NoteSource, TypedText } from "./DemoParts";
+import { type CodeFile, DemoEditor, DemoWindow, NoteSource, PlayToggle, TypedText } from "./DemoParts";
 import { useScenes } from "./useScenes";
 import "./pin-demo.css";
 
@@ -77,7 +77,7 @@ export default function PinDemo() {
     const { ref, scene, playing, togglePlaying } = useScenes(SCENE_MS, PINNED_SCENE + 1);
     const file = files[scene] ?? files[0];
     const openNote = scene - PINNED_SCENE;
-    const pinClass = (n: number) =>
+    const getPinClass = (n: number) =>
         `pd-pin ${scene >= PINNED_SCENE ? "pinned" : ""} ${openNote === n ? "open" : ""}`;
 
     return (
@@ -98,12 +98,12 @@ export default function PinDemo() {
                 <DemoWindow url="localhost:8080/orders/1042">
                     <div className="pd-app-head">
                         <span className="pd-app-title">Order 1042</span>
-                        <span className={`pd-btn ${pinClass(1)}`} data-n={1}>Refund order</span>
+                        <span className={`pd-btn ${getPinClass(1)}`} data-n={1}>Refund order</span>
                     </div>
                     <div className="pd-cards">
                         {cards.map((card, i) => (
                             <div className="pd-card" key={card.title}>
-                                <span className={`pd-card-title ${pinClass(i + 2)}`} data-n={i + 2}>{card.title}</span>
+                                <span className={`pd-card-title ${getPinClass(i + 2)}`} data-n={i + 2}>{card.title}</span>
                                 {card.rows.map(([label, value]) => (
                                     <div className="pd-row" key={label}><span>{label}</span><span>{value}</span></div>
                                 ))}
@@ -120,10 +120,7 @@ export default function PinDemo() {
                 </DemoWindow>
             </div>
 
-            <div className="pd-under">
-                <span></span>
-                <button type="button" onClick={togglePlaying}>{playing ? "Pause" : "Play"}</button>
-            </div>
+            <PlayToggle playing={playing} onToggle={togglePlaying} />
         </div>
     );
 }

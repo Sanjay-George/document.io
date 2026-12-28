@@ -41,7 +41,7 @@ interface DemoEditorProps {
 
 /** Code editor with the coding agent's chat beside the open file. */
 export function DemoEditor({ tabs, file, prompt, logs, logsDone }: DemoEditorProps) {
-    const markClass = (line: number) =>
+    const getMarkClass = (line: number) =>
         file.mark && line >= file.mark.from && line <= file.mark.to ? file.mark.kind : "";
 
     return (
@@ -54,7 +54,7 @@ export function DemoEditor({ tabs, file, prompt, logs, logsDone }: DemoEditorPro
                 </div>
                 <pre className="pd-code">
                     {file.lines.map((line, i) => (
-                        <span key={i} data-line={file.firstLine + i} className={markClass(file.firstLine + i)}>{line}</span>
+                        <span key={i} data-line={file.firstLine + i} className={getMarkClass(file.firstLine + i)}>{line}</span>
                     ))}
                 </pre>
             </div>
@@ -84,4 +84,12 @@ export function DemoWindow({ url, children }: { url: string; children: ReactNode
 
 export function NoteSource({ children }: { children: ReactNode }) {
     return <div className="pd-note-source"><Code size={12} />{children}</div>;
+}
+
+export function PlayToggle({ playing, onToggle }: { playing: boolean; onToggle: () => void }) {
+    return (
+        <div className="pd-under">
+            <button type="button" onClick={onToggle}>{playing ? "Pause" : "Play"}</button>
+        </div>
+    );
 }

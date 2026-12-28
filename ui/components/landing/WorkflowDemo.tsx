@@ -1,13 +1,13 @@
 "use client";
 
 import { MousePointer2 } from "lucide-react";
-import { DemoEditor, DemoWindow, TypedText } from "./DemoParts";
+import { DemoEditor, DemoWindow, PlayToggle, TypedText } from "./DemoParts";
 import { useScenes } from "./useScenes";
-import { workflows } from "./workflows";
+import { type WorkflowName, workflows } from "./workflows";
 import "./workflow-demo.css";
 
 /** Looping demo: someone pins a note on a web page, then an agent acts on it or it waits for their return. */
-export default function WorkflowDemo({ name }: { name: keyof typeof workflows }) {
+export default function WorkflowDemo({ name }: { name: WorkflowName }) {
     const { label, url, sceneMs, app, note, secondsPerWord, agent } = workflows[name];
     const { ref, scene, playing, togglePlaying } = useScenes(sceneMs, sceneMs.length - 1);
 
@@ -60,10 +60,7 @@ export default function WorkflowDemo({ name }: { name: keyof typeof workflows })
                 )}
             </div>
 
-            <div className="pd-under">
-                <span></span>
-                <button type="button" onClick={togglePlaying}>{playing ? "Pause" : "Play"}</button>
-            </div>
+            <PlayToggle playing={playing} onToggle={togglePlaying} />
         </div>
     );
 }

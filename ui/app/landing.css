@@ -75,6 +75,7 @@
 }
 @media (min-width: 960px) {
     .lp-flow { grid-template-columns: minmax(0, 1fr) minmax(0, 1.38fr); }
+    /* The hero is the first section, so the first workflow is even. */
     .lp-flow:nth-of-type(even) { grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr); }
     .lp-flow:nth-of-type(even) .lp-flow-copy { order: 2; }
 }

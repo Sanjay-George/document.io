@@ -1,26 +1,9 @@
 import Link from "next/link";
 import PinDemo from "@/components/landing/PinDemo";
 import WorkflowDemo from "@/components/landing/WorkflowDemo";
+import { type WorkflowName, workflows } from "@/components/landing/workflows";
 import { COMPANION_URL } from "@/lib/utils";
 import "./landing.css";
-
-const workflows = [
-    {
-        name: "change",
-        title: "Ask for a change where you see it",
-        text: "Pin a note on the element. Your agent finds the code, makes the change and replies on the note.",
-    },
-    {
-        name: "query",
-        title: "See what’s behind every number",
-        text: "Pin a question on the widget. Your agent traces it to the query and answers on the note.",
-    },
-    {
-        name: "self",
-        title: "Or just leave notes for yourself",
-        text: "No agent needed. Pin what you want to remember on any website and find it there next time.",
-    },
-] as const;
 
 function ArrowIcon() {
     return (
@@ -63,11 +46,11 @@ export default function Home() {
                     </div>
                 </section>
 
-                {workflows.map(({ name, title, text }) => (
+                {(Object.keys(workflows) as WorkflowName[]).map((name) => (
                     <section className="lp-flow" key={name}>
                         <div className="lp-flow-copy">
-                            <h2>{title}</h2>
-                            <p>{text}</p>
+                            <h2>{workflows[name].title}</h2>
+                            <p>{workflows[name].text}</p>
                         </div>
                         <WorkflowDemo name={name} />
                     </section>

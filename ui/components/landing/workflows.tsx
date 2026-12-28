@@ -2,6 +2,9 @@ import type { CSSProperties, ReactNode } from "react";
 import { type CodeFile, NoteSource } from "./DemoParts";
 
 interface Workflow {
+    title: string;
+    text: string;
+    /** Describes the animation to screen readers. */
     label: string;
     url: string;
     /** Scenes: 0 picking an element, 1 writing the note, 2 saved, 3-5 the agent's work, or time passing without one. */
@@ -43,6 +46,8 @@ const cardEnd = [
 ];
 
 const change: Workflow = {
+    title: "Ask for a change where you see it",
+    text: "Pin a note on the element. Your agent finds the code, makes the change and replies on the note.",
     label: "A person pins a note on the Payment card asking to show when it was paid. A coding agent reads the note, edits PaymentCard.tsx, the paid date appears on the card, and the agent replies on the note.",
     url: "localhost:8080/orders/1042",
     sceneMs: [1700, 2300, 1900, 1200, 2400, 4200],
@@ -79,6 +84,8 @@ const change: Workflow = {
 };
 
 const query: Workflow = {
+    title: "See what’s behind every number",
+    text: "Pin a question on the widget. Your agent traces it to the query and answers on the note.",
     label: "A person pins a note on the Orders per day chart asking which query is behind it. A coding agent follows the chart from Dashboard.tsx to orders.sql and replies on the note: it reads daily_stats, which a nightly job fills, so today is empty. The reply names the file and line.",
     url: "localhost:8080/dashboard",
     sceneMs: [1700, 2300, 1900, 1300, 2200, 4800],
@@ -136,6 +143,8 @@ const query: Workflow = {
 };
 
 const self: Workflow = {
+    title: "Or just leave notes for yourself",
+    text: "No agent needed. Pin what you want to remember on any website and find it there next time.",
     label: "A person pins a note on the MX record of a DNS settings page: Don't change this one, email went down for a day last time. Three weeks later the page is opened again and the note is still there.",
     url: "console.example.com/dns",
     sceneMs: [1700, 3200, 1900, 1800, 1200, 4000],
@@ -159,3 +168,4 @@ const self: Workflow = {
 };
 
 export const workflows = { change, query, self };
+export type WorkflowName = keyof typeof workflows;

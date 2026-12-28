@@ -79,7 +79,7 @@
     font: 12px var(--font-jetbrains), monospace;
 }
 
-.pd-under { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: hsl(var(--text-secondary)); }
+.pd-under { display: flex; justify-content: flex-end; font-size: 13px; color: hsl(var(--text-secondary)); }
 .pd-under button { height: 44px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .pd-under button:hover { color: hsl(var(--ink)); }
 
