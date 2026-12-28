@@ -177,7 +177,7 @@
 .hub-detail-lead { margin: 12px 0 0; font-size: 15px; line-height: 1.55; color: var(--dio-text-tertiary); max-width: 600px; }
 .hub-detail-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 
-/* ---------- Guide rows ---------- */
+/* ---------- Documentation rows ---------- */
 .hub-doc-row {
     position: relative; display: flex; align-items: center; gap: 16px; padding: 20px 14px;
     border-bottom: 1px solid var(--dio-border-2); transition: background .12s, box-shadow .12s;

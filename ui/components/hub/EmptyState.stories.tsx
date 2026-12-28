@@ -9,7 +9,7 @@ const meta = {
     component: EmptyState,
     args: {
         title: "Nothing documented yet",
-        body: "A project holds related guides. Create one to start documenting a workflow at its source.",
+        body: "A project holds related documentation. Create one to start documenting a workflow at its source.",
         action: (
             <Button variant="primary" icon={<Plus size={16} strokeWidth={2.2} />}>
                 New project
