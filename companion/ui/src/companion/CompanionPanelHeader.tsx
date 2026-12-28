@@ -44,6 +44,7 @@ export default function CompanionPanelHeader({
     onOpenSettings,
 }: Props) {
     const [switching, setSwitching] = useState(false);
+    const isDockedRight = orientation === PanelOrientation.VERTICAL;
     const heading = choice ? (
         <button
             type="button"
@@ -76,24 +77,13 @@ export default function CompanionPanelHeader({
                         </IconButton>
                     )}
                     {orientation && onOrientationChange && (
-                        <>
-                            <IconButton
-                                label="Dock right"
-                                onClick={() => onOrientationChange(PanelOrientation.VERTICAL)}
-                                pressed={orientation === PanelOrientation.VERTICAL}
-                                quiet
-                            >
-                                <LayoutVerticalIcon size={16} />
-                            </IconButton>
-                            <IconButton
-                                label="Dock bottom"
-                                onClick={() => onOrientationChange(PanelOrientation.HORIZONTAL)}
-                                pressed={orientation === PanelOrientation.HORIZONTAL}
-                                quiet
-                            >
-                                <LayoutHorizontalIcon size={16} />
-                            </IconButton>
-                        </>
+                        <IconButton
+                            label={isDockedRight ? 'Dock bottom' : 'Dock right'}
+                            onClick={() => onOrientationChange(isDockedRight ? PanelOrientation.HORIZONTAL : PanelOrientation.VERTICAL)}
+                            quiet
+                        >
+                            {isDockedRight ? <LayoutHorizontalIcon size={16} /> : <LayoutVerticalIcon size={16} />}
+                        </IconButton>
                     )}
                     <IconButton label="Minimize" onClick={onMinimize}>
                         <MinimizeIcon size={16} />
