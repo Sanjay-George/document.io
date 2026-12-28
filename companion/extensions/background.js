@@ -57,9 +57,20 @@ chrome.action.onClicked.addListener(async (tab) => {
     const key = makeKey(tab.id, new URL(tab.url).hostname);
     const stored = await chrome.storage.session.get(key);
     if (!(key in stored)) await chrome.storage.session.set({ [key]: NO_DOCUMENTATION });
-    chrome.tabs.sendMessage(tab.id, { type: RUNTIME_REQUEST.openCompanion }).catch(() => {
-        console.debug("[Document.io Companion] No content script on this page.");
-    });
+    try {
+        await chrome.tabs.sendMessage(tab.id, { type: RUNTIME_REQUEST.openCompanion });
+    } catch {
+        // Tabs opened before the extension was installed or reloaded have no
+        // content script yet. Inject it so the toolbar button works there too.
+        try {
+            await chrome.scripting.executeScript({
+                target: { tabId: tab.id },
+                files: ["messages.js", "content.js"],
+            });
+        } catch (err) {
+            console.debug("[Document.io Companion] No content script on this page.", err);
+        }
+    }
 });
 
 // Listen to navigations. onBeforeNavigate sees the URL before a redirect drops its query.

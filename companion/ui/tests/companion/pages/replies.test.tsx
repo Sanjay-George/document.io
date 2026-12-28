@@ -384,13 +384,13 @@ describe('Page: replies on a note', () => {
     });
 
     it('restores a minimized panel when a note moves to it', async () => {
-        localStorage.setItem('isMinimized', 'true');
+        localStorage.setItem('docio:isMinimized', 'true');
         handle = await mountWithNotes();
         await act(async () => click(find(handle, 'button.rounded-dio-badge', '1')));
 
         await act(async () => click(findByTitle(handle, 'Open in panel')!));
 
-        expect(localStorage.getItem('isMinimized')).toBe('false');
+        expect(localStorage.getItem('docio:isMinimized')).toBe('false');
     });
 
     it('minimizes the panel when a note moves to the popover', async () => {
@@ -399,7 +399,7 @@ describe('Page: replies on a note', () => {
 
         await act(async () => click(findByTitle(handle, 'Open on page')!));
 
-        expect(localStorage.getItem('isMinimized')).toBe('true');
+        expect(localStorage.getItem('docio:isMinimized')).toBe('true');
     });
 
     it('leaves the panel open when a pin is clicked', async () => {
@@ -407,7 +407,7 @@ describe('Page: replies on a note', () => {
 
         await act(async () => click(find(handle, 'button.rounded-dio-badge', '1')));
 
-        expect(localStorage.getItem('isMinimized')).toBe('false');
+        expect(localStorage.getItem('docio:isMinimized')).toBe('false');
     });
 
     it("folds the replies again when another note is opened", async () => {

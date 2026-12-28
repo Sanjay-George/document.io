@@ -84,7 +84,7 @@ describe('Documentation choice', () => {
 
     describe('choose first (opened from the toolbar)', () => {
         it('opens expanded, even when it was left minimized in another tab', async () => {
-            localStorage.setItem('isMinimized', 'true');
+            localStorage.setItem('docio:isMinimized', 'true');
 
             companion = await mountCompanion({ docId: '' });
 
@@ -92,7 +92,7 @@ describe('Documentation choice', () => {
         });
 
         it('expands a minimized panel when the toolbar button is clicked again', async () => {
-            localStorage.setItem('isMinimized', 'true');
+            localStorage.setItem('docio:isMinimized', 'true');
             companion = await mountCompanion({ docId: 'doc-1' });
             const wasMinimized = isMinimized();
 
