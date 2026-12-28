@@ -10,7 +10,7 @@ type Props = {
 };
 
 /** The edges of up to two pins behind this one; the margin makes room for them. */
-function stackFor(hiddenCount: number): string {
+function getStackClass(hiddenCount: number): string {
     if (hiddenCount === 0) return 'shadow-dio-badge';
     return hiddenCount === 1 ? 'mr-[5px] shadow-dio-badge-stack-1' : 'mr-[10px] shadow-dio-badge-stack-2';
 }
@@ -23,7 +23,7 @@ export default function Badge({ number, state = 'idle', hiddenCount = 0, onClick
     const highlighted = state === 'selected' || state === 'flashing';
     const skin = highlighted
         ? 'bg-dio-accent text-white border-2 border-white shadow-dio-badge-selected'
-        : `bg-white text-dio-accent border-[1.5px] border-dio-accent ${stackFor(hiddenCount)}`;
+        : `bg-white text-dio-accent border-[1.5px] border-dio-accent ${getStackClass(hiddenCount)}`;
     const motion = state === 'flashing' ? 'animate-dio-pulse scale-[1.12]' : state === 'selected' ? 'scale-110' : '';
 
     return (

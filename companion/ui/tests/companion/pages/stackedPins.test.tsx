@@ -51,6 +51,7 @@ const getOpenNote = ({ shadow }: CompanionHandle) => shadow.querySelector('.anim
 const hover = (el: Element) => act(async () => { el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, composed: true })); });
 const unhover = (el: Element) => act(async () => { el.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, composed: true })); });
 const click = (el: Element) => act(async () => { el.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); });
+const openStack = (handle: CompanionHandle) => click(getPins(handle)[0]);
 
 describe('Page: several notes on one element', () => {
     let handle: CompanionHandle;
@@ -74,21 +75,31 @@ describe('Page: several notes on one element', () => {
         expect(single.getAttribute('aria-label')).toBeNull();
     });
 
-    it('spreads them out only while hovered', async () => {
+    it('spreads them out on hover', async () => {
         await hover(getPins(handle)[0]);
-        const hovered = getNumbers(handle);
+
+        expect(getNumbers(handle)).toEqual(['1', '2', '3']);
+    });
+
+    it('stacks them again when the mouse leaves', async () => {
+        await hover(getPins(handle)[0]);
+
         await unhover(getPins(handle)[0]);
 
-        expect(hovered).toEqual(['1', '2', '3']);
         expect(getNumbers(handle)).toEqual(['1', '3']);
     });
 
-    it('opens the first note on click, and stays spread while a note of it is open', async () => {
-        await click(getPins(handle)[0]);
-        const openedFirst = getOpenNote(handle);
+    it('opens the first note when the stack is clicked', async () => {
+        await openStack(handle);
+
+        expect(getOpenNote(handle)).toContain('refunds body');
+    });
+
+    it('stays spread while one of its notes is open', async () => {
+        await openStack(handle);
+
         await click(getPins(handle)[1]);
 
-        expect(openedFirst).toContain('refunds body');
         expect(getOpenNote(handle)).toContain('source body');
         expect(getNumbers(handle)).toEqual(['1', '2', '3']);
     });

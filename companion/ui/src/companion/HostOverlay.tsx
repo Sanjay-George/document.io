@@ -115,12 +115,13 @@ function groupByCorner(notes: Note[], rects: Map<string, RectInfo | null>): { re
     return [...groups.values()];
 }
 
+/** Estimated from about 7px a digit, plus padding and border. */
+const getPinWidth = ({ n }: Note) => Math.max(BADGE_SIZE, 13 + 7 * String(n).length);
+
 /** Width of a group's pins: side by side when spread, otherwise one pin with edges behind it. */
-function pinsWidth(notes: Note[], spread: boolean): number {
-    if (!spread) return BADGE_SIZE + STACK_EDGE * Math.min(notes.length - 1, 2);
-    // About 7px a digit, plus padding and border.
-    const widths = notes.map(({ n }) => Math.max(BADGE_SIZE, 13 + 7 * String(n).length));
-    return widths.reduce((sum, width) => sum + width, BADGE_GAP * (notes.length - 1));
+function getPinsWidth(notes: Note[], spread: boolean): number {
+    if (!spread) return getPinWidth(notes[0]) + STACK_EDGE * Math.min(notes.length - 1, 2);
+    return notes.reduce((sum, note) => sum + getPinWidth(note), BADGE_GAP * (notes.length - 1));
 }
 
 /**
@@ -350,7 +351,7 @@ export default function HostOverlay({
             {pinGroups.map(({ rect, notes: group }) => {
                 const [first] = group;
                 const spread = hoveredGroup === first.id || group.some((note) => note.id === selectedId);
-                const width = pinsWidth(group, spread);
+                const width = getPinsWidth(group, spread);
                 const offset = computeBadgeOffset(rect, width);
                 return (
                     <div

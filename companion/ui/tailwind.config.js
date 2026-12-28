@@ -1,4 +1,7 @@
 
+const ACCENT = '#DD6234';
+const SURFACE = '#FFFFFF';
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -67,14 +70,14 @@ export default {
 
         // --- document.io companion design tokens ---
         dio: {
-          'accent': '#DD6234',
+          'accent': ACCENT,
           'accent-hover': '#C9542A',
           'accent-deep': '#C4571F',
           'accent-ink': '#7A3E1E',
           'accent-ink-soft': '#8A4B26',
           'accent-ink-mono': '#9A5A34',
 
-          'surface': '#FFFFFF',
+          'surface': SURFACE,
           'subtle': '#F4F5F6',
           'subtle-2': '#F7F8FA',
           'tint-orange': '#FBF1EC',
@@ -132,8 +135,8 @@ export default {
         'dio-toast': '0 10px 30px rgba(20,23,31,.22)',
         'dio-badge': '0 1px 3px rgba(20,23,31,.16)',
         // Same pin with the edges of one or two more behind it.
-        'dio-badge-stack-1': '0 1px 3px rgba(20,23,31,.16), 7px 0 0 -3.5px #FFFFFF, 7px 0 0 -2px #DD6234',
-        'dio-badge-stack-2': '0 1px 3px rgba(20,23,31,.16), 7px 0 0 -3.5px #FFFFFF, 7px 0 0 -2px #DD6234, 14px 0 0 -5.5px #FFFFFF, 14px 0 0 -4px #DD6234',
+        'dio-badge-stack-1': `0 1px 3px rgba(20,23,31,.16), 7px 0 0 -3.5px ${SURFACE}, 7px 0 0 -2px ${ACCENT}`,
+        'dio-badge-stack-2': `0 1px 3px rgba(20,23,31,.16), 7px 0 0 -3.5px ${SURFACE}, 7px 0 0 -2px ${ACCENT}, 14px 0 0 -5.5px ${SURFACE}, 14px 0 0 -4px ${ACCENT}`,
         'dio-badge-selected': '0 3px 10px rgba(221,98,52,.5)',
         'dio-card': '0 3px 14px rgba(20,23,31,.06)',
         'dio-seg': '0 1px 2px rgba(20,23,31,.12)',
