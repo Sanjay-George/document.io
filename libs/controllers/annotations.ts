@@ -86,7 +86,7 @@ router.put("/:id", async (req, res) => {
 router.put("/", async (req, res) => {
     try {
         const annotations = req.body as Annotation[];
-        if (!Array.isArray(annotations) || annotations.length === 0 || !annotations.every(validateData)) {
+        if (!Array.isArray(annotations) || annotations.length === 0 || !annotations.every((annotation) => annotation && validateData(annotation))) {
             res.sendStatus(400);
             return;
         }

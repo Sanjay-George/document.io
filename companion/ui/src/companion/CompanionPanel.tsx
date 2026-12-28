@@ -133,7 +133,7 @@ export default function CompanionPanel({
 
                 {loadFailed && <LoadError hasNotes={!hasNothingLoaded} onOpenSettings={onOpenSettings} />}
 
-                {hasNothingLoaded ? null : notes.length === 0 ? (
+                {!hasNothingLoaded && (notes.length === 0 ? (
                     <EmptyState
                         onAddNote={() => onModeChange('edit')}
                         notesElsewhere={countAll}
@@ -165,7 +165,7 @@ export default function CompanionPanel({
                             />
                         ))}
                     </div>
-                )}
+                ))}
             </div>
         </aside>
     );

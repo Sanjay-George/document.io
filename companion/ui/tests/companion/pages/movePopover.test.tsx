@@ -1,5 +1,6 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { POPOVER_MIN_W } from '@/companion/helpers';
 import type { Annotation } from '@/models/annotations';
 import { mountCompanion, type CompanionHandle } from '../../support/companion';
 
@@ -112,12 +113,10 @@ describe('moving the note popup', () => {
     });
 
     it('stops at the bottom-right of the screen', async () => {
-        const width = 308;
-
         await drag(getHeader(handle), 5000, 5000);
 
         expect(getPosition(handle)).toEqual({
-            left: `${window.innerWidth - width - MARGIN}px`,
+            left: `${window.innerWidth - POPOVER_MIN_W - MARGIN}px`,
             top: `${window.innerHeight - MARGIN}px`,
         });
     });

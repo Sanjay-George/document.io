@@ -100,7 +100,7 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
 
     const startMove = (e: PointerEvent<HTMLDivElement>) => {
         if (e.button !== 0 || (e.target as Element).closest('button')) return;
-        const card = e.currentTarget.getBoundingClientRect();
+        const card = e.currentTarget.parentElement!.getBoundingClientRect();
         e.currentTarget.setPointerCapture(e.pointerId);
         moving.current = { x: e.clientX - card.left, y: e.clientY - card.top };
     };
