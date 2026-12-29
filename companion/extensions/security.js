@@ -68,3 +68,37 @@ export function parseApiHost(raw) {
     }
     return url.origin;
 }
+
+const getSite = (address) => new URL(address).host.replace(/^www\./, "");
+
+/** Whether both addresses are on the same site; http/https and www. don't matter. */
+export function isSameSite(address, otherAddress) {
+    try {
+        return getSite(address) === getSite(otherAddress);
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Refuse a page's API call unless every note and documentation it names was saved for the page's site.
+ * @param {{ url: string, init: RequestInit }} request From buildApiRequest().
+ * @param {(path: string) => Promise<any>} fetchData Reads from the API.
+ * @throws on another site's note or documentation, or one that doesn't exist
+ */
+export async function checkRequestSite({ url, init }, pageOrigin, fetchData) {
+    const [, resource, pathId] = new URL(url).pathname.split("/");
+    const items = init.body ? [JSON.parse(init.body)].flat() : [];
+    const noteIds = items.map((item) => item?.id);
+    const documentationIds = items.map((item) => item?.documentationId);
+    (resource === "annotations" ? noteIds : documentationIds).push(pathId);
+
+    const notes = await Promise.all(getUnique(noteIds).map((id) => fetchData(`/annotations/${id}`)));
+    documentationIds.push(...notes.map((note) => String(note?.documentationId)));
+    const documentations = await Promise.all(getUnique(documentationIds).map((id) => fetchData(`/documentations/${id}`)));
+    if (!documentations.length || !documentations.every((doc) => isSameSite(doc?.url, pageOrigin))) {
+        throw new Error("This documentation belongs to another site");
+    }
+}
+
+const getUnique = (ids) => [...new Set(ids.filter(Boolean))];

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildApiRequest, parseApiHost, SITE_DOCUMENTATIONS_ROUTES } from "./security.js";
+import { buildApiRequest, checkRequestSite, isSameSite, parseApiHost, SITE_DOCUMENTATIONS_ROUTES } from "./security.js";
 
 const API = "http://localhost:5001";
 
@@ -78,4 +78,69 @@ test("parseApiHost: refuses paths, queries, logins and other schemes", () => {
     for (const host of ["http://localhost:5001/api", "http://localhost:5001?x=1", "http://user:pw@localhost:5001", "javascript:alert(1)", "file:///etc", "localhost:5001", ""]) {
         assert.throws(() => parseApiHost(host), /API host/, host);
     }
+});
+
+test("isSameSite: ignores the path, http/https and www.", () => {
+    assert.equal(isSameSite("http://example.com/orders?tab=2", "https://www.example.com"), true);
+});
+
+test("isSameSite: tells other hosts, ports and subdomains apart", () => {
+    for (const other of ["https://evil.com", "https://example.com.evil.com", "https://example.com:8080", "https://shop.example.com"]) {
+        assert.equal(isSameSite("https://example.com", other), false, other);
+    }
+});
+
+test("isSameSite: refuses a missing or opaque address", () => {
+    for (const other of [undefined, null, "", "null"]) {
+        assert.equal(isSameSite(other, other), false, String(other));
+    }
+});
+
+const OWN_SITE = "https://shop.example";
+const DATA = {
+    "/documentations/own": { url: `${OWN_SITE}/orders` },
+    "/documentations/foreign": { url: "https://crm.example/deals" },
+    "/annotations/ownNote": { documentationId: "own" },
+    "/annotations/foreignNote": { documentationId: "foreign" },
+    "/annotations/deletedNote": null,
+};
+const fetchData = async (path) => {
+    if (!(path in DATA)) throw new Error(`HTTP 500 ${path}`);
+    return DATA[path];
+};
+const checkCall = (method, path, body) =>
+    checkRequestSite(buildApiRequest(path, { method, body: body && JSON.stringify(body) }, API), OWN_SITE, fetchData);
+
+const OWN_SITE_CALLS = [
+    ["GET", "/documentations/own/annotations"],
+    ["POST", "/annotations/", { documentationId: "own" }],
+    ["PUT", "/annotations/", [{ id: "ownNote", documentationId: "own" }]],
+    ["POST", "/annotations/ownNote/replies", { text: "Done" }],
+    ["DELETE", "/annotations/ownNote"],
+];
+for (const [method, path, body] of OWN_SITE_CALLS) {
+    test(`checkRequestSite: allows ${method} ${path} on the page's own site`, async () => {
+        await assert.doesNotReject(checkCall(method, path, body));
+    });
+}
+
+const FOREIGN_CALLS = [
+    ["a documentation", "GET", "/documentations/foreign/annotations"],
+    ["a new note", "POST", "/annotations/", { documentationId: "foreign" }],
+    ["a note", "DELETE", "/annotations/foreignNote"],
+    ["a note sent with the page's own documentation", "PUT", "/annotations/foreignNote", { id: "ownNote", documentationId: "own" }],
+    ["one note among the page's own", "PUT", "/annotations/", [{ id: "ownNote", documentationId: "own" }, { id: "foreignNote", documentationId: "own" }]],
+];
+for (const [what, method, path, body] of FOREIGN_CALLS) {
+    test(`checkRequestSite: refuses ${what} from another site`, async () => {
+        await assert.rejects(checkCall(method, path, body), /belongs to another site/);
+    });
+}
+
+test("checkRequestSite: refuses a call that names no note or documentation", async () => {
+    await assert.rejects(checkCall("PUT", "/annotations/", []), /belongs to another site/);
+});
+
+test("checkRequestSite: refuses a note that no longer exists", async () => {
+    await assert.rejects(checkCall("DELETE", "/annotations/deletedNote"));
 });

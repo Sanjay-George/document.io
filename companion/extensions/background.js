@@ -1,5 +1,5 @@
 /* global chrome */
-import { buildApiRequest, parseApiHost, API_ROUTES, SITE_DOCUMENTATIONS_ROUTES } from "./security.js";
+import { buildApiRequest, checkRequestSite, isSameSite, parseApiHost, API_ROUTES, SITE_DOCUMENTATIONS_ROUTES } from "./security.js";
 import "./messages.js"; // populates globalThis.DOCIO_MESSAGES
 
 const { RUNTIME_REQUEST } = globalThis.DOCIO_MESSAGES;
@@ -32,12 +32,7 @@ function handleUrl(details) {
         const domain = urlObj.hostname;
         const docId = urlObj.searchParams.get("documentation-id");
 
-        // CRITICAL ISSUE.
-        
-        // TODO: Add further checks here to check if docId + stored origin matches the current URL.
-        // if not, don't store docID as it could be an attack. And don't let any API calls.
-
-
+        // Any site can put an id in its address; it's checked before the companion opens.
         if (docId) {
             const key = makeKey(details.tabId, domain);
 
@@ -91,8 +86,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             const urlObj = new URL(sender.tab.url);
             const key = makeKey(sender.tab.id, urlObj.hostname);
 
-            chrome.storage.session.get(key).then(({ [key]: stored }) => {
-                sendResponse({ open: stored !== undefined, documentationId: stored || null });
+            chrome.storage.session.get(key).then(async ({ [key]: stored }) => {
+                const open = stored === NO_DOCUMENTATION || (!!stored && await canOpen(stored, sender.origin));
+                sendResponse({ open, documentationId: (open && stored) || null });
             });
         } catch (err) {
             console.warn("[Document.io Companion] Failed extracting domain:", err);
@@ -108,7 +104,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             return false;
         }
         const key = makeKey(sender.tab.id, new URL(sender.tab.url).hostname);
-        chrome.storage.session.set({ [key]: msg.documentationId }).then(() => sendResponse({ ok: true }));
+        canOpen(msg.documentationId, sender.origin)
+            .then((allowed) => {
+                if (!allowed) throw new Error("This documentation belongs to another site");
+                return chrome.storage.session.set({ [key]: msg.documentationId });
+            })
+            .then(() => sendResponse({ ok: true }))
+            .catch((err) => sendResponse({ ok: false, error: err.message }));
         return true;
     }
 
@@ -126,7 +128,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
 
     if (msg.type === RUNTIME_REQUEST.fetchData) {
-        doFetch(msg.url, msg.options)
+        fetchForPage(msg.url, msg.options, sender.origin)
             .then((data) => sendResponse({ ok: true, data }))
             .catch((err) => sendResponse({ ok: false, error: err.message }));
 
@@ -155,6 +157,22 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return true;
     }
 });
+
+/** Whether a page may show this documentation; when the API is down it may, so the panel can say so. */
+async function canOpen(documentationId, pageOrigin) {
+    try {
+        const documentation = await doFetch(`/documentations/${documentationId}`);
+        return isSameSite(documentation?.url, pageOrigin);
+    } catch (err) {
+        return err instanceof TypeError; // what fetch throws when it can't connect
+    }
+}
+
+/** doFetch for a page: only notes and documentations saved for its own site. */
+async function fetchForPage(url, options, pageOrigin) {
+    await checkRequestSite(buildApiRequest(url, options, await getApiHost()), pageOrigin, doFetch);
+    return doFetch(url, options);
+}
 
 /**
  * Fetches data from the document.io API for the companion.

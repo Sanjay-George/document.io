@@ -81,7 +81,8 @@ To change ports or credentials, see [Configuration](docs/configuration.md).
 
 ## Known limitations and risks
 
-- **No login.** As of now, it's built for one person on their own machine, so run it only on a network you trust.
+- **No login.** It's built for one person: the API and database only accept connections from your own machine.
+- **A site can reach its own notes.** Scripts on a page you annotate can read and change the notes you keep for that site, but not those of other sites.
 - **Page text is stored locally.** Each note keeps up to 120 characters of its element's text, up to 60 on either side, and some from the box around it. So a note on a table row stores that row's data (names, order numbers) in your local database. An agent that reads the note sees that text too.
 - **Pinning is still a bit fragile.** Notes survive small design changes, but after a major redesign you may need to re-anchor some of them.
 - **Limited element support:**
