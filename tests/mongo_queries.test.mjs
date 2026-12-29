@@ -38,15 +38,16 @@ test("GET /projects: keeps URL parameters out of the Mongo query", async () => {
     assert.deepEqual(find.mock.calls[0].arguments, []);
 });
 
-test("DELETE /projects/:id: deletes the notes, then the documentation, then the project", async (t) => {
-    const documentationId = new ObjectId(DOCUMENTATION_ID);
+test("DELETE /projects/:id: deletes every documentation after its notes, then the project", async (t) => {
+    const firstId = new ObjectId(DOCUMENTATION_ID);
+    const secondId = new ObjectId("507f1f77bcf86cd799439033");
     const projectId = new ObjectId(PROJECT_ID);
     const deleted = [];
     async function recordDelete(filter) {
         deleted.push([this.collectionName, filter]);
         return { deletedCount: 1 };
     }
-    const find = t.mock.method(Collection.prototype, "find", () => ({ toArray: async () => [{ _id: documentationId }] }));
+    const find = t.mock.method(Collection.prototype, "find", () => ({ toArray: async () => [{ _id: firstId }, { _id: secondId }] }));
     t.mock.method(Collection.prototype, "deleteMany", recordDelete);
     t.mock.method(Collection.prototype, "deleteOne", recordDelete);
 
@@ -55,8 +56,10 @@ test("DELETE /projects/:id: deletes the notes, then the documentation, then the 
     assert.equal(await res.json(), true);
     assert.deepEqual(find.mock.calls[0].arguments, [{ projectId }]);
     assert.deepEqual(deleted, [
-        ["annotations", { documentationId }],
-        ["pages", { _id: documentationId }],
+        ["annotations", { documentationId: firstId }],
+        ["pages", { _id: firstId }],
+        ["annotations", { documentationId: secondId }],
+        ["pages", { _id: secondId }],
         ["documents", { _id: projectId }],
     ]);
 });
