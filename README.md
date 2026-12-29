@@ -1,5 +1,9 @@
 # document.io
 
+[![Security Audit](https://github.com/Sanjay-George/document.io/actions/workflows/security-audit.yml/badge.svg?branch=develop)](https://github.com/Sanjay-George/document.io/actions/workflows/security-audit.yml)
+[![CodeQL](https://github.com/Sanjay-George/document.io/actions/workflows/github-code-scanning/codeql/badge.svg?branch=develop)](https://github.com/Sanjay-George/document.io/actions/workflows/github-code-scanning/codeql)
+[![Tests](https://github.com/Sanjay-George/document.io/actions/workflows/test.yml/badge.svg?branch=develop)](https://github.com/Sanjay-George/document.io/actions/workflows/test.yml)
+
 Notes on any website, pinned to the element they're about, written by you or your coding agent.
 
 ![The companion: reading notes pinned to a GitHub page, then adding a new one](docs/assets/companion-demo.gif)
@@ -43,13 +47,21 @@ You need **Git**, **Node.js 24+**, **Docker** (running) and **Chrome or Edge**.
 
    Open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and select `companion/extensions`. Reload any tab that was already open before you use the companion on it.
 
-3. **Pin your first note**
+3. **Load the demos** (optional)
+
+   ```bash
+   make seed       # Windows: npm run seed
+   ```
+
+   This adds a **document.io demo** project to the Hub, with example notes on this GitHub page and a tour of the Hub itself. Click **Open** on either one.
+
+4. **Pin your first note**
 
    - In the Hub (http://localhost:3000), click **New project**, then **Add documentation** with the address of the page you want to annotate.
    - Click **Open**. The page opens with the companion panel.
    - Switch to **Annotate**, click an element, write a note and save it.
 
-4. **Connect your coding agent** (optional)
+5. **Connect your coding agent** (optional)
 
    - **Claude Code**: install the [plugin](plugin/README.md). It includes the MCP server and both skills.
    - **Other agents**: add the MCP server to your agent's config, then copy the folders in `plugin/skills` to where it keeps its skills. Many agents use this format:
