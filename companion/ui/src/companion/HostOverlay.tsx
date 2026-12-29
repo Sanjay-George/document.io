@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Mode, Note, Placement, PopoverPosition, PopoverSize } from '@/companion/types';
+import { Mode, Note, Placement, PopoverPosition, PopoverSize, TourStep } from '@/companion/types';
 import { PanelOrientation } from '@/models/panelOrientation';
 import Badge from '@/companion/Badge';
 import HighlightRing from '@/companion/HighlightRing';
@@ -29,6 +29,9 @@ type Props = {
     reanchoring: boolean;
     /** The note being re-anchored, when its element can't be found; elements it may belong to get outlined. */
     lostNote?: Note;
+    previousStep: TourStep | null;
+    nextStep: TourStep | null;
+    stepHint?: string;
     onSelectNote: (id: string) => void;
     onCloseSelected: () => void;
     onEditNote: (id: string) => void;
@@ -61,7 +64,7 @@ const BADGE_GAP = 3;
 /** How far each pin edge sticks out of a stack, for up to two edges. */
 const STACK_EDGE = 5;
 /** Height estimate used before the popover has been measured, to avoid a first-paint jump. */
-const POPOVER_EST_H = 240;
+const POPOVER_EST_H = 300;
 
 /** Keep the whole popover on screen; the top-left corner wins on tiny screens. */
 function clampPopoverPosition({ left, top }: PopoverPosition, { width, height }: PopoverSize): PopoverPosition {
@@ -162,6 +165,9 @@ export default function HostOverlay({
     mode,
     reanchoring,
     lostNote,
+    previousStep,
+    nextStep,
+    stepHint,
     onSelectNote,
     onCloseSelected,
     onEditNote,
@@ -287,11 +293,6 @@ export default function HostOverlay({
     );
     const selectedRect = selectedId ? rects.get(selectedId) ?? null : null;
 
-    // Step through the on-page notes in list order from the popover header.
-    const selectedIndex = notes.findIndex((n) => n.id === selectedId);
-    const prevId = selectedIndex > 0 ? notes[selectedIndex - 1].id : null;
-    const nextId = selectedIndex >= 0 && selectedIndex < notes.length - 1 ? notes[selectedIndex + 1].id : null;
-
     // Measure the popover so it can be flipped/clamped against its real height.
     const popoverRef = useRef<HTMLDivElement>(null);
     const [popoverHeight, setPopoverHeight] = useState(POPOVER_EST_H);
@@ -414,8 +415,9 @@ export default function HostOverlay({
                     onEditReply={(replyId, text) => onEditReply(selectedNote.id, replyId, text)}
                     onDeleteReply={(replyId) => onDeleteReply(selectedNote.id, replyId)}
                     onToggleResolved={() => onToggleResolved(selectedNote.id)}
-                    onPrev={prevId ? () => onSelectNote(prevId) : null}
-                    onNext={nextId ? () => onSelectNote(nextId) : null}
+                    previousStep={previousStep}
+                    nextStep={nextStep}
+                    stepHint={stepHint}
                 />
             )}
         </>

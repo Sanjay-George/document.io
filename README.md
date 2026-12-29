@@ -6,7 +6,10 @@
 
 Notes on any website, pinned to the element they're about, written by you or your coding agent.
 
-![The companion: reading notes pinned to a GitHub page, then adding a new one](docs/assets/companion-demo.gif)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/agent-tour.png">
+  <img src="docs/assets/agent-tour.gif" alt="A coding agent is asked to explain the refundOrder method on the app. It reads three files and pins three numbered notes to a running shop. Each note explains one step and shows its source line; Next leads from the order page to the stock page.">
+</picture>
 
 ## How it works
 
@@ -81,7 +84,8 @@ To change ports or credentials, see [Configuration](docs/configuration.md).
 
 ## Known limitations and risks
 
-- **No login.** As of now, it's built for one person on their own machine, so run it only on a network you trust.
+- **No login.** It's built for one person: the API and database only accept connections from your own machine.
+- **Scripts on a site can change its notes.** Any script running on a page you annotate can read, edit and delete the notes you keep for that site. It can't reach the notes of other sites.
 - **Page text is stored locally.** Each note keeps up to 120 characters of its element's text, up to 60 on either side, and some from the box around it. So a note on a table row stores that row's data (names, order numbers) in your local database. An agent that reads the note sees that text too.
 - **Pinning is still a bit fragile.** Notes survive small design changes, but after a major redesign you may need to re-anchor some of them.
 - **Limited element support:**

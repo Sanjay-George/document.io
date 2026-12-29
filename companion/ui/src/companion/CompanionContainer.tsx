@@ -30,7 +30,8 @@ import HostOverlay from '@/companion/HostOverlay';
 import { debounce } from '@/utils';
 import { MAX_Z } from '@/utils/constants';
 import { AnchorMeta, buildAnchor, findElement, watchPage } from '@/utils/anchor';
-import { pageMatches, reanchorScope, safeUrl, toRelativeUrl } from '@/companion/helpers';
+import { pageMatches, reanchorScope, toRelativeUrl } from '@/companion/helpers';
+import { useTourSteps } from '@/companion/useTourSteps';
 
 /** A freshly picked anchor target, captured from a click on the host page. */
 export type PickedTarget = {
@@ -147,6 +148,7 @@ export default function CompanionContainer() {
     const openSettings = settingsUrl ? () => setSettingsOpen(true) : undefined;
 
     const pickDocumentation = (id: string) => {
+        tour.stopWaiting();
         setDocumentationId(id);
         setSelectedId(null);
         setTab('page');
@@ -281,11 +283,17 @@ export default function CompanionContainer() {
             setToast(null);
         }
     };
-    /** Open a note in the panel or the popover, closing it in the other; close it if already open there. */
-    const toggleNote = (id: string, place: typeof openIn) => {
-        setSelectedId(selectedId === id && openIn === place ? null : id);
+    /** Open a note in the panel or the popover, closing it in the other. */
+    const openNote = (id: string, place: typeof openIn) => {
+        setSelectedId(id);
         setOpenIn(place);
         if (selectedId !== id) setRepliesOpen(false);
+    };
+    /** Open a note, or close it if already open there. */
+    const toggleNote = (id: string, place: typeof openIn) => {
+        tour.stopWaiting();
+        if (selectedId === id && openIn === place) setSelectedId(null);
+        else openNote(id, place);
     };
     const toggleReplies = () => setRepliesOpen((open) => !open);
     const moveToPanel = () => {
@@ -297,6 +305,12 @@ export default function CompanionContainer() {
         setOpenIn('popover');
         setMinimized(true);
     };
+
+    const tour = useTourSteps(notes, selectedId, (id, place) => {
+        openNote(id, place);
+        if (place === 'panel') setMinimized(false);
+    });
+    const popoverOpen = mode === 'view' && openIn === 'popover' && onPageHealthy.some((n) => n.id === selectedId);
 
     // ---- CRUD ----
     /** Run a save; on failure say so and return false. */
@@ -352,16 +366,6 @@ export default function CompanionContainer() {
         const resolved = !annotations.find((a) => a.id === id)?.resolved;
         if (!await trySave(() => setResolved(id, resolved), "Couldn't update the note")) return;
         await mutate(ALL_ANNOTATIONS_KEY(documentationId));
-    };
-
-    // Navigate to an off-page note's page.
-    const openNote = (id: string) => {
-        const note = notes.find((n) => n.id === id);
-        if (!note?.url) return;
-        // Only follow safe http(s) targets — never javascript:/data: URLs that
-        // could ride in on stored note data.
-        const target = safeUrl(note.url, { protocols: ['http:', 'https:'] });
-        if (target) window.location.assign(target);
     };
 
     // Reorder a note in the global step order (persisted via the `index` field).
@@ -589,7 +593,7 @@ export default function CompanionContainer() {
                 onEditReply={editReply}
                 onDeleteReply={removeReply}
                 onToggleResolved={toggleResolved}
-                onOpen={openNote}
+                onOpen={tour.goToNote}
                 onMoveUp={(id) => moveNote(id, 'up')}
                 onMoveDown={(id) => moveNote(id, 'down')}
                 firstNoteId={firstNoteId}
@@ -669,6 +673,11 @@ export default function CompanionContainer() {
                 mode={mode}
                 reanchoring={!!reanchorId}
                 lostNote={reanchorNote?.broken ? reanchorNote : undefined}
+                previousStep={tour.previousStep}
+                nextStep={tour.nextStep}
+                stepHint={tour.waiting && !tour.waiting.hasAddress
+                    ? `Open any page like ${tour.waiting.url} to see note ${tour.waiting.n}.`
+                    : undefined}
                 onSelectNote={(id) => toggleNote(id, 'popover')}
                 onCloseSelected={() => setSelectedId(null)}
                 onEditNote={editNote}
@@ -708,6 +717,12 @@ export default function CompanionContainer() {
             )}
 
             {toast && <Toast text={toast.text} tone={toast.tone} />}
+            {!toast && tour.waiting && !popoverOpen && (
+                <Toast
+                    text={`Note ${tour.waiting.n} opens on ${tour.waiting.hasAddress ? '' : 'any page like '}${tour.waiting.url}`}
+                    action={{ label: 'Stop', onClick: tour.stopWaiting }}
+                />
+            )}
         </>
     );
 }

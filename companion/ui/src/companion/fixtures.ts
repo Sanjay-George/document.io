@@ -1,4 +1,4 @@
-import { Note, SiteDocumentation } from '@/companion/types';
+import { Note, SiteDocumentation, TourStep } from '@/companion/types';
 
 /**
  * Sample notes used by Storybook stories. Adapted from the design prototype's
@@ -87,3 +87,10 @@ export const sampleDocumentations: SiteDocumentation[] = [
     { id: 'd3', title: 'Setting up a new service', projectTitle: 'Halyard', notesHere: 0 },
     { id: 'd4', title: 'Release checklist (UAT)', projectTitle: 'Halyard QA', notesHere: 0 },
 ];
+
+/** Where a note's Previous and Next can lead. */
+export const sampleSteps: Record<'here' | 'elsewhere' | 'anyPage', TourStep> = {
+    here: { title: 'Find your build', onGo: () => {} },
+    elsewhere: { title: 'Check it went live', page: '/releases', onGo: () => {} },
+    anyPage: { title: 'Read the build log', page: '/builds/*', onGo: () => {} },
+};

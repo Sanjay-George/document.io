@@ -54,6 +54,14 @@ export interface Note {
     broken?: boolean;
 }
 
+/** Where Previous or Next leads. */
+export interface TourStep {
+    title: string;
+    /** The other page it leads to, e.g. "/stock", or "/stock/*" when any match will do. */
+    page?: string;
+    onGo: () => void;
+}
+
 /** A reply under a note, ready to show. */
 export interface NoteReply {
     id: string;

@@ -1,6 +1,5 @@
-/* Storybook-only stylesheet: pulls in the companion webfonts and generates the
-   Tailwind utilities (including the `dio-*` design tokens) used by the stories. */
-@import '../src/companion/fonts.css';
+/* Storybook-only stylesheet: generates the Tailwind utilities (including the
+   `dio-*` design tokens) used by the stories. No webfonts, as on real pages. */
 
 @tailwind base;
 @tailwind components;

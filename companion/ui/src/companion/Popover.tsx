@@ -1,15 +1,14 @@
 import { CSSProperties, forwardRef, PointerEvent, useRef, useState } from 'react';
 import { PanelOrientation } from '@/models/panelOrientation';
-import { Note, Placement, PopoverPosition, PopoverSize } from '@/companion/types';
+import { Note, Placement, PopoverPosition, PopoverSize, TourStep } from '@/companion/types';
 import NumberCircle from '@/companion/NumberCircle';
 import NoteBody from '@/companion/NoteBody';
 import TextButton from '@/companion/TextButton';
 import ReplyCount from '@/companion/ReplyCount';
 import Replies from '@/companion/Replies';
 import ConfirmDelete from '@/companion/ConfirmDelete';
+import StepButtons from '@/companion/StepButtons';
 import {
-    ChevronLeftIcon,
-    ChevronRightIcon,
     CloseIcon,
     EditIcon,
     LayoutHorizontalIcon,
@@ -34,9 +33,11 @@ type Props = {
     onEditReply: (replyId: string, text: string) => Promise<void> | void;
     onDeleteReply: (replyId: string) => void;
     onToggleResolved: () => void;
-    /** Select the previous / next on-page note; null disables at the list ends. */
-    onPrev?: (() => void) | null;
-    onNext?: (() => void) | null;
+    /** Null at the ends; without either, the buttons are left out. */
+    previousStep?: TourStep | null;
+    nextStep?: TourStep | null;
+    /** Shown above the step buttons, e.g. how to reach a step without an exact address. */
+    stepHint?: string;
     /** Which side of the target the popover sits on; flips its anchor origin. */
     placement?: Placement;
     /** Size the user dragged to; without it the card fits its content. */
@@ -68,8 +69,9 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
         onEditReply,
         onDeleteReply,
         onToggleResolved,
-        onPrev,
-        onNext,
+        previousStep = null,
+        nextStep = null,
+        stepHint,
         placement = 'below',
         size,
         onResize,
@@ -127,25 +129,7 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
                     className="flex cursor-grab touch-none select-none items-center gap-[11px] px-[15px] pb-[11px] pt-[14px] active:cursor-grabbing"
                 >
                     <NumberCircle number={note.n} variant="selected" />
-                    <span className="flex-1 text-[14px] font-semibold leading-[1.3] text-dio-primary">{note.title}</span>
-                    <button
-                        type="button"
-                        onClick={() => onPrev?.()}
-                        disabled={!onPrev}
-                        aria-label="Previous note"
-                        className={navBtn}
-                    >
-                        <ChevronLeftIcon size={16} />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => onNext?.()}
-                        disabled={!onNext}
-                        aria-label="Next note"
-                        className={navBtn}
-                    >
-                        <ChevronRightIcon size={16} />
-                    </button>
+                    <span className="min-w-0 flex-1 break-words text-[14px] font-semibold leading-[1.3] text-dio-primary">{note.title}</span>
                     <button type="button" title="Open in panel" onClick={onOpenPanel} className={navBtn}>
                         <PanelIcon size={15} />
                     </button>
@@ -195,6 +179,7 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
                         />
                     )}
                 </div>
+                {(previousStep || nextStep) && <StepButtons previous={previousStep} next={nextStep} hint={stepHint} />}
             </div>
             {/* On the corner away from the element, so the card grows from it. */}
             <div
