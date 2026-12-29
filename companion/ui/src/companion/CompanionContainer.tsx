@@ -30,7 +30,7 @@ import HostOverlay from '@/companion/HostOverlay';
 import { debounce } from '@/utils';
 import { MAX_Z } from '@/utils/constants';
 import { AnchorMeta, buildAnchor, findElement, watchPage } from '@/utils/anchor';
-import { pageMatches, reanchorScope, safeUrl, toRelativeUrl } from '@/companion/helpers';
+import { COMPANION_PARAMS, pageMatches, reanchorScope, safeUrl, toRelativeUrl } from '@/companion/helpers';
 
 /** A freshly picked anchor target, captured from a click on the host page. */
 export type PickedTarget = {
@@ -46,12 +46,22 @@ type ComposerState = { editingId: string | null; draft: Draft } | null;
 
 const TOAST_TIMEOUT = 2600;
 
-/** Drop the Hub link's `documentation-id`, so a reload keeps the documentation picked since. */
-function removeDocumentationParam() {
+/** Prefixed so the companion's state never collides with a host site's own keys. */
+const STORAGE_KEYS = {
+    minimized: 'docio:isMinimized',
+    orientation: 'docio:panelOrientation',
+} as const;
+
+/** Drop the companion's query params, so they stay out of the site's address bar. */
+function removeCompanionParams() {
     const url = new URL(window.location.href);
-    if (!url.searchParams.has('documentation-id')) return;
-    url.searchParams.delete('documentation-id');
-    history.replaceState(history.state, '', url);
+    let changed = false;
+    for (const param of COMPANION_PARAMS) {
+        if (!url.searchParams.has(param)) continue;
+        url.searchParams.delete(param);
+        changed = true;
+    }
+    if (changed) history.replaceState(history.state, '', url);
 }
 
 /**
@@ -66,9 +76,9 @@ export default function CompanionContainer() {
     const [settingsUrl, setSettingsUrl] = useState<string | null>(null);
     const [settingsOpen, setSettingsOpen] = useState(false);
 
-    // Persisted UI state (same localStorage keys as the legacy App).
+    // Persisted UI state, under prefixed keys so host sites keep theirs.
     const [orientation, setOrientation] = useState<PanelOrientation>(PanelOrientation.VERTICAL);
-    const [minimized, setMinimized] = useState(() => localStorage.getItem('isMinimized') === 'true');
+    const [minimized, setMinimized] = useState(() => localStorage.getItem(STORAGE_KEYS.minimized) === 'true');
 
     // In-memory UI state.
     const [mode, setMode] = useState<Mode>('view');
@@ -100,13 +110,14 @@ export default function CompanionContainer() {
         // Empty when opened from the toolbar before a documentation is picked.
         const id = rootElement?.getAttribute('data-documentation-id') || null;
         setDocumentationId(id);
+        removeCompanionParams();
         // The toolbar button opens a minimized panel (see content.js).
         const expand = () => setMinimized(false);
         if (!id) expand();
         rootElement?.addEventListener('docio-open', expand);
         setSettingsUrl(rootElement?.getAttribute('data-settings-url') || null);
         setOrientation(
-            (localStorage.getItem('panelOrientation') as PanelOrientation) || PanelOrientation.VERTICAL,
+            (localStorage.getItem(STORAGE_KEYS.orientation) as PanelOrientation) || PanelOrientation.VERTICAL,
         );
 
         if (import.meta.env.VITE_APP_ENV === 'development') {
@@ -120,10 +131,10 @@ export default function CompanionContainer() {
 
     // ---- Persist UI state ----
     useEffect(() => {
-        localStorage.setItem('panelOrientation', orientation);
+        localStorage.setItem(STORAGE_KEYS.orientation, orientation);
     }, [orientation]);
     useEffect(() => {
-        localStorage.setItem('isMinimized', String(minimized));
+        localStorage.setItem(STORAGE_KEYS.minimized, String(minimized));
     }, [minimized]);
 
     // ---- Data ----
@@ -151,7 +162,7 @@ export default function CompanionContainer() {
         setSelectedId(null);
         setTab('page');
         rememberDocumentation(id);
-        removeDocumentationParam();
+        removeCompanionParams();
     };
 
     // ---- Notes derived from annotations + live-DOM flags ----
@@ -615,7 +626,7 @@ export default function CompanionContainer() {
                 <PanelGroup
                     // Remount per dock, so each loads its own saved size.
                     key={orientation}
-                    autoSaveId={`document-io-panel-${orientation}`}
+                    autoSaveId={`docio-panel-${orientation}`}
                     // Panel direction is how panels split, so a vertical dock (right)
                     // means a horizontal split. (Same inversion as the legacy App.)
                     direction={isVertical ? 'horizontal' : 'vertical'}
