@@ -15,6 +15,7 @@
     "dev": "node scripts/dev.mjs",
     "companion": "npm --prefix companion run build",
     "dev:server": "npm run clean && npm run build && node dist/server.js",
+    "seed": "node scripts/seed.mjs",
     "stop": "docker compose down"
   },
   "author": "Sanjay George",

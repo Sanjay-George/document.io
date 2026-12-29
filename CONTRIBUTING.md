@@ -11,6 +11,7 @@ Set up the project with the [Quick start](README.md#quick-start). For anything b
 | `companion/ui/` | The panel shown on the page (React) |
 | `companion/extensions/` | Browser extension that loads the panel |
 | `plugin/` | MCP server and agent skills |
+| `seeds/` | Demo notes that `make seed` adds |
 
 ## Run it while developing
 
@@ -42,6 +43,14 @@ Add or update the `*.stories.tsx` next to a visual component when you change it:
 npm --prefix ui run storybook             # Hub
 npm --prefix companion/ui run storybook   # panel
 ```
+
+## Demo notes
+
+If you change something the demos in `seeds/` point at (this repo's GitHub page or the Hub), update them in the same PR:
+
+1. Delete the **document.io demo** project in the Hub and run `make seed`.
+2. Open both demos and check that every note shows on its element.
+3. Fix the text or `target` in `seeds/*.json`, then repeat.
 
 ## Code conventions
 

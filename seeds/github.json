@@ -1,0 +1,53 @@
+{
+  "documentation": {
+    "title": "Getting started with document.io",
+    "url": "https://github.com/Sanjay-George/document.io"
+  },
+  "annotations": [
+    {
+      "index": 0,
+      "title": "Start here",
+      "value": "This is a note, pinned to the heading it's about. The numbered badges mark the others on this page: click one, or pick a card in the panel.\n\nSwitch to **Annotate** and click any element to add your own. These notes are yours to edit or delete.",
+      "type": "component",
+      "url": "/Sanjay-George/document.io",
+      "target": "h1",
+      "anchor": { "selector": "h1", "tag": "h1", "text": "document.io" }
+    },
+    {
+      "index": 1,
+      "title": "The extension lives here",
+      "value": "After each `git pull`, run `make companion` and reload the extension in `chrome://extensions`.",
+      "type": "component",
+      "url": "/Sanjay-George/document.io",
+      "target": ".react-directory-row-name-cell-large-screen a[title=\"companion\"]",
+      "anchor": { "selector": ".react-directory-row-name-cell-large-screen a[title=\"companion\"]", "tag": "a", "text": "companion" }
+    },
+    {
+      "index": 2,
+      "title": "Connect your coding agent",
+      "value": "This folder has the MCP server and two skills. Once they're set up, try:\n\n- \"Explain how checkout works as a tour on http://localhost:8080\"\n- \"Check my notes on this page\", with the page's link",
+      "type": "component",
+      "url": "/Sanjay-George/document.io",
+      "target": ".react-directory-row-name-cell-large-screen a[title=\"plugin\"]",
+      "anchor": { "selector": ".react-directory-row-name-cell-large-screen a[title=\"plugin\"]", "tag": "a", "text": "plugin" }
+    },
+    {
+      "index": 3,
+      "title": "Read this before annotating work apps",
+      "value": "Notes keep some of the page's text, which can include customer data. It stays in your local database, but an agent that reads the note sees it too.",
+      "type": "component",
+      "url": "/Sanjay-George/document.io",
+      "target": "h2",
+      "anchor": { "selector": "h2", "tag": "h2", "text": "Known limitations and risks" }
+    },
+    {
+      "index": 4,
+      "title": "Found a bug?",
+      "value": "Open an issue with the page's address, the steps and a screenshot.",
+      "type": "component",
+      "url": "/Sanjay-George/document.io",
+      "target": "a[data-tab-item=\"issues\"]",
+      "anchor": { "selector": "a[data-tab-item=\"issues\"]", "tag": "a" }
+    }
+  ]
+}
