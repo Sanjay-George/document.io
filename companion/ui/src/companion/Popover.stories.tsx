@@ -134,7 +134,7 @@ export const Tour: Story = {
         return (
             <>
                 <div className="mb-3 flex h-7 items-center gap-3 text-[12.5px] text-dio-secondary">
-                    You are on {page.replace('*', '4210')}
+                    You are on {page.replace(/\*/g, '4210')}
                     {waiting && <TextButton label="Open a build" onClick={() => open(index + 1)} className="text-dio-primary underline" />}
                 </div>
                 <Popover
