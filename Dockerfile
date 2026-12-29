@@ -33,7 +33,9 @@ COPY package*.json ./
 COPY .env ./
 RUN sed -i 's/MONGO_HOST=localhost/MONGO_HOST=mongo/' .env
 
-RUN npm ci --production
+RUN npm ci --omit=dev
+# The running app doesn't need npm; removing it drops its vulnerable packages.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx && apk upgrade --no-cache
 
 USER nodejs
 EXPOSE 5001

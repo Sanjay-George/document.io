@@ -27,6 +27,9 @@ FROM base AS frontend
 WORKDIR /app
 ENV NODE_ENV=production
 
+# The running app doesn't need npm; removing it drops its vulnerable packages.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx && apk upgrade --no-cache
+
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
