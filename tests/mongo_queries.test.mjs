@@ -10,8 +10,9 @@ let api;
 before(async () => {
     Object.assign(process.env, { MONGO_USER: "u", MONGO_PASSWORD: "p", MONGO_HOST: "localhost", MONGO_PORT: "27017", MONGO_DB: "test" });
     mock.method(MongoClient.prototype, "connect", async () => {});
-    const { default: controller } = await import("../dist/libs/controllers/documentations.js");
-    server = express().use("/documentations", controller.default).listen(0);
+    const { default: projects } = await import("../dist/libs/controllers/projects.js");
+    const { default: documentations } = await import("../dist/libs/controllers/documentations.js");
+    server = express().use("/projects", projects.default).use("/documentations", documentations.default).listen(0);
     await new Promise((resolve) => server.once("listening", resolve));
     api = `http://localhost:${server.address().port}`;
 });
@@ -25,4 +26,13 @@ test("GET /documentations/:id/annotations: keeps URL parameters out of the Mongo
 
     assert.equal(res.status, 200);
     assert.deepEqual(find.mock.calls[0].arguments, [{ documentationId: new ObjectId(DOCUMENTATION_ID) }]);
+});
+
+test("GET /projects: keeps URL parameters out of the Mongo query", async () => {
+    const find = mock.method(Collection.prototype, "find", () => ({ toArray: async () => [] }));
+
+    const res = await fetch(`${api}/projects?projectId[$ne]=x`);
+
+    assert.equal(res.status, 200);
+    assert.deepEqual(find.mock.calls[0].arguments, []);
 });

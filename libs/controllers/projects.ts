@@ -18,8 +18,7 @@ const router = express.Router();
  */
 router.get("/", async (req, res) => {
     try {
-        const projectId = req.query.projectId as string;
-        const projects = await projectDB.getAll(projectId);
+        const projects = await projectDB.getAll();
         res.send(JSON.stringify(projects));
     }
     catch (ex) {
