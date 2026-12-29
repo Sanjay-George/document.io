@@ -6,7 +6,10 @@
 
 Notes on any website, pinned to the element they're about, written by you or your coding agent.
 
-![The companion: reading notes pinned to a GitHub page, then adding a new one](docs/assets/companion-demo.gif)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/agent-tour.png">
+  <img src="docs/assets/agent-tour.gif" alt="A coding agent is asked to explain the refundOrder method on the app. It reads three files and pins three numbered notes to a running shop. Each note explains one step and shows its source line; Next leads from the order page to the stock page.">
+</picture>
 
 ## How it works
 
