@@ -60,7 +60,7 @@ export default function List({
     };
 
     const handleDelete = async (doc: any) => {
-        if (!window.confirm(`Delete “${doc.title}”? This can’t be undone.`)) return;
+        if (!window.confirm(`Delete “${doc.title}”? Its notes are deleted too. This can’t be undone.`)) return;
         if (inFlight.current.has(doc._id)) return;
         inFlight.current.add(doc._id);
         try {

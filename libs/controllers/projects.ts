@@ -132,7 +132,7 @@ router.put("/:id", async (req, res) => {
 });
 
 /**
- * Deletes a project
+ * Deletes a project with its documentations and their annotations
  * @param {string} req.params.id - The ID of the project to delete
  * @returns {boolean} True if the project was deleted, false otherwise
  * @throws {Error} Throws an error if the project could not be deleted
@@ -140,6 +140,12 @@ router.put("/:id", async (req, res) => {
 router.delete("/:id", async (req, res) => {
     try {
         const id = req.params.id;
+        const documentations = await documentationDB.getAll(id);
+        for (const { _id } of documentations as any[]) {
+            await annotationDB.deleteByDocumentationId(_id);
+            await documentationDB.delete(_id);
+        }
+        // Last, so a failed delete can be retried from the Hub
         const result = await projectDB.delete(id);
         res.send(result);
     }

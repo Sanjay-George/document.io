@@ -4,6 +4,7 @@ import express from "express";
 import { Collection, MongoClient, ObjectId } from "mongodb";
 
 const DOCUMENTATION_ID = "507f1f77bcf86cd799439011";
+const PROJECT_ID = "507f1f77bcf86cd799439022";
 let server;
 let api;
 
@@ -35,4 +36,39 @@ test("GET /projects: keeps URL parameters out of the Mongo query", async () => {
 
     assert.equal(res.status, 200);
     assert.deepEqual(find.mock.calls[0].arguments, []);
+});
+
+test("DELETE /projects/:id: deletes the notes, then the documentation, then the project", async (t) => {
+    const documentationId = new ObjectId(DOCUMENTATION_ID);
+    const projectId = new ObjectId(PROJECT_ID);
+    const deleted = [];
+    async function recordDelete(filter) {
+        deleted.push([this.collectionName, filter]);
+        return { deletedCount: 1 };
+    }
+    const find = t.mock.method(Collection.prototype, "find", () => ({ toArray: async () => [{ _id: documentationId }] }));
+    t.mock.method(Collection.prototype, "deleteMany", recordDelete);
+    t.mock.method(Collection.prototype, "deleteOne", recordDelete);
+
+    const res = await fetch(`${api}/projects/${PROJECT_ID}`, { method: "DELETE" });
+
+    assert.equal(await res.json(), true);
+    assert.deepEqual(find.mock.calls[0].arguments, [{ projectId }]);
+    assert.deepEqual(deleted, [
+        ["annotations", { documentationId }],
+        ["pages", { _id: documentationId }],
+        ["documents", { _id: projectId }],
+    ]);
+});
+
+test("DELETE /projects/:id: keeps the project when deleting its notes fails", async (t) => {
+    t.mock.method(console, "error", () => {});
+    t.mock.method(Collection.prototype, "find", () => ({ toArray: async () => [{ _id: new ObjectId(DOCUMENTATION_ID) }] }));
+    t.mock.method(Collection.prototype, "deleteMany", async () => { throw new Error("connection lost"); });
+    const deleteOne = t.mock.method(Collection.prototype, "deleteOne", async () => ({ deletedCount: 1 }));
+
+    const res = await fetch(`${api}/projects/${PROJECT_ID}`, { method: "DELETE" });
+
+    assert.equal(res.status, 500);
+    assert.equal(deleteOne.mock.callCount(), 0);
 });
