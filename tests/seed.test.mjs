@@ -7,7 +7,6 @@ import express from "express";
 
 const PROJECT_ID = "507f1f77bcf86cd799439011";
 const PROJECT_TITLE = "document.io demo";
-const UNUSED_PORT = 1;
 const demos = readdirSync("seeds").map((file) => JSON.parse(readFileSync(`seeds/${file}`, "utf8")));
 let server;
 
@@ -25,6 +24,13 @@ async function startApi({ projects, documentations }) {
     server = app.listen(0);
     await new Promise((resolve) => server.once("listening", resolve));
     return { port: server.address().port, posted };
+}
+
+/** A port nothing listens on: the stub API's, once it has stopped. */
+async function getClosedPort() {
+    const { port } = await startApi({ projects: [], documentations: [] });
+    await new Promise((resolve) => server.close(resolve));
+    return port;
 }
 
 const runSeed = (port) => promisify(execFile)("node", ["scripts/seed.mjs"], { env: { ...process.env, PORT: port } });
@@ -49,7 +55,9 @@ test("seed: adds nothing when the demos are already there", async () => {
 });
 
 test("seed: exits with an error when the API is down", async () => {
-    const run = runSeed(UNUSED_PORT);
+    const port = await getClosedPort();
 
-    await assert.rejects(run, { code: 1 });
+    const run = runSeed(port);
+
+    await assert.rejects(run, { code: 1, stderr: /ECONNREFUSED/ });
 });
