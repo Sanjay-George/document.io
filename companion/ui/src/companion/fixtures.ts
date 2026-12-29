@@ -90,7 +90,7 @@ export const sampleDocumentations: SiteDocumentation[] = [
 
 /** Where a note's Previous and Next can lead. */
 export const sampleSteps: Record<'here' | 'elsewhere' | 'anyPage', TourStep> = {
-    here: { title: 'Find your build', place: 'On this page', leavesPage: false, onGo: () => {} },
-    elsewhere: { title: 'Check it went live', place: 'Opens /environments/production', leavesPage: true, onGo: () => {} },
-    anyPage: { title: 'Read the build log', place: 'A page like /builds/*', leavesPage: true, onGo: () => {} },
+    here: { title: 'Find your build', onGo: () => {} },
+    elsewhere: { title: 'Check it went live', page: '/releases', onGo: () => {} },
+    anyPage: { title: 'Read the build log', page: '/builds/*', onGo: () => {} },
 };

@@ -129,7 +129,7 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
                     className="flex cursor-grab touch-none select-none items-center gap-[11px] px-[15px] pb-[11px] pt-[14px] active:cursor-grabbing"
                 >
                     <NumberCircle number={note.n} variant="selected" />
-                    <span className="flex-1 text-[14px] font-semibold leading-[1.3] text-dio-primary">{note.title}</span>
+                    <span className="min-w-0 flex-1 break-words text-[14px] font-semibold leading-[1.3] text-dio-primary">{note.title}</span>
                     <button type="button" title="Open in panel" onClick={onOpenPanel} className={navBtn}>
                         <PanelIcon size={15} />
                     </button>
@@ -179,12 +179,7 @@ const Popover = forwardRef<HTMLDivElement, Props>(function Popover(
                         />
                     )}
                 </div>
-                {stepHint && (
-                    <div role="status" className="flex-none border-0 border-t border-solid border-dio-ink/10 bg-dio-tint-orange-2 px-[15px] py-2.5 text-[12.5px] leading-[1.45] text-dio-accent-ink">
-                        {stepHint}
-                    </div>
-                )}
-                {(previousStep || nextStep) && <StepButtons previous={previousStep} next={nextStep} />}
+                {(previousStep || nextStep) && <StepButtons previous={previousStep} next={nextStep} hint={stepHint} />}
             </div>
             {/* On the corner away from the element, so the card grows from it. */}
             <div

@@ -676,7 +676,7 @@ export default function CompanionContainer() {
                 previousStep={tour.previousStep}
                 nextStep={tour.nextStep}
                 stepHint={tour.waiting && !tour.waiting.hasAddress
-                    ? `Note ${tour.waiting.n} is on every page like ${tour.waiting.url}. Open any of them and the note opens there.`
+                    ? `Open any page like ${tour.waiting.url} to see note ${tour.waiting.n}.`
                     : undefined}
                 onSelectNote={(id) => toggleNote(id, 'popover')}
                 onCloseSelected={() => setSelectedId(null)}

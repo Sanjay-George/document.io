@@ -86,26 +86,28 @@ describe('Page: a tour across pages', () => {
 
     it('Next opens the next page, and its note once the element is there', async () => {
         await startOn(ORDERS, 'order', 1);
-        const place = getStep('Next')!.textContent;
+        const { textContent, title } = getStep('Next')!;
 
         await click(getStep('Next')!);
         const routeAfterClick = getRoute();
         await visit(STOCK, 'stock');
 
-        expect(place).toContain(`Opens ${STOCK}`);
+        expect(textContent).toBe('Next · different page');
+        expect(title).toContain(`Opens ${STOCK}`);
         expect(routeAfterClick).toBe(STOCK);
         await vi.waitFor(() => expect(getOpenNote()).toBe('stock'));
     });
 
     it('Previous opens the page before, and its note', async () => {
         await startOn(STOCK, 'stock', 2);
-        const place = getStep('Previous')!.textContent;
+        const { textContent, title } = getStep('Previous')!;
 
         await click(getStep('Previous')!);
         const routeAfterClick = getRoute();
         await visit(ORDERS, 'order');
 
-        expect(place).toContain(`Opens ${ORDERS}`);
+        expect(textContent).toBe('Prev · different page');
+        expect(title).toContain(`Opens ${ORDERS}`);
         expect(routeAfterClick).toBe(ORDERS);
         await vi.waitFor(() => expect(getOpenNote()).toBe('order'));
     });
@@ -128,6 +130,17 @@ describe('Page: a tour across pages', () => {
 
         expect(getRoute()).toBe(STOCK);
         expect(handle.shadow.querySelector('[role="status"]')?.textContent).toContain(ANY_ITEM);
+    });
+
+    it('names the whole address when its * is in the query', async () => {
+        const anyOrder = '/orders?id=*';
+        data.notes = [buildNote('stock', STOCK, 0), buildNote('order', anyOrder, 1)];
+        await startOn(STOCK, 'stock', 1);
+
+        await click(getStep('Next')!);
+
+        expect(getStep('Next')!.title).toContain(`Any page like ${anyOrder}`);
+        expect(handle.shadow.querySelector('[role="status"]')?.textContent).toContain(anyOrder);
     });
 
     it('opens a note without an exact address on any page that matches, then returns to that page', async () => {

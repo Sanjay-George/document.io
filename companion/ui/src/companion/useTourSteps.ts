@@ -42,6 +42,11 @@ export function useTourSteps(
     const isOnPage = (note: Note) => note.onPage !== false;
     /** Null for a `*` page that wasn't opened yet. */
     const getAddress = (note: Note) => (note.url.includes('*') ? progress.visited[note.id] ?? null : note.url);
+    /** A `*` address stays whole, as its `*` can be in the query. */
+    const describeAddress = (note: Note) => {
+        const address = getAddress(note);
+        return address ? toRelativeUrl(address) : note.url;
+    };
 
     const goToNote = (id: string) => {
         const note = notes.find((n) => n.id === id);
@@ -80,12 +85,9 @@ export function useTourSteps(
 
     const buildStep = (note?: Note): TourStep | null => {
         if (!note) return null;
-        const address = getAddress(note);
-        const place = address ? `Opens ${toRelativeUrl(address)}` : `A page like ${note.url}`;
         return {
             title: note.title,
-            place: isOnPage(note) ? 'On this page' : place,
-            leavesPage: !isOnPage(note),
+            page: isOnPage(note) ? undefined : describeAddress(note),
             onGo: () => goToNote(note.id),
         };
     };
@@ -97,7 +99,7 @@ export function useTourSteps(
         previousStep: index < 0 ? null : buildStep(steps[index - 1]),
         nextStep: index < 0 ? null : buildStep(steps[index + 1]),
         /** The note to open once its page is, and where that is. */
-        waiting: waiting && !isOnPage(waiting) ? { n: waiting.n, url: toRelativeUrl(waiting.url), hasAddress: !!getAddress(waiting) } : null,
+        waiting: waiting && !isOnPage(waiting) ? { n: waiting.n, url: describeAddress(waiting), hasAddress: !!getAddress(waiting) } : null,
         goToNote,
         stopWaiting,
     };

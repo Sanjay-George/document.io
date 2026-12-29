@@ -57,9 +57,8 @@ export interface Note {
 /** Where Previous or Next leads. */
 export interface TourStep {
     title: string;
-    /** Shown on the button, e.g. "On this page" or "Opens /stock". */
-    place: string;
-    leavesPage: boolean;
+    /** The other page it leads to, e.g. "/stock", or "/stock/*" when any match will do. */
+    page?: string;
     onGo: () => void;
 }
 
