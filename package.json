@@ -16,7 +16,7 @@
     "dev": "node scripts/dev.mjs",
     "companion": "npm --prefix companion run build",
     "dev:server": "npm run prestart && node dist/server.js",
-    "stop": "docker compose stop mongo mongo-express"
+    "stop": "docker compose stop mongo"
   },
   "author": "Sanjay George",
   "license": "ISC",

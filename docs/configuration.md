@@ -9,7 +9,6 @@
 | Hub (UI) | `3000` | Next.js default |
 | API | `5001` | `PORT` in `.env` |
 | MongoDB | `27017` | `docker-compose.yml` and `MONGO_PORT` in `.env` |
-| Mongo Express | `8081` | `docker-compose.yml` |
 
 **If you change the API port**, point both clients at the new one:
 
@@ -22,10 +21,10 @@ The defaults are `root` / `example`. To change the password, update both:
 
 | File | Key |
 |---|---|
-| `docker-compose.yml` | `MONGO_INITDB_ROOT_PASSWORD` (and `ME_CONFIG_MONGODB_ADMINPASSWORD`) |
+| `docker-compose.yml` | `MONGO_INITDB_ROOT_PASSWORD` |
 | `.env` | `MONGO_PASSWORD` |
 
-Mongo Express (a database browser) runs at http://localhost:8081.
+To browse the database, connect [MongoDB Compass](https://www.mongodb.com/products/tools/compass) to `mongodb://root:example@localhost:27017`.
 
 ## Environment variables
 

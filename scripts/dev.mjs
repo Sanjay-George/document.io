@@ -37,7 +37,7 @@ function ensureDependencies(dir) {
 
 function startDatabase() {
     console.log("• Starting MongoDB (docker compose)");
-    if (!run("docker", ["compose", "up", "-d", "mongo", "mongo-express"])) {
+    if (!run("docker", ["compose", "up", "-d", "mongo"])) {
         fail("Could not start MongoDB. Is Docker installed and running?");
     }
 }
