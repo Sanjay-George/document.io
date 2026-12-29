@@ -9,7 +9,7 @@ services:
       dockerfile: Dockerfile
       target: backend
     ports:
-      - "5000:5000"
+      - "5001:5001"
     depends_on:
       - mongo
     restart: always
@@ -26,7 +26,7 @@ services:
     restart: always
 
   mongo:
-    image: mongo
+    image: mongo:8.2.12@sha256:e0ce8c35124d4a9f9785532d1f268f39e9728ffa1cb38f46fa482436424c4bd3
     restart: always
     ports:
       - 27017:27017
@@ -35,18 +35,6 @@ services:
       MONGO_INITDB_ROOT_PASSWORD: example
     volumes:
       - mongo_data:/data/db
-    
-
-  mongo-express:
-    image: mongo-express
-    restart: always
-    ports:
-      - 8081:8081
-    environment:
-      ME_CONFIG_MONGODB_ADMINUSERNAME: root
-      ME_CONFIG_MONGODB_ADMINPASSWORD: example
-      ME_CONFIG_MONGODB_URL: "mongodb://root:example@mongo:27017/"
-      ME_CONFIG_BASICAUTH: false
 
 
 volumes:

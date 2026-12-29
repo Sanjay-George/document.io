@@ -1,6 +1,5 @@
 import express from "express";
 import AnnotationDB from "../database/annotation";
-import { AnnotationFilters } from "../filters/annotation_filters";
 import DocumentationDB from "../database/documentation";
 import ProjectDB from "../database/project";
 import { Documentation } from "../models/documentation";
@@ -68,14 +67,7 @@ router.get("/:id", async (req, res) => {
 router.get("/:id/annotations", async (req, res) => {
     try {
         const docId = req.params.id;
-        const filters = req.query as AnnotationFilters;
-
-        // TODO: Add middleware to decode all query parameters
-        Object.keys(filters).forEach(key => {
-            filters[key] = decodeURIComponent(filters[key]);
-        });
-
-        const annotations = await annotationDB.getAll(docId, filters);
+        const annotations = await annotationDB.getAll(docId);
         res.send(JSON.stringify(annotations));
     }
     catch (ex) {

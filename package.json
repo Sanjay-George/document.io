@@ -7,7 +7,7 @@
   },
   "scripts": {
     "audit": "npm audit",
-    "test": "echo \"(no backend tests yet)\" && exit 0",
+    "test": "npm run build && node --test \"tests/**/*.test.mjs\"",
     "build": "tsc",
     "clean": "rimraf dist",
     "prestart": "npm run clean && npm run build",
@@ -16,7 +16,7 @@
     "dev": "node scripts/dev.mjs",
     "companion": "npm --prefix companion run build",
     "dev:server": "npm run prestart && node dist/server.js",
-    "stop": "docker compose stop mongo mongo-express"
+    "stop": "docker compose stop mongo"
   },
   "author": "Sanjay George",
   "license": "ISC",

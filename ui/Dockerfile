@@ -1,6 +1,6 @@
 # # TODO: Check https://github.com/vercel/next.js/blob/canary/examples/with-docker/Dockerfile
 
-FROM node:20-alpine AS base
+FROM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS base
 
 # Stage1: Install dependencies only when needed
 FROM base AS deps
@@ -27,9 +27,11 @@ FROM base AS frontend
 WORKDIR /app
 ENV NODE_ENV=production
 
+# The running app doesn't need npm; removing it drops its vulnerable packages.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx && apk upgrade --no-cache
+
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
-COPY --from=builder /app/public ./public
 
 RUN mkdir .next
 RUN chown nextjs:nodejs .next

@@ -23,9 +23,8 @@ export default class ProjectDB {
         return project;
     }
 
-    async getAll(projectId?: string) {
-        const query = projectId ? { project: projectId } : {};
-        const projects = await this.collection.find(query).toArray();
+    async getAll() {
+        const projects = await this.collection.find().toArray();
         return projects;
     }
 
