@@ -54,6 +54,15 @@ export interface Note {
     broken?: boolean;
 }
 
+/** Where Previous or Next leads. */
+export interface TourStep {
+    title: string;
+    /** Shown on the button, e.g. "On this page" or "Opens /stock". */
+    place: string;
+    leavesPage: boolean;
+    onGo: () => void;
+}
+
 /** A reply under a note, ready to show. */
 export interface NoteReply {
     id: string;

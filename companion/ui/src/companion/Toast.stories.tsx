@@ -12,5 +12,5 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** `ok` auto-dismisses; switch `tone` to `warn` for the persistent treatment. */
+/** `ok` auto-dismisses; switch `tone` to `warn` for the persistent treatment. Set `action` to add a button. */
 export const Default: Story = {};

@@ -139,7 +139,7 @@ describe('moving the note popup', () => {
     it('opens beside the element when stepping to the next note', async () => {
         await drag(getHeader(handle), 100, 50);
 
-        await click(getHeader(handle).querySelector('[aria-label="Next note"]')!);
+        await click(getCard(handle).querySelector('[aria-label^="Next note"]')!);
 
         expect(getPosition(handle)).toEqual({ ...OPENS_AT, left: '41px' });
     });

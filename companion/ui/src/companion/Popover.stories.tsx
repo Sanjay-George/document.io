@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import Popover from '@/companion/Popover';
-import { sampleNotes } from '@/companion/fixtures';
+import { sampleNotes, sampleSteps } from '@/companion/fixtures';
 import { appendReply, clampPopoverSize, editReply, removeReply } from '@/companion/helpers';
 import { Note, PopoverPosition, PopoverSize } from '@/companion/types';
 import { PanelOrientation } from '@/models/panelOrientation';
@@ -24,8 +24,8 @@ const meta = {
         onEditReply: noop,
         onDeleteReply: noop,
         onToggleResolved: noop,
-        onPrev: noop,
-        onNext: noop,
+        previousStep: sampleSteps.here,
+        nextStep: sampleSteps.elsewhere,
         onResize: noop,
         onMove: noop,
         style: { position: 'absolute', left: 0, top: 0 },
@@ -35,13 +35,13 @@ const meta = {
         placement: { control: 'inline-radio', options: ['below', 'above'] },
     },
     // Popover is position:fixed; render it relative to the story frame instead.
-    decorators: [(Story) => <div className="relative h-[320px] w-[340px]">{Story()}</div>],
+    decorators: [(Story) => <div className="relative h-[380px] w-[340px]">{Story()}</div>],
 } satisfies Meta<typeof Popover>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Reply and Resolve update the note. Drag the header to move, the corner to resize; `placement` picks which corner. `orientation` picks the panel icon. Clear `onPrev`/`onNext` to hide the prev/next stepper in the header. */
+/** Reply and Resolve update the note. Drag the header to move, the corner to resize; `placement` picks which corner. `orientation` picks the panel icon. Clear `previousStep` and `nextStep` to hide the step buttons; `stepHint` shows above them. */
 export const Default: Story = {
     render: function Conversation(args) {
         const [note, setNote] = useState<Note>(args.note);
