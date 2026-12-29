@@ -4,7 +4,12 @@ import express from "express";
 import { Collection, MongoClient, ObjectId } from "mongodb";
 
 const DOCUMENTATION_ID = "507f1f77bcf86cd799439011";
+const SECOND_DOCUMENTATION_ID = "507f1f77bcf86cd799439033";
 const PROJECT_ID = "507f1f77bcf86cd799439022";
+const NOTES_COLLECTION = "annotations";
+const DOCUMENTATIONS_COLLECTION = "pages";
+const PROJECTS_COLLECTION = "documents";
+const SERVER_ERROR_STATUS = 500;
 let server;
 let api;
 
@@ -19,6 +24,25 @@ before(async () => {
 });
 
 after(() => server.close());
+
+const deleteProject = (projectId) => fetch(`${api}/projects/${projectId}`, { method: "DELETE" });
+
+function mockFindDocumentations(testContext, documentationIds) {
+    const documentations = documentationIds.map((id) => ({ _id: new ObjectId(id) }));
+    return testContext.mock.method(Collection.prototype, "find", () => ({ toArray: async () => documentations }));
+}
+
+/** Records each delete as { collection, filter }, in the order they happen. */
+function recordDeletes(testContext) {
+    const recordedDeletes = [];
+    async function recordDelete(filter) {
+        recordedDeletes.push({ collection: this.collectionName, filter });
+        return { deletedCount: 1 };
+    }
+    testContext.mock.method(Collection.prototype, "deleteMany", recordDelete);
+    testContext.mock.method(Collection.prototype, "deleteOne", recordDelete);
+    return recordedDeletes;
+}
 
 test("GET /documentations/:id/annotations: keeps URL parameters out of the Mongo query", async () => {
     const find = mock.method(Collection.prototype, "find", () => ({ toArray: async () => [] }));
@@ -38,40 +62,35 @@ test("GET /projects: keeps URL parameters out of the Mongo query", async () => {
     assert.deepEqual(find.mock.calls[0].arguments, []);
 });
 
-test("DELETE /projects/:id: deletes every documentation after its notes, then the project", async (t) => {
-    const firstId = new ObjectId(DOCUMENTATION_ID);
-    const secondId = new ObjectId("507f1f77bcf86cd799439033");
+test("DELETE /projects/:id: with two documentations, deletes each one after its notes, then the project", async (testContext) => {
     const projectId = new ObjectId(PROJECT_ID);
-    const deleted = [];
-    async function recordDelete(filter) {
-        deleted.push([this.collectionName, filter]);
-        return { deletedCount: 1 };
-    }
-    const find = t.mock.method(Collection.prototype, "find", () => ({ toArray: async () => [{ _id: firstId }, { _id: secondId }] }));
-    t.mock.method(Collection.prototype, "deleteMany", recordDelete);
-    t.mock.method(Collection.prototype, "deleteOne", recordDelete);
+    const firstDocumentationId = new ObjectId(DOCUMENTATION_ID);
+    const secondDocumentationId = new ObjectId(SECOND_DOCUMENTATION_ID);
+    const findDocumentationsMock = mockFindDocumentations(testContext, [DOCUMENTATION_ID, SECOND_DOCUMENTATION_ID]);
+    const recordedDeletes = recordDeletes(testContext);
 
-    const res = await fetch(`${api}/projects/${PROJECT_ID}`, { method: "DELETE" });
+    const response = await deleteProject(PROJECT_ID);
+    const isProjectDeleted = await response.json();
 
-    assert.equal(await res.json(), true);
-    assert.deepEqual(find.mock.calls[0].arguments, [{ projectId }]);
-    assert.deepEqual(deleted, [
-        ["annotations", { documentationId: firstId }],
-        ["pages", { _id: firstId }],
-        ["annotations", { documentationId: secondId }],
-        ["pages", { _id: secondId }],
-        ["documents", { _id: projectId }],
+    assert.equal(isProjectDeleted, true);
+    assert.deepEqual(findDocumentationsMock.mock.calls[0].arguments, [{ projectId }]);
+    assert.deepEqual(recordedDeletes, [
+        { collection: NOTES_COLLECTION, filter: { documentationId: firstDocumentationId } },
+        { collection: DOCUMENTATIONS_COLLECTION, filter: { _id: firstDocumentationId } },
+        { collection: NOTES_COLLECTION, filter: { documentationId: secondDocumentationId } },
+        { collection: DOCUMENTATIONS_COLLECTION, filter: { _id: secondDocumentationId } },
+        { collection: PROJECTS_COLLECTION, filter: { _id: projectId } },
     ]);
 });
 
-test("DELETE /projects/:id: keeps the project when deleting its notes fails", async (t) => {
-    t.mock.method(console, "error", () => {});
-    t.mock.method(Collection.prototype, "find", () => ({ toArray: async () => [{ _id: new ObjectId(DOCUMENTATION_ID) }] }));
-    t.mock.method(Collection.prototype, "deleteMany", async () => { throw new Error("connection lost"); });
-    const deleteOne = t.mock.method(Collection.prototype, "deleteOne", async () => ({ deletedCount: 1 }));
+test("DELETE /projects/:id: when deleting the notes fails, returns an error and keeps the project", async (testContext) => {
+    mockFindDocumentations(testContext, [DOCUMENTATION_ID]);
+    const recordedDeletes = recordDeletes(testContext);
+    testContext.mock.method(Collection.prototype, "deleteMany", async () => { throw new Error("Deleting the notes failed"); });
+    testContext.mock.method(console, "error", () => {});
 
-    const res = await fetch(`${api}/projects/${PROJECT_ID}`, { method: "DELETE" });
+    const response = await deleteProject(PROJECT_ID);
 
-    assert.equal(res.status, 500);
-    assert.equal(deleteOne.mock.callCount(), 0);
+    assert.equal(response.status, SERVER_ERROR_STATUS);
+    assert.deepEqual(recordedDeletes, []);
 });
