@@ -46,7 +46,7 @@ const cardEnd = [
 ];
 
 const change: Workflow = {
-    title: "Ask for a change where you see it",
+    title: "Point at it, get it done",
     text: "Pin a note on the element. Your agent finds the code, makes the change and replies on the note.",
     label: "A person pins a note on the Payment card asking to show when it was paid. A coding agent reads the note, edits PaymentCard.tsx, the paid date appears on the card, and the agent replies on the note.",
     url: "localhost:8080/orders/1042",
@@ -84,8 +84,8 @@ const change: Workflow = {
 };
 
 const query: Workflow = {
-    title: "See what’s behind every number",
-    text: "Pin a question on the widget. Your agent traces it to the query and answers on the note.",
+    title: "Get the logic behind every widget",
+    text: "Product owner, or new to the code? Pin a question on the widget. Your agent traces it to the query and answers on the note.",
     label: "A person pins a note on the Orders per day chart asking which query is behind it. A coding agent follows the chart from Dashboard.tsx to orders.sql and replies on the note: it reads daily_stats, which a nightly job fills, so today is empty. The reply names the file and line.",
     url: "localhost:8080/dashboard",
     sceneMs: [1700, 2300, 1900, 1300, 2200, 4800],

@@ -372,12 +372,13 @@ export default function HostOverlay({
                             pointerEvents: mode === 'edit' ? 'none' : 'auto',
                         }}
                     >
-                        {(spread ? group : [first]).map((note) => (
+                        {(spread ? group : [first]).map((note, i) => (
                             <Badge
                                 key={note.id}
                                 number={note.n}
                                 state={note.id === selectedId ? 'selected' : 'idle'}
                                 hiddenCount={spread ? 0 : group.length - 1}
+                                spreadIndex={i}
                                 onClick={() => onSelectNote(note.id)}
                             />
                         ))}
