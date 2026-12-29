@@ -1,4 +1,4 @@
-FROM node:20-alpine AS base
+FROM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS base
 
 # Stage 1: Install dependencies
 FROM base as builder
@@ -36,7 +36,7 @@ RUN sed -i 's/MONGO_HOST=localhost/MONGO_HOST=mongo/' .env
 RUN npm ci --production
 
 USER nodejs
-EXPOSE 5000
+EXPOSE 5001
 
 CMD [ "node", "dist/server.js" ]
 
