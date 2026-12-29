@@ -2,7 +2,7 @@ import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 const listeners = {};
-const session = {};
+const session = new Map();
 const calls = { sendMessage: [], executeScript: [] };
 let sendMessageFails = true;
 
@@ -10,18 +10,20 @@ globalThis.chrome = {
     runtime: {
         id: 'ext',
         getURL: (p) => `chrome-extension://ext/${p}`,
-        onInstalled: { addListener() {} },
-        onMessage: { addListener() {} },
+        onInstalled: { addListener(fn) { listeners.installed = fn; } },
+        onMessage: { addListener(fn) { listeners.message = fn; } },
     },
     storage: {
         local: { get: async () => ({}) },
         session: {
             get: async (key) => {
-                if (key === null) return { ...session };
-                return typeof key === 'string' ? { [key]: session[key] } : {};
+                if (key === null) return Object.fromEntries(session);
+                return typeof key === 'string' ? Object.fromEntries([[key, session.get(key)]]) : {};
             },
-            set: async (obj) => { Object.assign(session, obj); },
-            remove: async () => {},
+            set: async (obj) => {
+                for (const [key, value] of Object.entries(obj)) session.set(key, value);
+            },
+            remove: async (key) => { session.delete(key); },
         },
     },
     action: { onClicked: { addListener(fn) { listeners.clicked = fn; } } },
@@ -30,15 +32,15 @@ globalThis.chrome = {
             calls.sendMessage.push({ tabId, msg });
             if (sendMessageFails) throw new Error('Receiving end does not exist');
         },
-        onRemoved: { addListener() {} },
+        onRemoved: { addListener(fn) { listeners.tabRemoved = fn; } },
     },
     scripting: {
         executeScript: async (opts) => { calls.executeScript.push(opts); },
     },
     webNavigation: {
-        onBeforeNavigate: { addListener() {} },
-        onCommitted: { addListener() {} },
-        onHistoryStateUpdated: { addListener() {} },
+        onBeforeNavigate: { addListener(fn) { listeners.beforeNavigate = fn; } },
+        onCommitted: { addListener(fn) { listeners.committed = fn; } },
+        onHistoryStateUpdated: { addListener(fn) { listeners.historyStateUpdated = fn; } },
     },
 };
 
