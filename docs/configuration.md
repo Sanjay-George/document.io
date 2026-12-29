@@ -1,6 +1,8 @@
 # Configuration
 
-`make setup` (Windows: `npm run setup`) and `make dev` create `.env` and `ui/.env` from their `.env.example` files if they don't exist yet. Edit those files to change the defaults.
+`make start` (Windows: `npm run start`) and `make dev` create `.env` and `ui/.env` from their `.env.example` files if they don't exist yet. Edit those files to change the defaults.
+
+`make start` copies the settings into the Docker images, so run it again after each change. If you change the Hub or API port, also update `ports` in `docker-compose.yml`.
 
 ## Ports
 

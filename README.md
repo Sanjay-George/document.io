@@ -6,41 +6,78 @@ Notes on any website, pinned to the element they're about, written by you or you
 
 ## How it works
 
-- **Read**: numbered badges mark the notes on a page. Pick one in the side panel to jump to its element.
+- **Organize**: in the Hub, create a project and add a doc for the page you want to annotate. Open it from there, or click the extension icon on any page and pick a doc for that site.
 - **Annotate**: switch to Annotate, click any element and write a Markdown note.
-- **Organize**: the Hub groups notes into projects and docs. Open a doc from the Hub to bring up the companion on its page, or click the extension icon on any page and pick a doc for that site.
+- **Read**: numbered badges mark the notes on a page. Pick one in the side panel to jump to its element.
 - **Work with your agent**: ask it to explain code as a tour on the running app, or to act on your notes and reply on each one.
+
+```mermaid
+flowchart TB
+  companion["Companion<br/>(browser extension)"] -->|notes on the page| api[API]
+  hub["Hub<br/>(web app)"] -->|projects and docs| api
+  agent[Coding agent] -->|MCP server| api
+  api --> db[(MongoDB)]
+```
+
+The Hub, API and database all run on your machine.
 
 ## Quick start
 
-Requires **Node.js 24+** and **Docker** (running).
+You need **Git**, **Node.js 24+**, **Docker** (running) and **Chrome or Edge**.
 
 1. **Start the Hub and API**
 
    ```bash
    git clone https://github.com/Sanjay-George/document.io.git
    cd document.io
-   make setup      # Windows: npm run setup
-   make dev        # Windows: npm run dev
+   make start      # Windows: npm run start
    ```
 
-   `make setup` creates the `.env` files and installs dependencies in every package. Rerun it whenever dependencies change.
+   The first start can take a few minutes. It's ready when http://localhost:3000 opens.
 
-2. **Build the companion** (Chrome or Edge), in a second terminal:
+2. **Build the companion**, the browser extension
 
    ```bash
    make companion  # Windows: npm run companion
    ```
 
-   Open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and select `companion/extensions`. After each rebuild, reload extension.
+   Open `chrome://extensions` (or `edge://extensions`), turn on **Developer mode**, click **Load unpacked** and select `companion/extensions`. Reload any tab that was already open before you use the companion on it.
 
-3. **Annotate a page**: open http://localhost:3000, create a project, add a documentation with the page URL, then click **Open**.
+3. **Pin your first note**
 
-4. **Connect your coding agent** (optional): add `node <path-to-document.io>/plugin/mcp/server.mjs` as a stdio MCP server, and the skills in `plugin/skills`. For Claude Code, install the [plugin](plugin/README.md) instead.
+   - In the Hub (http://localhost:3000), click **New project**, then **Add documentation** with the address of the page you want to annotate.
+   - Click **Open**. The page opens with the companion panel.
+   - Switch to **Annotate**, click an element, write a note and save it.
 
-`Ctrl+C` stops the dev servers and `make stop` stops MongoDB. To change ports or credentials, see [Configuration](docs/configuration.md).
+4. **Connect your coding agent** (optional)
+
+   - **Claude Code**: install the [plugin](plugin/README.md). It includes the MCP server and both skills.
+   - **Other agents**: add the MCP server to your agent's config, then copy the folders in `plugin/skills` to where it keeps its skills. Many agents use this format:
+
+     ```json
+     {
+       "mcpServers": {
+         "docio": {
+           "command": "node",
+           "args": ["/path/to/document.io/plugin/mcp/server.mjs"]
+         }
+       }
+     }
+     ```
+
+To change ports or credentials, see [Configuration](docs/configuration.md).
 
 ## Known limitations and risks
 
-- **Page text is stored locally.** Each note keeps up to 60 characters of the text on either side of its element, so a note on a table row stores that row's data (names, order numbers) in your local database. An agent that reads the note sees that text too.
-- **No notes inside iframes.** A note on framed content can only ring the whole frame.
+- **No login.** As of now, it's built for one person on their own machine, so run it only on a network you trust.
+- **Page text is stored locally.** Each note keeps up to 120 characters of its element's text, up to 60 on either side, and some from the box around it. So a note on a table row stores that row's data (names, order numbers) in your local database. An agent that reads the note sees that text too.
+- **Pinning is still a bit fragile.** Notes survive small design changes, but after a major redesign you may need to re-anchor some of them.
+- **Limited element support:**
+
+  - Images, videos and canvas apps (such as Figma) can't be pinned.
+  - Iframes: nothing inside them can be pinned.
+  - Web components: only the whole component can be pinned, not its parts.
+
+## Contributing
+
+Bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
