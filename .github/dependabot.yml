@@ -4,12 +4,24 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
   - package-ecosystem: docker
     directories: [/, /ui]
     schedule:
-      interval: weekly
+      interval: monthly
+    groups:
+      docker-images:
+        patterns: ["*"]
+    ignore: # Node majors move together with CI and .nvmrc
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker-compose
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    ignore: # Mongo majors need a data migration
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
