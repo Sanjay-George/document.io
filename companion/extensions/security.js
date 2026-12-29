@@ -69,12 +69,16 @@ export function parseApiHost(raw) {
     return url.origin;
 }
 
-const getSite = (address) => new URL(address).host.replace(/^www\./, "");
+const getHost = (url) => url.host.replace(/^www\./, "");
 
-/** Whether both addresses are on the same site; http/https and www. don't matter. */
-export function isSameSite(address, otherAddress) {
+/** Whether a page is on the site a documentation was saved for; www. doesn't matter. */
+export function isSameSite(savedAddress, pageOrigin) {
     try {
-        return getSite(address) === getSite(otherAddress);
+        const saved = new URL(savedAddress);
+        const page = new URL(pageOrigin);
+        // Anyone on the network can add scripts to an http page.
+        if (saved.protocol === "https:" && page.protocol !== "https:") return false;
+        return getHost(saved) === getHost(page);
     } catch {
         return false;
     }

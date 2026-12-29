@@ -80,8 +80,12 @@ test("parseApiHost: refuses paths, queries, logins and other schemes", () => {
     }
 });
 
-test("isSameSite: ignores the path, http/https and www.", () => {
+test("isSameSite: ignores the path, www. and a move from http to https", () => {
     assert.equal(isSameSite("http://example.com/orders?tab=2", "https://www.example.com"), true);
+});
+
+test("isSameSite: refuses an http page for a documentation saved on https", () => {
+    assert.equal(isSameSite("https://example.com/orders", "http://example.com"), false);
 });
 
 test("isSameSite: tells other hosts, ports and subdomains apart", () => {
