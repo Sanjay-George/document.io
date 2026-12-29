@@ -1,7 +1,6 @@
 import { ObjectId } from "mongodb";
 import { dbName, getClient, uri } from "./db_client";
 import { AnchorMeta, Annotation, Reply } from "../models/annotation";
-import { AnnotationFilters } from "../filters/annotation_filters";
 
 const client = getClient();
 
@@ -42,8 +41,8 @@ export default class AnnotationDB {
         return this.mapToAnnotation(annotation);
     }
 
-    async getAll(documentationId: string, filters?: AnnotationFilters): Promise<Annotation[]> {
-        const query = { documentationId: new ObjectId(documentationId), ...filters };
+    async getAll(documentationId: string): Promise<Annotation[]> {
+        const query = { documentationId: new ObjectId(documentationId) };
         const annotatations = await this.collection.find(query).toArray();
         return annotatations.map(this.mapToAnnotation);
     }
