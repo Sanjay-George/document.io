@@ -2,7 +2,7 @@
 
 `make start` (Windows: `npm run start`) and `make dev` create `.env` and `ui/.env` from their `.env.example` files if they don't exist yet. Edit those files to change the defaults.
 
-`make start` copies the settings into the Docker images, so run it again after each change. If you change the Hub or API port, also update `ports` in `docker-compose.yml`.
+`make start` copies the settings into the Docker images, so run it again after each change. If you change the Hub or API port, also update `ports` in `docker-compose.yml`, and keep the `127.0.0.1:` in front: without it, anyone on your network can connect.
 
 ## Ports
 
@@ -35,6 +35,7 @@ To browse the database, connect [MongoDB Compass](https://www.mongodb.com/produc
 | Key | Default | Purpose |
 |---|---|---|
 | `PORT` | `5001` | API port |
+| `LISTEN_HOST` | `127.0.0.1` | Address the API listens on. The Docker image sets its own |
 | `CORS_ORIGINS` | `http://localhost:3000` | Sites that may call the API from a browser, comma-separated: the Hub, and the companion's dev server if you use it |
 | `MONGO_HOST` / `MONGO_PORT` | `localhost` / `27017` | MongoDB address |
 | `MONGO_DB` | `documenter` | Database name |

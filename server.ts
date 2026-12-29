@@ -7,7 +7,9 @@ import annotationRouter from "./libs/controllers/annotations";
 
 dotenv.config();
 
-const port = process.env.PORT || 5000;
+const port = Number(process.env.PORT) || 5000;
+// Nothing asks for a login, so only this machine may connect.
+const host = process.env.LISTEN_HOST || "127.0.0.1";
 const app = express();
 app.use(express.json());
 
@@ -20,7 +22,7 @@ app.use('/documentations', documentationRouter);
 app.use('/annotations', annotationRouter);
 
 
-app.listen(port, () => {
+app.listen(port, host, () => {
     console.log(`Node server listening on port: ${port}`);
 }).on('error', (err) => {
     console.error(`Could not listen on port ${port}:`, err.message);
