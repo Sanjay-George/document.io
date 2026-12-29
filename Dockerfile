@@ -31,7 +31,7 @@ COPY package*.json ./
 
 # Copy .env file and update
 COPY .env ./
-RUN sed -i 's/MONGO_HOST=localhost/MONGO_HOST=mongo/' .env
+RUN sed -i -e 's/MONGO_HOST=localhost/MONGO_HOST=mongo/' -e 's/MONGO_PORT=.*/MONGO_PORT=27017/' .env
 
 RUN npm ci --omit=dev
 # The running app doesn't need npm; removing it drops its vulnerable packages.

@@ -1,0 +1,65 @@
+{
+  "documentation": {
+    "title": "Tour of the Hub",
+    "url": "http://localhost:3000/projects"
+  },
+  "annotations": [
+    {
+      "index": 0,
+      "title": "One project per app",
+      "value": "A project groups the documentation for one app or website.",
+      "type": "component",
+      "url": "/projects",
+      "target": "h1",
+      "anchor": { "selector": "h1", "tag": "h1", "text": "Projects" }
+    },
+    {
+      "index": 1,
+      "title": "Create your own",
+      "value": "Add a project for an app you work on. It can run on `localhost`, a test server or production.",
+      "type": "component",
+      "url": "/projects",
+      "target": ".hub-masthead button",
+      "anchor": { "selector": ".hub-masthead button", "tag": "button", "text": "New project" }
+    },
+    {
+      "index": 2,
+      "title": "Open this project",
+      "value": "The tour continues inside: click the project's name.",
+      "type": "component",
+      "url": "/projects",
+      "target": ".hub-row-name",
+      "anchor": { "selector": ".hub-row-name", "tag": "span", "text": "document.io demo" }
+    },
+    {
+      "index": 3,
+      "title": "Add a page to annotate",
+      "value": "A documentation is a set of notes that starts at one address. Give it the page where your notes begin; they can continue on other pages of the same site.",
+      "type": "component",
+      "url": "/projects/*",
+      "urlPattern": "/projects/*",
+      "target": ".hub-detail-actions button",
+      "anchor": { "selector": ".hub-detail-actions button", "tag": "button", "text": "Add documentation" }
+    },
+    {
+      "index": 4,
+      "title": "Hand notes to your agent",
+      "value": "Copy the ID and ask your agent to check the notes of that documentation. It makes the changes and replies on each note.",
+      "type": "component",
+      "url": "/projects/*",
+      "urlPattern": "/projects/*",
+      "target": ".hub-doc-row:first-child .hub-copy-btn",
+      "anchor": { "selector": ".hub-doc-row:first-child .hub-copy-btn", "tag": "button", "text": "Copy ID" }
+    },
+    {
+      "index": 5,
+      "title": "See it on a real site",
+      "value": "**Open** shows the page with its notes and the panel. Try it on the GitHub demo.",
+      "type": "component",
+      "url": "/projects/*",
+      "urlPattern": "/projects/*",
+      "target": ".hub-doc-row:first-child .hub-open-btn",
+      "anchor": { "selector": ".hub-doc-row:first-child .hub-open-btn", "tag": "button", "text": "Open" }
+    }
+  ]
+}

@@ -10,13 +10,13 @@
     "test": "npm run build && node --test \"tests/**/*.test.mjs\"",
     "build": "tsc",
     "clean": "rimraf dist",
-    "prestart": "npm run clean && npm run build",
-    "start": "NODE_ENV=production node dist/server.js",
+    "start": "npm run setup && docker compose up -d --build",
     "setup": "node scripts/dev.mjs --setup-only",
     "dev": "node scripts/dev.mjs",
     "companion": "npm --prefix companion run build",
-    "dev:server": "npm run prestart && node dist/server.js",
-    "stop": "docker compose stop mongo"
+    "dev:server": "npm run clean && npm run build && node dist/server.js",
+    "seed": "node scripts/seed.mjs",
+    "stop": "docker compose down"
   },
   "author": "Sanjay George",
   "license": "ISC",
