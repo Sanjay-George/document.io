@@ -12,6 +12,11 @@
 | API | `5001` | `PORT` in `.env` |
 | MongoDB | `27017` | `docker-compose.yml` and `MONGO_PORT` in `.env` |
 
+**If you change the Hub port**, add the new address to:
+
+- **API**: `CORS_ORIGINS` in `.env`.
+- **Companion**: the `hub.js` entry in `companion/extensions/manifest.json`, then reload the extension. Without it, the Hub says the companion isn't installed.
+
 **If you change the API port**, point both clients at the new one:
 
 - **Hub**: set `NEXT_PUBLIC_API_URL` in `ui/.env`.
