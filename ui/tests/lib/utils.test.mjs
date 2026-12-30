@@ -1,6 +1,6 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
-import { addQueryParams, parseWebAddress } from "../../lib/utils.ts";
+import assert from "node:assert/strict"
+import { describe, it } from "node:test"
+import { addQueryParams, parseWebAddress } from "../../lib/utils.ts"
 
 const ACCEPTED_ADDRESSES = [
   { scenario: "a full address", typed: "http://example.com/orders", expected: "http://example.com/orders" },
@@ -10,13 +10,6 @@ const ACCEPTED_ADDRESSES = [
   { scenario: "a hash route", typed: "example.com/#/orders", expected: "https://example.com/#/orders" },
   { scenario: "outer spaces", typed: "  example.com  ", expected: "https://example.com/" },
 ]
-for (const { scenario, typed, expected } of ACCEPTED_ADDRESSES) {
-  test(`parseWebAddress: with ${scenario}, returns ${expected}`, () => {
-    const address = parseWebAddress(typed)
-
-    assert.equal(address, expected)
-  })
-}
 
 const REFUSED_ADDRESSES = [
   { scenario: "nothing typed", typed: "" },
@@ -27,30 +20,46 @@ const REFUSED_ADDRESSES = [
   { scenario: "a script written like an address", typed: "javascript://example.com" },
   { scenario: "a file", typed: "file:///etc/hosts" },
 ]
-for (const { scenario, typed } of REFUSED_ADDRESSES) {
-  test(`parseWebAddress: with ${scenario}, returns null`, () => {
-    const address = parseWebAddress(typed)
 
-    assert.equal(address, null)
-  })
-}
+const DOCUMENTATION_PARAMS = { "documentation-id": "1" }
+const API_HOST_PARAMS = { "api-host": "http://localhost:5001" }
 
-const PARAMS = { "documentation-id": "1" }
-const ADDED_PARAMS = [
+const URLS_WITH_PARAMS = [
   { scenario: "a plain address", url: "http://localhost/orders", expected: "http://localhost/orders?documentation-id=1" },
   { scenario: "a hash route", url: "http://localhost/#/orders", expected: "http://localhost/?documentation-id=1#/orders" },
   { scenario: "an existing query", url: "http://localhost/?tab=2", expected: "http://localhost/?tab=2&documentation-id=1" },
 ]
-for (const { scenario, url, expected } of ADDED_PARAMS) {
-  test(`addQueryParams: with ${scenario}, returns ${expected}`, () => {
-    const urlWithParams = addQueryParams(url, PARAMS)
 
-    assert.equal(urlWithParams, expected)
+describe("parseWebAddress", () => {
+  for (const { scenario, typed, expected } of ACCEPTED_ADDRESSES) {
+    it(`returns ${expected} for ${scenario}`, () => {
+      const address = parseWebAddress(typed)
+
+      assert.equal(address, expected)
+    })
+  }
+
+  for (const { scenario, typed } of REFUSED_ADDRESSES) {
+    it(`returns null for ${scenario}`, () => {
+      const address = parseWebAddress(typed)
+
+      assert.equal(address, null)
+    })
+  }
+})
+
+describe("addQueryParams", () => {
+  for (const { scenario, url, expected } of URLS_WITH_PARAMS) {
+    it(`returns ${expected} for ${scenario}`, () => {
+      const urlWithParams = addQueryParams(url, DOCUMENTATION_PARAMS)
+
+      assert.equal(urlWithParams, expected)
+    })
+  }
+
+  it("escapes an address used as a value", () => {
+    const urlWithParams = addQueryParams("http://localhost/", API_HOST_PARAMS)
+
+    assert.equal(urlWithParams, "http://localhost/?api-host=http%3A%2F%2Flocalhost%3A5001")
   })
-}
-
-test("addQueryParams: with an address as a value, escapes it", () => {
-  const urlWithParams = addQueryParams("http://localhost/", { "api-host": "http://localhost:5001" })
-
-  assert.equal(urlWithParams, "http://localhost/?api-host=http%3A%2F%2Flocalhost%3A5001")
 })

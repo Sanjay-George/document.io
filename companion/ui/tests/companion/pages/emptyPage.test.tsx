@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Annotation } from '@/models/annotations';
 import { mountCompanion, type CompanionHandle } from '../../support/companion';
 
-/** Page type: no notes here, but the documentation has some on other pages. The panel says so and offers them. */
+/** Page type: no notes here, but the documentation has some on other pages. The panel says they are on other pages and offers them. */
 
 const { buildNote, data } = vi.hoisted(() => {
     const buildNote = (id: string, index: number): Annotation => ({
