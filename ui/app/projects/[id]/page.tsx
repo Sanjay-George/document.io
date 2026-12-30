@@ -17,8 +17,7 @@ import {
     Spinner,
     MeatballMenu,
 } from "@/components/hub";
-import { useCompanionInstalled } from "@/lib/companion";
-import { COMPANION_URL, matchesSearch } from "@/lib/utils";
+import { matchesSearch } from "@/lib/utils";
 
 const slugify = (n?: string) =>
     (n || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -27,8 +26,6 @@ export default function ProjectDetails({ params }: { params: Promise<{ id: strin
     const projectId = use(params)?.id;
     const { data: project, isLoading: projectLoading } = useProject(projectId as any);
     const { data: docs, isLoading: docsLoading, error: docsError } = useDocumentations(projectId as any);
-
-    const companionInstalled = useCompanionInstalled();
 
     const [modalOpen, setModalOpen] = useState(false);
     const [editDocId, setEditDocId] = useState<string | null>(null);
@@ -120,13 +117,6 @@ export default function ProjectDetails({ params }: { params: Promise<{ id: strin
                     />
                 </div>
             </div>
-
-            {companionInstalled === false && list.length > 0 && (
-                <p className="hub-companion-hint">
-                    <a href={COMPANION_URL} target="_blank" rel="noopener noreferrer">Install the companion</a> to see
-                    notes on the page. Already installed? Reload this tab.
-                </p>
-            )}
 
             {list.length > 0 && (
                 <div className="hub-controls">

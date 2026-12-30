@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { mutate } from "swr";
 import { Globe, ExternalLink, Pencil, Copy, Trash2 } from "lucide-react";
 import { exportData, remove } from "@/data_access/api/documentations";
 import { ALL_DOCUMENTATIONS_KEY } from "@/data_access/swr/documentations";
 import { Documentation } from "@/data_access/models/documentation";
-import { MeatballMenu, useHubToast } from "@/components/hub";
+import { CompanionPrompt, MeatballMenu, useHubToast } from "@/components/hub";
+import { isCompanionInstalled, isCompanionPromptHidden, setCompanionPromptHidden } from "@/lib/companion";
 import { addQueryParams, safeUrl } from "@/lib/utils";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -30,12 +31,19 @@ export default function List({
     // Guards against duplicate delete requests from rapid double-clicks, per doc.
     const inFlight = useRef<Set<string>>(new Set());
 
-    const openLive = (doc: any) => {
+    const [promptedDoc, setPromptedDoc] = useState<any | null>(null);
+
+    const handleOpen = (doc: any) => {
         // Reject unsafe schemes (javascript:, data:, …) before navigating.
         if (!safeUrl(doc.url)) {
             toast("This documentation has an invalid URL");
             return;
         }
+        if (isCompanionInstalled() || isCompanionPromptHidden()) openLive(doc);
+        else setPromptedDoc(doc);
+    };
+
+    const openLive = (doc: any) => {
         const url = addQueryParams(doc.url, { "documentation-id": doc._id, "api-host": API_URL || "" });
         window.open(url, "_blank", "noopener");
     };
@@ -93,7 +101,7 @@ export default function List({
                             <Copy size={14} />
                             Copy ID
                         </button>
-                        <button className="hub-open-btn" onClick={() => openLive(doc)}>
+                        <button className="hub-open-btn" onClick={() => handleOpen(doc)}>
                             <ExternalLink size={14} />
                             Open
                         </button>
@@ -113,6 +121,16 @@ export default function List({
                     </div>
                 </div>
             ))}
+
+            <CompanionPrompt
+                open={promptedDoc !== null}
+                onClose={() => setPromptedDoc(null)}
+                onOpenAnyway={() => {
+                    openLive(promptedDoc);
+                    setPromptedDoc(null);
+                }}
+                onHiddenChange={setCompanionPromptHidden}
+            />
         </div>
     );
 }

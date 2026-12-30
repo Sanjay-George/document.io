@@ -7,6 +7,7 @@ export type { Crumb } from "./Breadcrumb";
 export { default as Spinner } from "./Spinner";
 export { default as ModalHeader } from "./ModalHeader";
 export { default as HubModal } from "./HubModal";
+export { default as CompanionPrompt } from "./CompanionPrompt";
 export { default as HubTopBar } from "./HubTopBar";
 export { default as MeatballMenu } from "./MeatballMenu";
 export type { MenuItem } from "./MeatballMenu";

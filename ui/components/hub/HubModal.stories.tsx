@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
-import { ArrowRight } from "lucide-react";
 import HubModal from "./HubModal";
 import ModalHeader from "./ModalHeader";
 import Button from "./Button";
@@ -8,7 +7,7 @@ import Button from "./Button";
 /**
  * Overlay dialog shell. Renders a scrim + card, closes on scrim click or
  * Escape, and slots arbitrary content. The `install` variant is a centered,
- * padded promo card; `modal` is the standard header/body form container.
+ * padded promo card (see CompanionPrompt); `modal` is the standard header/body form container.
  */
 const meta = {
     title: "Hub/Components/HubModal",
@@ -46,36 +45,6 @@ export const Standard: Story = {
                             </div>
                         </div>
                     </div>
-                </HubModal>
-            </div>
-        );
-    },
-};
-
-/** The `install` variant — a centered card for the "get the companion" prompt. */
-export const Install: Story = {
-    render: () => {
-        const [open, setOpen] = useState(true);
-        return (
-            <div style={{ padding: 40 }}>
-                <Button variant="dark" onClick={() => setOpen(true)}>
-                    Get Companion App
-                </Button>
-                <HubModal open={open} onClose={() => setOpen(false)} variant="install">
-                    <div className="hub-install-icon">
-                        <i />
-                    </div>
-                    <div className="hub-install-title">Install the companion</div>
-                    <div className="hub-install-body">
-                        The companion lives in your browser and lets you capture notes right where the work happens.
-                    </div>
-                    <a className="hub-install-cta" href="#" onClick={(e) => e.preventDefault()}>
-                        Add to Chrome
-                        <ArrowRight size={16} />
-                    </a>
-                    <button className="hub-install-later" onClick={() => setOpen(false)}>
-                        Maybe later
-                    </button>
                 </HubModal>
             </div>
         );
