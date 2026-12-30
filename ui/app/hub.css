@@ -61,7 +61,7 @@
 .hub-companion-btn:hover { background: hsl(var(--black)); color: hsl(var(--white)); }
 .hub-companion-btn i { width: 8px; height: 8px; border-radius: 2px; background: var(--dio-accent); transform: rotate(45deg); display: block; }
 .hub-companion-status { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--dio-text-tertiary); }
-.hub-companion-status i { width: 8px; height: 8px; border-radius: 50%; background: hsl(var(--success)); }
+.hub-companion-status i { width: 8px; height: 8px; border-radius: 50%; background: var(--dio-success); }
 .hub-avatar {
     width: 32px; height: 32px; border-radius: 50%; background: var(--dio-accent); color: hsl(var(--white));
     display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex: none;

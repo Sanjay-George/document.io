@@ -5,8 +5,18 @@ import { isCompanionInstalled, isCompanionPromptHidden, setCompanionPromptHidden
 const MARKED_PAGE = { documentElement: { dataset: { docioCompanion: "installed" } } }
 const UNMARKED_PAGE = { documentElement: { dataset: {} } }
 
+beforeEach(() => {
+  const stored = new Map()
+  globalThis.localStorage = {
+    getItem: (key) => stored.get(key) ?? null,
+    setItem: (key, value) => stored.set(key, value),
+    removeItem: (key) => stored.delete(key),
+  }
+})
+
 afterEach(() => {
   delete globalThis.document
+  delete globalThis.localStorage
 })
 
 describe("isCompanionInstalled", () => {
@@ -28,39 +38,25 @@ describe("isCompanionInstalled", () => {
 })
 
 describe("isCompanionPromptHidden", () => {
-  beforeEach(() => {
-    const stored = new Map()
-    globalThis.localStorage = {
-      getItem: (key) => stored.get(key) ?? null,
-      setItem: (key, value) => stored.set(key, value),
-      removeItem: (key) => stored.delete(key),
-    }
-  })
-
-  afterEach(() => {
-    delete globalThis.localStorage
-  })
-
   it("returns false when nothing was chosen", () => {
     const hidden = isCompanionPromptHidden()
 
     assert.equal(hidden, false)
   })
+})
 
-  it("returns true after the prompt was hidden", () => {
+describe("setCompanionPromptHidden", () => {
+  it("hides the prompt when passed true", () => {
     setCompanionPromptHidden(true)
 
-    const hidden = isCompanionPromptHidden()
-
-    assert.equal(hidden, true)
+    assert.equal(isCompanionPromptHidden(), true)
   })
 
-  it("returns false after hiding the prompt was undone", () => {
+  it("shows a hidden prompt again when passed false", () => {
     setCompanionPromptHidden(true)
+
     setCompanionPromptHidden(false)
 
-    const hidden = isCompanionPromptHidden()
-
-    assert.equal(hidden, false)
+    assert.equal(isCompanionPromptHidden(), false)
   })
 })
