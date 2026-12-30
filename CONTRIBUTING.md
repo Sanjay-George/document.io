@@ -28,11 +28,17 @@ Set up the project with the [Quick start](README.md#quick-start). For anything b
 
 ```bash
 npm test                      # API
+npm --prefix ui test          # Hub
 npm --prefix companion test   # panel and extension
 ```
 
 - Cover all edge cases, but only the most critical happy flows.
 - Arrange, act, assert, with one act per test ([Microsoft's unit testing best practices](https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices)).
+- Group tests by method with `describe`. Start names with `it` and say exactly what the test asserts: "it refuses a request for another site's notes", not "says so".
+- Put the input in a named variable before the act.
+- No magic strings. Constant names say what they hold (`REFUSED_RESPONSE`, `NO_NOTES_TEXT`), and related ones stay together (all `OWN_*`, then all `OTHER_*`).
+- Use the simplest valid value, such as `"2".repeat(24)` for a Mongo id.
+- Split a long test file by method.
 - Panel tests go in `companion/ui/tests`, in the same folders as `src`.
 
 ## Storybook

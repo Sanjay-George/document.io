@@ -1,5 +1,5 @@
 // Guards for the API proxy. Pure, dependency-free so they can
-// be unit-tested outside the extension runtime (see security.test.js).
+// be unit-tested outside the extension runtime (see tests/security).
 
 // The only API calls the companion makes: [method, path]. The proxy refuses everything else.
 export const API_ROUTES = [

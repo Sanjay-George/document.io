@@ -17,7 +17,7 @@ export default function List({ projects, onEdit }: { projects: any[]; onEdit: (i
     const inFlight = useRef<Set<string>>(new Set());
 
     const handleDelete = async (p: any) => {
-        if (!window.confirm(`Delete “${p.title}”? This can’t be undone.`)) return;
+        if (!window.confirm(`Delete “${p.title}”? Its documentations and notes are deleted too. This can’t be undone.`)) return;
         if (inFlight.current.has(p._id)) return;
         inFlight.current.add(p._id);
         try {

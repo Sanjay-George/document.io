@@ -51,8 +51,12 @@ vi.mock('@/data_access/annotations', () => ({
 }));
 
 const OPENS_AT = { left: '40px', top: '128px' };
+const SECOND_OPENS_AT = { left: '41px', top: '128px' };
 const RECT_ORIGIN = 40;
 const MARGIN = 12;
+const DRAG_X = 100;
+const DRAG_Y = 50;
+const PAST_THE_SCREEN = 5000;
 
 const getCard = ({ shadow }: CompanionHandle) => shadow.querySelector('.animate-dio-pop')!.parentElement!;
 const getHeader = (handle: CompanionHandle) => getCard(handle).querySelector('.cursor-grab')!;
@@ -61,14 +65,14 @@ const getPosition = (handle: CompanionHandle) => {
     return { left, top };
 };
 
-const click = (el: Element) => act(async () => { el.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); });
+const click = (element: Element) => act(async () => { element.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); });
 const clickPin = ({ shadow }: CompanionHandle, number: string) =>
-    click([...shadow.querySelectorAll('button.rounded-dio-badge')].find((b) => b.textContent === number)!);
+    click([...shadow.querySelectorAll('button.rounded-dio-badge')].find((pin) => pin.textContent === number)!);
 
-/** Press on `el`, move the pointer by `x`, `y` and let go. */
-async function drag(el: Element, x: number, y: number) {
+/** Press on `element`, move the pointer by `x`, `y` and let go. */
+async function drag(element: Element, x: number, y: number) {
     const fire = (type: string, clientX: number, clientY: number) =>
-        act(async () => { el.dispatchEvent(new MouseEvent(type, { bubbles: true, composed: true, clientX, clientY })); });
+        act(async () => { element.dispatchEvent(new MouseEvent(type, { bubbles: true, composed: true, clientX, clientY })); });
     await fire('pointerdown', 0, 0);
     await fire('pointermove', x, y);
     await fire('lostpointercapture', x, y);
@@ -96,24 +100,24 @@ describe('moving the note popup', () => {
     });
 
     it('stays where it was dragged when the page scrolls', async () => {
-        await drag(getHeader(handle), 100, 50);
+        await drag(getHeader(handle), DRAG_X, DRAG_Y);
 
         await act(async () => {
             window.dispatchEvent(new Event('scroll'));
             await new Promise(requestAnimationFrame);
         });
 
-        expect(getPosition(handle)).toEqual({ left: `${RECT_ORIGIN + 100}px`, top: `${RECT_ORIGIN + 50}px` });
+        expect(getPosition(handle)).toEqual({ left: `${RECT_ORIGIN + DRAG_X}px`, top: `${RECT_ORIGIN + DRAG_Y}px` });
     });
 
     it('stops at the top-left of the screen', async () => {
-        await drag(getHeader(handle), -5000, -5000);
+        await drag(getHeader(handle), -PAST_THE_SCREEN, -PAST_THE_SCREEN);
 
         expect(getPosition(handle)).toEqual({ left: `${MARGIN}px`, top: `${MARGIN}px` });
     });
 
     it('stops at the bottom-right of the screen', async () => {
-        await drag(getHeader(handle), 5000, 5000);
+        await drag(getHeader(handle), PAST_THE_SCREEN, PAST_THE_SCREEN);
 
         expect(getPosition(handle)).toEqual({
             left: `${window.innerWidth - POPOVER_MIN_W - MARGIN}px`,
@@ -122,13 +126,13 @@ describe('moving the note popup', () => {
     });
 
     it('does not move when a header button is dragged', async () => {
-        await drag(getHeader(handle).querySelector('button')!, 100, 50);
+        await drag(getHeader(handle).querySelector('button')!, DRAG_X, DRAG_Y);
 
         expect(getPosition(handle)).toEqual(OPENS_AT);
     });
 
     it('opens beside the element again after closing', async () => {
-        await drag(getHeader(handle), 100, 50);
+        await drag(getHeader(handle), DRAG_X, DRAG_Y);
 
         await clickPin(handle, '1');
         await clickPin(handle, '1');
@@ -137,11 +141,11 @@ describe('moving the note popup', () => {
     });
 
     it('opens beside the element when stepping to the next note', async () => {
-        await drag(getHeader(handle), 100, 50);
+        await drag(getHeader(handle), DRAG_X, DRAG_Y);
 
         await click(getCard(handle).querySelector('[aria-label^="Next note"]')!);
 
-        expect(getPosition(handle)).toEqual({ ...OPENS_AT, left: '41px' });
+        expect(getPosition(handle)).toEqual(SECOND_OPENS_AT);
     });
 
     it('scrolls to the element on opening, not when its notes change', async () => {

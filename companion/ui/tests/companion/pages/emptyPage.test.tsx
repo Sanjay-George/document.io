@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Annotation } from '@/models/annotations';
 import { mountCompanion, type CompanionHandle } from '../../support/companion';
 
-/** Page type: no notes here, but the documentation has some on other pages. The panel says so and offers them. */
+/** Page type: no notes here, but the documentation has some on other pages. The panel says they are on other pages and offers them. */
 
 const { buildNote, data } = vi.hoisted(() => {
     const buildNote = (id: string, index: number): Annotation => ({
@@ -47,7 +47,7 @@ describe('Page: without notes of its own', () => {
         handle = await mountCompanion();
         const textBefore = handle.shadow.textContent;
 
-        const showAll = [...handle.shadow.querySelectorAll('button')].find((b) => b.textContent === 'See all 2')!;
+        const showAll = [...handle.shadow.querySelectorAll('button')].find((button) => button.textContent === 'See all 2')!;
         await act(async () => showAll.click());
 
         expect(textBefore).toContain('No notes on this page');

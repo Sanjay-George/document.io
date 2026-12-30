@@ -18,6 +18,7 @@ Don't write lengthy paragraph style documentation, over-explaining the code. The
 - Don't unnecessrily test all happy flows. Test the most critical ones only
 - Test all edge cases (null checks, out of bounds, etc..)
 - Follow [best practices from .NET](https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices#best-practices). Always arrange, act, assert. And don't use random magic strings / variables.
+- Follow the [test conventions](../CONTRIBUTING.md#tests) too. Check every new or changed test against them before pushing.
 
 
 ---
