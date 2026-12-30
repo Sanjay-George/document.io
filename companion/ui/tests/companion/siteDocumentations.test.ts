@@ -42,15 +42,20 @@ describe('includeDocumentation', () => {
     const other = { id: 'd2', title: 'Orders', notesHere: 0 };
 
     it('uses the current documentation’s own count, keeping the list’s title', () => {
-        const list = includeDocumentation([other, { id: 'd1', title: 'Guidelines', notesHere: 0 }], current);
-        expect(list).toEqual([other, { id: 'd1', title: 'Guidelines', notesHere: 1 }]);
+        const documentations = includeDocumentation([other, { id: 'd1', title: 'Guidelines', notesHere: 0 }], current);
+
+        expect(documentations).toEqual([other, { id: 'd1', title: 'Guidelines', notesHere: 1 }]);
     });
 
     it('puts the current documentation first when the list left it out', () => {
-        expect(includeDocumentation([other], current)).toEqual([current, other]);
+        const documentations = includeDocumentation([other], current);
+
+        expect(documentations).toEqual([current, other]);
     });
 
     it('leaves the list alone when none is open', () => {
-        expect(includeDocumentation([other], null)).toEqual([other]);
+        const documentations = includeDocumentation([other], null);
+
+        expect(documentations).toEqual([other]);
     });
 });

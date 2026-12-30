@@ -81,24 +81,44 @@ test("parseApiHost: refuses paths, queries, logins and other schemes", () => {
 });
 
 test("isSameSite: ignores the path, www. and a move from http to https", () => {
-    assert.equal(isSameSite("http://example.com/orders?tab=2", "https://www.example.com"), true);
+    const isAllowed = isSameSite("http://example.com/orders?tab=2", "https://www.example.com");
+
+    assert.equal(isAllowed, true);
 });
 
 test("isSameSite: refuses an http page for a documentation saved on https", () => {
-    assert.equal(isSameSite("https://example.com/orders", "http://example.com"), false);
+    const isAllowed = isSameSite("https://example.com/orders", "http://example.com");
+
+    assert.equal(isAllowed, false);
 });
 
-test("isSameSite: tells other hosts, ports and subdomains apart", () => {
-    for (const other of ["https://evil.com", "https://example.com.evil.com", "https://example.com:8080", "https://shop.example.com"]) {
-        assert.equal(isSameSite("https://example.com", other), false, other);
-    }
-});
+const OTHER_SITES = [
+    ["another host", "https://evil.com"],
+    ["a host that starts with the saved one", "https://example.com.evil.com"],
+    ["another port", "https://example.com:8080"],
+    ["a subdomain", "https://shop.example.com"],
+];
+for (const [scenario, pageOrigin] of OTHER_SITES) {
+    test(`isSameSite: refuses ${scenario}`, () => {
+        const isAllowed = isSameSite("https://example.com", pageOrigin);
 
-test("isSameSite: refuses a missing or opaque address", () => {
-    for (const other of [undefined, null, "", "null"]) {
-        assert.equal(isSameSite(other, other), false, String(other));
-    }
-});
+        assert.equal(isAllowed, false);
+    });
+}
+
+const UNUSABLE_ADDRESSES = [
+    ["a missing address", undefined],
+    ["a null address", null],
+    ["an empty address", ""],
+    ["an opaque origin", "null"],
+];
+for (const [scenario, address] of UNUSABLE_ADDRESSES) {
+    test(`isSameSite: refuses ${scenario}, even when both are the same`, () => {
+        const isAllowed = isSameSite(address, address);
+
+        assert.equal(isAllowed, false);
+    });
+}
 
 const OWN_SITE = "https://shop.example";
 const DATA = {
@@ -124,7 +144,9 @@ const OWN_SITE_CALLS = [
 ];
 for (const [method, path, body] of OWN_SITE_CALLS) {
     test(`checkRequestSite: allows ${method} ${path} on the page's own site`, async () => {
-        await assert.doesNotReject(checkCall(method, path, body));
+        const act = () => checkCall(method, path, body);
+
+        await assert.doesNotReject(act);
     });
 }
 
@@ -135,16 +157,22 @@ const FOREIGN_CALLS = [
     ["a note sent with the page's own documentation", "PUT", "/annotations/foreignNote", { id: "ownNote", documentationId: "own" }],
     ["one note among the page's own", "PUT", "/annotations/", [{ id: "ownNote", documentationId: "own" }, { id: "foreignNote", documentationId: "own" }]],
 ];
-for (const [what, method, path, body] of FOREIGN_CALLS) {
-    test(`checkRequestSite: refuses ${what} from another site`, async () => {
-        await assert.rejects(checkCall(method, path, body), /belongs to another site/);
+for (const [scenario, method, path, body] of FOREIGN_CALLS) {
+    test(`checkRequestSite: refuses ${scenario} from another site`, async () => {
+        const act = () => checkCall(method, path, body);
+
+        await assert.rejects(act, /belongs to another site/);
     });
 }
 
 test("checkRequestSite: refuses a call that names no note or documentation", async () => {
-    await assert.rejects(checkCall("PUT", "/annotations/", []), /belongs to another site/);
+    const act = () => checkCall("PUT", "/annotations/", []);
+
+    await assert.rejects(act, /belongs to another site/);
 });
 
 test("checkRequestSite: refuses a note that no longer exists", async () => {
-    await assert.rejects(checkCall("DELETE", "/annotations/deletedNote"));
+    const act = () => checkCall("DELETE", "/annotations/deletedNote");
+
+    await assert.rejects(act);
 });

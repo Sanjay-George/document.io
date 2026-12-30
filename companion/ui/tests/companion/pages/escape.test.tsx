@@ -40,7 +40,7 @@ vi.mock('@/data_access/annotations', () => ({
     useAnnotations: () => ({ data: notes, isLoading: false, error: null }),
 }));
 
-const click = (el: Element) => act(async () => { el.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); });
+const click = (element: Element) => act(async () => { element.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); });
 const pressEscape = (init: KeyboardEventInit = {}) =>
     act(async () => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...init })); });
 
@@ -48,12 +48,13 @@ describe('Page: pressing Escape', () => {
     let handle: CompanionHandle;
     const onHostKeyDown = vi.fn();
 
-    const findButton = (text: string) => [...handle.shadow.querySelectorAll('button')].find((b) => b.textContent?.trim() === text);
+    const findButton = (text: string) => [...handle.shadow.querySelectorAll('button')].find((button) => button.textContent?.trim() === text);
     const getTitleBox = () => handle.shadow.querySelector<HTMLInputElement>('input[placeholder="Title"]');
     const getSearchBox = () => handle.shadow.querySelector('input[placeholder="Find documentation"]');
     const openSwitcher = () => click(handle.shadow.querySelector('button[title="Switch documentation"]')!);
+    const openNote = () => click([...handle.shadow.querySelectorAll('aside span')].find((title) => title.textContent === 'Orders')!);
     const askToDelete = async () => {
-        await click([...handle.shadow.querySelectorAll('aside span')].find((s) => s.textContent === 'Orders')!);
+        await openNote();
         await click(findButton('Delete')!);
     };
     const openComposer = async () => {
@@ -61,10 +62,10 @@ describe('Page: pressing Escape', () => {
         await click(document.querySelector('#orders')!);
     };
     const type = (text: string) => act(async () => {
-        const box = getTitleBox()!;
+        const titleBox = getTitleBox()!;
         // React only notices a value set through the native setter.
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, text);
-        box.dispatchEvent(new Event('input', { bubbles: true }));
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(titleBox, text);
+        titleBox.dispatchEvent(new Event('input', { bubbles: true }));
     });
 
     beforeEach(async () => {
@@ -90,16 +91,17 @@ describe('Page: pressing Escape', () => {
     });
 
     it('keeps a composer with typed text open', async () => {
+        const typedTitle = 'Broken total';
         await openComposer();
-        await type('Broken total');
+        await type(typedTitle);
 
         await pressEscape();
 
-        expect(getTitleBox()?.value).toBe('Broken total');
+        expect(getTitleBox()?.value).toBe(typedTitle);
     });
 
     it('keeps an edited note open once its text is cleared', async () => {
-        await click([...handle.shadow.querySelectorAll('aside span')].find((s) => s.textContent === 'Orders')!);
+        await openNote();
         await click(findButton('Edit')!);
         await type('');
 

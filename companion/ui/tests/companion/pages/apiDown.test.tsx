@@ -48,16 +48,17 @@ vi.mock('@/data_access/annotations', () => {
 });
 
 const SETTINGS_URL = 'chrome-extension://abc/settings/settings.html';
+const OPEN_SETTINGS = 'Open Settings';
 const NO_NOTES = 'Nothing here yet';
 const UNREACHABLE = "Can't reach the API";
 const OUT_OF_DATE = 'These notes may be out of date';
 
-const click = (el: Element) => act(async () => { el.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); });
+const click = (element: Element) => act(async () => { element.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true })); });
 
-function find(root: ParentNode, selector: string, text: string): Element {
-    const el = [...root.querySelectorAll(selector)].find((e) => e.textContent?.trim() === text);
-    if (!el) throw new Error(`no ${selector} reading “${text}”`);
-    return el;
+function findByText(root: ParentNode, selector: string, text: string): Element {
+    const element = [...root.querySelectorAll(selector)].find((candidate) => candidate.textContent?.trim() === text);
+    if (!element) throw new Error(`no ${selector} reading “${text}”`);
+    return element;
 }
 
 describe('API unreachable', () => {
@@ -80,7 +81,7 @@ describe('API unreachable', () => {
         handle = await mountCompanion({ settingsUrl: SETTINGS_URL });
         const text = getText();
 
-        await click(find(handle.shadow, 'button', 'Open Settings'));
+        await click(findByText(handle.shadow, 'button', OPEN_SETTINGS));
 
         expect(text).toContain(UNREACHABLE);
         expect(text).not.toContain(NO_NOTES);
@@ -94,7 +95,7 @@ describe('API unreachable', () => {
         handle = await mountCompanion();
 
         expect(getText()).toContain(UNREACHABLE);
-        expect([...handle.shadow.querySelectorAll('button')].some((b) => b.textContent === 'Open Settings')).toBe(false);
+        expect([...handle.shadow.querySelectorAll('button')].some((button) => button.textContent === OPEN_SETTINGS)).toBe(false);
     });
 
     it('keeps the notes it has, with a warning', async () => {
@@ -122,13 +123,13 @@ describe('API unreachable', () => {
             api.error = undefined;
             handle = await mountCompanion();
             await handle.waitForPins(2);
-            await click(find(handle.shadow, 'aside span', 'First'));
+            await click(findByText(handle.shadow, 'aside span', 'First'));
         });
 
         it('says a note was not deleted', async () => {
-            await click(find(handle.shadow, 'aside button', 'Delete'));
+            await click(findByText(handle.shadow, 'aside button', 'Delete'));
 
-            await click(find(handle.shadow, 'aside button', 'Yes'));
+            await click(findByText(handle.shadow, 'aside button', 'Yes'));
 
             expect(deleteAnnotation).toHaveBeenCalledWith('first');
             expect(getText()).toContain("Couldn't delete the note");
@@ -142,7 +143,7 @@ describe('API unreachable', () => {
         });
 
         it('says a note was not re-anchored, and lets another click try again', async () => {
-            await click(find(handle.shadow, 'aside button', 'Re-anchor'));
+            await click(findByText(handle.shadow, 'aside button', 'Re-anchor'));
             await click(document.querySelector('#second')!);
             const textAfterFailure = getText();
 

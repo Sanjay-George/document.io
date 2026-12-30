@@ -28,6 +28,7 @@ Set up the project with the [Quick start](README.md#quick-start). For anything b
 
 ```bash
 npm test                      # API
+npm --prefix ui test          # Hub
 npm --prefix companion test   # panel and extension
 ```
 

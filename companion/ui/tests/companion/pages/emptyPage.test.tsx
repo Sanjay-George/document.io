@@ -47,7 +47,7 @@ describe('Page: without notes of its own', () => {
         handle = await mountCompanion();
         const textBefore = handle.shadow.textContent;
 
-        const showAll = [...handle.shadow.querySelectorAll('button')].find((b) => b.textContent === 'See all 2')!;
+        const showAll = [...handle.shadow.querySelectorAll('button')].find((button) => button.textContent === 'See all 2')!;
         await act(async () => showAll.click());
 
         expect(textBefore).toContain('No notes on this page');

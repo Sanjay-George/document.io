@@ -7,7 +7,7 @@
   },
   "scripts": {
     "audit": "npm audit",
-    "test": "echo \"(no ui tests yet)\" && exit 0",
+    "test": "node --test \"tests/**/*.test.mjs\"",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
