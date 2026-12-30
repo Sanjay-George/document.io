@@ -25,7 +25,6 @@ export default function RootLayout({
     children: React.ReactNode;
 }>) {
     return (
-        // The companion extension marks <html> before React loads.
         <html lang="en" className={`${instrumentSans.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
             <body className={inter.className}>
                 {children}
