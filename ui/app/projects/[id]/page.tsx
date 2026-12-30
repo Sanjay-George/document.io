@@ -25,7 +25,7 @@ const slugify = (n?: string) =>
 export default function ProjectDetails({ params }: { params: Promise<{ id: string }> }) {
     const projectId = use(params)?.id;
     const { data: project, isLoading: projectLoading } = useProject(projectId as any);
-    const { data: docs, isLoading: docsLoading } = useDocumentations(projectId as any);
+    const { data: docs, isLoading: docsLoading, error: docsError } = useDocumentations(projectId as any);
 
     const [modalOpen, setModalOpen] = useState(false);
     const [editDocId, setEditDocId] = useState<string | null>(null);
@@ -54,6 +54,16 @@ export default function ProjectDetails({ params }: { params: Promise<{ id: strin
     const visible = list.filter((doc) => matchesSearch(search, doc.title, doc.url));
 
     const renderDocumentations = () => {
+        if (docsError && !docs) {
+            return (
+                <EmptyState
+                    variant="detail"
+                    showIcon={false}
+                    title="Can't reach the API"
+                    body="Check that it's running and that its CORS_ORIGINS setting allows this address."
+                />
+            );
+        }
         if (docsLoading) return <Spinner />;
         if (list.length === 0) {
             return (

@@ -36,7 +36,7 @@ To browse the database, connect [MongoDB Compass](https://www.mongodb.com/produc
 |---|---|---|
 | `PORT` | `5001` | API port |
 | `LISTEN_HOST` | `127.0.0.1` | Address the API listens on. The Docker image sets its own |
-| `CORS_ORIGINS` | `http://localhost:3000` | Sites that may call the API from a browser, comma-separated: the Hub, and the companion's dev server if you use it |
+| `CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Sites that may call the API from a browser, comma-separated: the Hub, and the companion's dev server if you use it |
 | `MONGO_HOST` / `MONGO_PORT` | `localhost` / `27017` | MongoDB address |
 | `MONGO_DB` | `documenter` | Database name |
 | `MONGO_USER` / `MONGO_PASSWORD` | `root` / `example` | MongoDB credentials |
