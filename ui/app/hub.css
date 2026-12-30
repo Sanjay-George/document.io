@@ -247,9 +247,11 @@
 
 /* ---------- Install modal ---------- */
 .hub-install {
+    position: relative;
     width: 440px; max-width: 100%; background: hsl(var(--white)); border-radius: 18px; box-shadow: 0 24px 60px hsl(var(--ink) / .3);
     animation: dio-pop .22s ease; overflow: hidden; text-align: center; padding: 34px 30px 28px;
 }
+.hub-install-x { position: absolute; top: 14px; right: 14px; }
 .hub-install-icon { width: 56px; height: 56px; margin: 0 auto; border-radius: 15px; background: var(--dio-accent); display: flex; align-items: center; justify-content: center; }
 .hub-install-icon i { width: 18px; height: 18px; border-radius: 5px; background: hsl(var(--white)); transform: rotate(45deg); display: block; }
 .hub-install-title { margin-top: 18px; font-size: 19px; font-weight: 700; letter-spacing: -.01em; }

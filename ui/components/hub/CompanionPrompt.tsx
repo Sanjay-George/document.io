@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import { COMPANION_URL } from "@/lib/utils";
 import HubModal from "./HubModal";
 
@@ -18,6 +19,9 @@ export default function CompanionPrompt({
 }) {
     return (
         <HubModal open={open} onClose={onClose} variant="install">
+            <button className="hub-modal-x hub-install-x" onClick={onClose} aria-label="Close">
+                <X size={16} />
+            </button>
             <div className="hub-install-icon">
                 <i />
             </div>
