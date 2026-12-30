@@ -11,7 +11,7 @@ import { matchesSearch } from "@/lib/utils";
 type Sort = "newest" | "name";
 
 export default function ProjectsHub() {
-    const { data, isLoading } = useProjects();
+    const { data, isLoading, error } = useProjects();
     const [sort, setSort] = useState<Sort>("newest");
     const [search, setSearch] = useState("");
     const [modalOpen, setModalOpen] = useState(false);
@@ -42,6 +42,15 @@ export default function ProjectsHub() {
     };
 
     const renderProjects = () => {
+        if (error && !data) {
+            return (
+                <EmptyState
+                    showIcon={false}
+                    title="Can't reach the API"
+                    body="Check that it's running and that its CORS_ORIGINS setting allows this address."
+                />
+            );
+        }
         if (isLoading) return <Spinner />;
         if (countAll === 0) {
             return (

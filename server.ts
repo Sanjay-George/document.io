@@ -14,7 +14,8 @@ const app = express();
 app.use(express.json());
 
 // Browsers may call the API only from the Hub; the extension and MCP server don't need CORS.
-app.use(cors({ origin: (process.env.CORS_ORIGINS || "http://localhost:3000").split(",") }));
+const allowedOrigins = process.env.CORS_ORIGINS || "http://localhost:3000,http://127.0.0.1:3000";
+app.use(cors({ origin: allowedOrigins.split(",") }));
 
 // Routes
 app.use('/projects', projectRouter);
