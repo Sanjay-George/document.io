@@ -23,7 +23,7 @@ flowchart TB
   companion["Companion<br/>(browser extension)"] -->|notes on the page| api[API]
   hub["Hub<br/>(web app)"] -->|projects and docs| api
   agent[Coding agent] -->|MCP server| api
-  api --> db[(MongoDB)]
+  api --> db[(DB)]
 ```
 
 The Hub, API and database all run on your machine.
