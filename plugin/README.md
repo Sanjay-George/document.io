@@ -1,14 +1,14 @@
 # Agent skills
 
-## `code-to-notes`: start from the code
+### `code-to-notes`: start from the code
 
-For workflows where you need to understand the product or user flows from the code. Your agent does the heavy lifting and uses document.io to leave notes on the app.
+For workflows where you need to understand the product or user flows from the code. Your agent does the work and uses document.io to leave notes on the app.
 
 - **Understand a legacy flow:** "Explain `unknownMethodABC()` and its call flow as a tour on the app. Also mark the tables it uses"
 - **Onboard a developer:** "Make a tour of the lead flow for the new hire!"
 - **Optimize a page:** "For `AnalyticsDashboard`, write the queries used by each widget, so I can profile them later."
 
-## `notes-to-code`: start from the app
+### `notes-to-code`: start from your app
 
 Pin notes on your app, then ask your agent to check them by sharing the documentation ID. It addresses each note you specify.
 
