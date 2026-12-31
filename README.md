@@ -64,7 +64,7 @@ You need **Git**, **Node.js 24+**, **Docker** (running) and **Chrome or Edge**.
    - Click **Open**. The page opens with the companion panel.
    - Switch to **Annotate**, click an element, write a note and save it.
 
-5. **Connect your agent** (optional)
+5. **Connect your agent** (optional, but recommended!)
 
    Connect document.io to your agent with MCP to improve your workflows. There are [a few skills available today](plugin/README.md), with more coming.
 
