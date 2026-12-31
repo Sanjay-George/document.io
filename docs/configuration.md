@@ -1,53 +1,44 @@
 # Configuration
 
-`make start` (Windows: `npm run start`) and `make dev` create `.env` and `ui/.env` from their `.env.example` files if they don't exist yet. Edit those files to change the defaults.
+The defaults work out of the box. To change one, edit the file, then run `make start` again (Windows: `npm run start`).
 
-`make start` copies the settings into the Docker images, so run it again after each change. If you change the Hub or API port, also update `ports` in `docker-compose.yml`, and keep the `127.0.0.1:` in front: without it, anyone on your network can connect.
+## Settings
 
-## Ports
+| Setting | File | Default | What it is |
+|---|---|---|---|
+| `PORT` | `.env` | `5001` | API port |
+| `CORS_ORIGINS` | `.env` | `http://localhost:3000,http://127.0.0.1:3000` | Hub addresses allowed to call the API |
+| `MONGO_HOST`, `MONGO_PORT` | `.env` | `localhost`, `27017` | MongoDB address |
+| `MONGO_DB` | `.env` | `documenter` | Database name |
+| `MONGO_USER`, `MONGO_PASSWORD` | `.env` | `root`, `example` | MongoDB login |
+| `NEXT_PUBLIC_API_URL` | `ui/.env` | `http://localhost:5001` | API address the Hub uses |
+| `DOCIO_API` | Your agent's MCP config (`env`) | `http://localhost:5001` | API address your coding agent uses |
 
-| Service | Default | Change it in |
-|---|---|---|
-| Hub (UI) | `3000` | Next.js default |
-| API | `5001` | `PORT` in `.env` |
-| MongoDB | `27017` | `docker-compose.yml` and `MONGO_PORT` in `.env` |
+## Change the API port
 
-**If you change the Hub port**, add the new address to:
-
-- **API**: `CORS_ORIGINS` in `.env`.
-- **Companion**: the `hub.js` entry in `companion/extensions/manifest.json`, then reload the extension. Without it, the Hub says the companion isn't installed.
-
-**If you change the API port**, point both clients at the new one:
-
-- **Hub**: set `NEXT_PUBLIC_API_URL` in `ui/.env`.
-- **Companion**: click the extension icon to open the companion, then the gear, and update **Connect to**.
-
-## MongoDB credentials
-
-The defaults are `root` / `example`. To change the password, update both:
-
-| File | Key |
+| Where | Example |
 |---|---|
-| `docker-compose.yml` | `MONGO_INITDB_ROOT_PASSWORD` |
-| `.env` | `MONGO_PASSWORD` |
+| `.env` | `PORT=5002` |
+| `docker-compose.yml`, `backend` | `"127.0.0.1:5002:5002"` |
+| `ui/.env` | `NEXT_PUBLIC_API_URL=http://localhost:5002` |
+| Companion: gear icon, **Connect to** | `http://localhost:5002` |
+| Coding agent, if you use one | `DOCIO_API=http://localhost:5002` |
 
-To browse the database, connect [MongoDB Compass](https://www.mongodb.com/products/tools/compass) to `mongodb://root:example@localhost:27017`.
+## Change the Hub port
 
-## Environment variables
+| Where | Example |
+|---|---|
+| `docker-compose.yml`, `frontend` | `"127.0.0.1:4000:3000"` |
+| `.env` | `CORS_ORIGINS=http://localhost:4000,http://127.0.0.1:4000` |
+| `companion/extensions/manifest.json`, `hub.js` entry | Replace `3000` with `4000`, then reload the extension |
 
-### `.env` (API)
+## Change the MongoDB password
 
-| Key | Default | Purpose |
-|---|---|---|
-| `PORT` | `5001` | API port |
-| `LISTEN_HOST` | `127.0.0.1` | Address the API listens on. The Docker image sets its own |
-| `CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Sites that may call the API from a browser, comma-separated: the Hub, and the companion's dev server if you use it |
-| `MONGO_HOST` / `MONGO_PORT` | `localhost` / `27017` | MongoDB address |
-| `MONGO_DB` | `documenter` | Database name |
-| `MONGO_USER` / `MONGO_PASSWORD` | `root` / `example` | MongoDB credentials |
+Do this before the first start, because MongoDB only sets the password when it creates the database.
 
-### `ui/.env` (Hub)
+| Where | Example |
+|---|---|
+| `.env` | `MONGO_PASSWORD=secret` |
+| `docker-compose.yml`, `mongo` | `MONGO_INITDB_ROOT_PASSWORD: secret` |
 
-| Key | Default | Purpose |
-|---|---|---|
-| `NEXT_PUBLIC_API_URL` | `http://localhost:5001` | API the Hub talks to |
+> Keep `127.0.0.1:` in front of the ports. There is no login, so without it anyone on your network can connect.
