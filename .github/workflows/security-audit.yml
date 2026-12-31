@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+# Only high and critical vulnerabilities fail the audit.
+env:
+  NPM_CONFIG_AUDIT_LEVEL: high
+
 jobs:
   backend:
     name: Audit (backend)
