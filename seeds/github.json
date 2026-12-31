@@ -25,7 +25,7 @@
     {
       "index": 2,
       "title": "Connect your coding agent",
-      "value": "This folder has the MCP server and two skills. Once they're set up, try:\n\n- \"Explain how checkout works as a tour on http://localhost:8080\"\n- \"Check my notes on this page\", with the page's link",
+      "value": "This folder has the MCP server and the skills. Once they're set up, try:\n\n- \"Explain how checkout works as a tour on http://localhost:8080\"\n- \"Check my notes on this page\", with the page's link",
       "type": "component",
       "url": "/Sanjay-George/document.io",
       "target": ".react-directory-row-name-cell-large-screen a[title=\"plugin\"]",

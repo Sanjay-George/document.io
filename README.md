@@ -64,9 +64,11 @@ You need **Git**, **Node.js 24+**, **Docker** (running) and **Chrome or Edge**.
    - Click **Open**. The page opens with the companion panel.
    - Switch to **Annotate**, click an element, write a note and save it.
 
-5. **Connect your coding agent** (optional)
+5. **Connect your agent** (optional)
 
-   - **Claude Code**: install the [plugin](plugin/README.md). It includes the MCP server and both skills.
+   Connect document.io to your agent with MCP to improve your workflows. There are [a few skills available today](plugin/README.md), with more coming.
+
+   - **Claude Code**: [install the plugin](plugin/README.md#setup)
    - **Other agents**: add the MCP server to your agent's config, then copy the folders in `plugin/skills` to where it keeps its skills. Many agents use this format:
 
      ```json
